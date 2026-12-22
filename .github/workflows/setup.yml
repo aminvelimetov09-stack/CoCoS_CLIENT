@@ -1,0 +1,143 @@
+name: Build CoCoS_CLIENT APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/java/com/cocos/client
+
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "CoCoS_CLIENT"
+          include(":app")
+          EOF
+
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+          }
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.cocos.client"
+              compileSdk = 35
+              defaultConfig {
+                  applicationId = "com.cocos.client"
+                  minSdk = 23
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="CoCoS_CLIENT">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/cocos/client/MainActivity.kt <<'EOF'
+          package com.cocos.client
+
+          import android.app.Activity
+          import android.os.Bundle
+          import android.graphics.Color
+          import android.widget.*
+
+          class MainActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  window.statusBarColor = Color.rgb(9,13,11)
+                  val layout = LinearLayout(this)
+                  layout.orientation = 1
+                  layout.setPadding(24,32,24,24)
+                  layout.setBackgroundColor(Color.rgb(9,13,11))
+                  val title = TextView(this)
+                  title.text = "CoCoS_CLIENT"
+                  title.textSize = 30f
+                  title.setTextColor(Color.rgb(53,232,121))
+                  layout.addView(title)
+                  val key = EditText(this)
+                  key.hint = "Ключ доступа"
+                  key.setSingleLine()
+                  layout.addView(key)
+                  val activate = Button(this)
+                  activate.text = "АКТИВИРОВАТЬ"
+                  layout.addView(activate)
+                  val menu = LinearLayout(this)
+                  menu.orientation = 1
+                  layout.addView(menu)
+                  activate.setOnClickListener {
+                      if (key.text.toString() == "COCOS-DEMO-2026") {
+                          menu.removeAllViews()
+                          listOf("Combat","Movement","Render","Player","World").forEach { name ->
+                              val heading = TextView(this)
+                              heading.text = name
+                              heading.textSize = 22f
+                              heading.setTextColor(Color.rgb(53,232,121))
+                              menu.addView(heading)
+                              val toggle = Switch(this)
+                              toggle.text = if (name == "Combat") "ElytraTarget" else "$name module"
+                              toggle.setTextColor(Color.WHITE)
+                              menu.addView(toggle)
+                          }
+                      } else {
+                          key.error = "Неверный ключ"
+                      }
+                  }
+                  setContentView(layout)
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CoCoS_CLIENT-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
