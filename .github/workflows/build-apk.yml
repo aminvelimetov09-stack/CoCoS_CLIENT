@@ -39,7 +39,7 @@ jobs:
           android {
               namespace = "com.cocos.client"
               compileSdk = 35
-              defaultConfig { applicationId = "com.cocos.client"; minSdk = 23; targetSdk = 35; versionCode = 3; versionName = "0.5.2" }
+              defaultConfig { applicationId = "com.cocos.client"; minSdk = 23; targetSdk = 35; versionCode = 1; versionName = "1.0" }
               compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
               kotlinOptions { jvmTarget = "17" }
               buildFeatures { compose = true }
@@ -99,59 +99,136 @@ jobs:
           "m2q8x4n6b1v9k3p7d5f0a2c8r4","p6v1k9x3m7q2b5n8d4f0a6c1r9",
           "a8n4c2v7x5m1q9k3b6d0f8p2r4","r5m9q2x6k1v8b3n7d4f0a5c9p2",
           "v3k7n1q5m9x2b6d8f4a0c3r7p1","x6b2m8q4n9v1k5d3f7a0c6r2p8")
-          class MainActivity:ComponentActivity(){
-           var waitingForOverlayPermission=false
-           override fun onCreate(savedInstanceState:Bundle?){
-            super.onCreate(savedInstanceState)
-            val prefs=getSharedPreferences("cocos",0)
-            setContent{Screen(prefs.getBoolean("ok",false),{prefs.edit().putBoolean("ok",true).apply()})}
-           }
-           override fun onResume(){
-            super.onResume()
-            if(waitingForOverlayPermission){
-             waitingForOverlayPermission=false
-             if(android.provider.Settings.canDrawOverlays(this)){
-              try{
-               startService(Intent(this,CocosOverlayService::class.java))
-               android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                val game=packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe")
-                if(game!=null)startActivity(game) else Toast.makeText(this,"Minecraft Bedrock не найден. Кнопка CoCoS включена.",Toast.LENGTH_LONG).show()
-               },900)
-              }catch(e:Exception){Toast.makeText(this,"Не удалось запустить CoCoS: ${e.message}",Toast.LENGTH_LONG).show()}
-             }else{
-              Toast.makeText(this,"Разрешение не включено. Включи «Поверх других приложений» и нажми «Играть» ещё раз.",Toast.LENGTH_LONG).show()
-             }
-            }
-           }
-          }
+          class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);val prefs=getSharedPreferences("cocos",0);setContent{Screen(prefs.getBoolean("ok",false),{prefs.edit().putBoolean("ok",true).apply()})}}}
           @Composable fun Screen(unlocked:Boolean,onUnlock:()->Unit){
            val context=LocalContext.current
+           fun launchMinecraft(){val i=context.packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe");if(i!=null)context.startActivity(i)else Toast.makeText(context,"Minecraft Bedrock не найден. Установи игру.",Toast.LENGTH_LONG).show()}
+          var page by remember{mutableStateOf("home")}
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Create Android project files
+        shell: bash
+        run: |
+          mkdir -p app/src/main/java/com/cocos/client app/src/main/res/drawable-nodpi
+          cat > settings.gradle.kts <<'GRADLE'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = "CoCoS_CLIENT"
+          include(":app")
+          GRADLE
+          cat > build.gradle.kts <<'GRADLE'
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+          }
+          GRADLE
+          echo 'org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official' > gradle.properties
+          cat > app/build.gradle.kts <<'GRADLE'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+          android {
+              namespace = "com.cocos.client"
+              compileSdk = 35
+              defaultConfig { applicationId = "com.cocos.client"; minSdk = 23; targetSdk = 35; versionCode = 1; versionName = "1.0" }
+              compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+              kotlinOptions { jvmTarget = "17" }
+              buildFeatures { compose = true }
+          }
+          dependencies {
+              implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+              implementation("androidx.activity:activity-compose:1.10.0")
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.ui:ui-tooling-preview")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.foundation:foundation")
+          }
+          GRADLE
+          cat > app/src/main/AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+            <queries><package android:name="com.mojang.minecraftpe"/></queries>
+            <application android:allowBackup="false" android:label="CoCoS_CLIENT" android:icon="@drawable/cocos_ghost" android:theme="@android:style/Theme.Material.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+              <service android:name=".CocosOverlayService" android:exported="false"/>
+            </application>
+          </manifest>
+          XML
+          cat > app/src/main/java/com/cocos/client/MainActivity.kt <<'KOTLIN'
+          package com.cocos.client
+          import android.os.Bundle
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.foundation.Image
+          import androidx.compose.ui.res.painterResource
+          import androidx.compose.ui.platform.LocalContext
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.gestures.detectDragGestures
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.lazy.LazyColumn
+          import androidx.compose.foundation.lazy.items
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.input.pointer.pointerInput
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.unit.IntOffset
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.unit.sp
+          import android.content.Intent
+          import android.widget.Toast
+          import kotlin.math.roundToInt
+          
+          private val bg=Color(0xFF080D0A); private val panel=Color(0xFF142019); private val green=Color(0xFF38F078); private val muted=Color(0xFF9BB2A2)
+          private val validKeys=setOf(
+          "kgig82o5b3opr0r0r0fpgkffip2j4v3j","cocos7a9m2x4k8p1q6v3n5b0d9r2f8",
+          "g4k8p2m9x1v6q3n7b5d0r4f8a2c6","z9c3v7b1n5m8k2q4p6x0d3f7a1r5",
+          "m2q8x4n6b1v9k3p7d5f0a2c8r4","p6v1k9x3m7q2b5n8d4f0a6c1r9",
+          "a8n4c2v7x5m1q9k3b6d0f8p2r4","r5m9q2x6k1v8b3n7d4f0a5c9p2",
+          "v3k7n1q5m9x2b6d8f4a0c3r7p1","x6b2m8q4n9v1k5d3f7a0c6r2p8")
+          class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);val prefs=getSharedPreferences("cocos",0);setContent{Screen(prefs.getBoolean("ok",false),{prefs.edit().putBoolean("ok",true).apply()})}}}
+          @Composable fun Screen(unlocked:Boolean,onUnlock:()->Unit){
+           val context=LocalContext.current
+           fun launchMinecraft(){val i=context.packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe");if(i!=null)context.startActivity(i)else Toast.makeText(context,"Minecraft Bedrock не найден. Установи игру.",Toast.LENGTH_LONG).show()}
+          fun startCocosAndMinecraft(){
+           if(!unlocked){page="key";notice="Сначала введи ключ";return}
+           if(!android.provider.Settings.canDrawOverlays(context)){
+            val permissionIntent=Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+context.packageName))
+            context.startActivity(permissionIntent)
+            Toast.makeText(context,"Разреши показ поверх других приложений. Вернись в CoCoS и нажми ИГРАТЬ ещё раз.",Toast.LENGTH_LONG).show()
+            return
+           }
+           context.startService(Intent(context,CocosOverlayService::class.java))
+           android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({launchMinecraft()},700)
+          }
            var page by remember{mutableStateOf("home")}
            var key by remember{mutableStateOf("")}
            var notice by remember{mutableStateOf("")}
            var tab by remember{mutableStateOf("Combat")}
            var hudScale by remember{mutableFloatStateOf(1f)}
            val toggles=remember{mutableStateMapOf<String,Boolean>()}
-           fun launchMinecraft(){val i=context.packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe");if(i!=null)context.startActivity(i)else Toast.makeText(context,"Minecraft Bedrock не найден. Установи игру.",Toast.LENGTH_LONG).show()}
-          var showOverlayDialog by remember{mutableStateOf(false)}
-          fun startCocosAndMinecraft(){
-           if(!unlocked){page="key";notice="Сначала введи ключ";return}
-           if(!android.provider.Settings.canDrawOverlays(context)){showOverlayDialog=true;return}
-           context.startService(Intent(context,CocosOverlayService::class.java))
-           android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({launchMinecraft()},700)
-          }
            val groups=mapOf("Combat" to listOf("KillAura","AimAssist","TriggerBot","AutoClicker","ElytraTarget","Reach Display","CPS Counter","Hitbox Display","Target HUD"),"Movement" to listOf("Elytra Helper","Sprint","AutoSprint","Speedometer","Motion Tracker","Jump Boost Display","Coordinates"),"Render" to listOf("PlayerESP","BlockESP","EntityESP","Tracers","NameTags","ItemESP","StorageESP","FullBright","Zoom","Chest Highlight"),"Player" to listOf("Player Info","Health Display","Armor Display","Inventory HUD","Potion Effects","Ping Display","FPS Display","Keystrokes HUD"),"World" to listOf("World Info","Biome Display","Time Display","Weather Display","Waypoints","Direction HUD","Coordinates HUD"),"Performance" to listOf("FPS Boost","Low Graphics","Reduce Particles","HUD Optimization","Battery Saver"))
            val forest=Color(0xFF071B12);val leaf=Color(0xFF123D27);val lime=Color(0xFF8DFF70);val gold=Color(0xFFFFD36A)
            MaterialTheme(colorScheme=darkColorScheme(primary=lime,background=forest,surface=Color(0xD9123022))){ 
-            if(showOverlayDialog){
-             AlertDialog(
-              onDismissRequest={showOverlayDialog=false},
-              title={Text("Разрешение для CoCoS",fontWeight=FontWeight.Bold)},
-              text={Text("Чтобы кнопка и меню CoCoS появлялись поверх Minecraft, разреши отображение поверх других приложений. На следующем экране включи переключатель CoCoS_CLIENT, затем вернись сюда и нажми «Играть» ещё раз.")},
-              confirmButton={TextButton(onClick={showOverlayDialog=false;(context as? MainActivity)?.let{it.waitingForOverlayPermission=true};try{val permissionIntent=Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+context.packageName));context.startActivity(permissionIntent)}catch(e:Exception){Toast.makeText(context,"Открой настройки Android → Приложения → Специальный доступ → Поверх других приложений → CoCoS_CLIENT",Toast.LENGTH_LONG).show()}}){Text("РАЗРЕШИТЬ")}},
-              dismissButton={TextButton(onClick={showOverlayDialog=false}){Text("ПОЗЖЕ")}}
-             )
-            }
             Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF06140E),Color(0xFF103923),Color(0xFF06140E))))){
              androidx.compose.foundation.Canvas(Modifier.fillMaxSize()){val w=this.size.width;val h=this.size.height
               drawCircle(Color(0x223DFF83),w*.55f,androidx.compose.ui.geometry.Offset(w*.12f,h*.16f))
@@ -169,7 +246,7 @@ jobs:
                }
                "key"->{Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center){Text("ДОСТУП В КЛИЕНТ",color=gold,fontSize=12.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text("Введи свой ключ",color=Color.White,fontSize=26.sp,fontWeight=FontWeight.Black);Spacer(Modifier.height(14.dp));OutlinedTextField(value=key,onValueChange={key=it.trim()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ активации",color=Color(0xFFB8D9C0))},shape=RoundedCornerShape(14.dp));Spacer(Modifier.height(12.dp));JungleButton("АКТИВИРОВАТЬ"){if(validKeys.contains(key.lowercase())){onUnlock();notice="Ключ успешно активирован";page="client"}else notice=if(key.isBlank())"Сначала введи ключ" else "Ключ не найден"};if(notice.isNotBlank())Text(notice,color=lime,modifier=Modifier.padding(top=10.dp));Spacer(Modifier.height(26.dp));Text("НЕТ КЛЮЧА?",color=gold,fontWeight=FontWeight.Bold,fontSize=12.sp);Text("Нажми ниже, чтобы узнать, как его получить.",color=Color(0xFFB8D9C0),fontSize=12.sp);Text("КАК ПОЛУЧИТЬ КЛЮЧ?  ↗",color=lime,fontWeight=FontWeight.Bold,modifier=Modifier.clickable{notice="Ключи выдаются создателем CoCoS_CLIENT."}.padding(top=12.dp))}
                }
-               "play"->{Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){Text("ГОТОВ К ПРИКЛЮЧЕНИЮ?",color=gold,fontWeight=FontWeight.Bold,letterSpacing=1.sp);Text("Minecraft Bedrock",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black);Text(if(unlocked)"Ключ активирован" else "Сначала активируй ключ в разделе «Ключ»",color=Color(0xFFB8D9C0),fontSize=12.sp);Spacer(Modifier.height(18.dp));JungleButton("ВКЛЮЧИТЬ КНОПКУ COCoS"){if(!unlocked){page="key";notice="Сначала введи ключ"}else if(android.provider.Settings.canDrawOverlays(context)){context.startService(Intent(context,CocosOverlayService::class.java));Toast.makeText(context,"Кнопка CoCoS включена. Запускай Minecraft!",Toast.LENGTH_LONG).show()}else{showOverlayDialog=true}};Spacer(Modifier.height(10.dp));JungleButton("ИГРАТЬ"){startCocosAndMinecraft()}}
+               "play"->{Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){Text("ГОТОВ К ПРИКЛЮЧЕНИЮ?",color=gold,fontWeight=FontWeight.Bold,letterSpacing=1.sp);Text("Minecraft Bedrock",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black);Text(if(unlocked)"Ключ активирован" else "Сначала активируй ключ в разделе «Ключ»",color=Color(0xFFB8D9C0),fontSize=12.sp);Spacer(Modifier.height(18.dp));JungleButton("ВКЛЮЧИТЬ КНОПКУ COCoS"){if(!unlocked){page="key";notice="Сначала введи ключ"}else if(android.provider.Settings.canDrawOverlays(context)){context.startService(Intent(context,CocosOverlayService::class.java));Toast.makeText(context,"Кнопка CoCoS включена. Запускай Minecraft!",Toast.LENGTH_LONG).show()}else{val intent=Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+context.packageName));context.startActivity(intent);Toast.makeText(context,"Разреши CoCoS показываться поверх других приложений, затем вернись сюда и нажми кнопку ещё раз.",Toast.LENGTH_LONG).show()}};Spacer(Modifier.height(10.dp));JungleButton("ИГРАТЬ"){startCocosAndMinecraft()}}
                }
                "settings"->{Column(Modifier.weight(1f)){Text("НАСТРОЙКИ",color=gold,fontSize=25.sp,fontWeight=FontWeight.Black);Spacer(Modifier.height(18.dp));Text("Размер HUD: ${(hudScale*100).roundToInt()}%",color=Color.White);Slider(value=hudScale,onValueChange={hudScale=it},valueRange=.6f..1.8f);Spacer(Modifier.height(12.dp));Text("СЧЁТЧИК ИГРОКОВ",color=lime,fontWeight=FontWeight.Bold);Text("Онлайн: —  •  сервер статистики не подключён",color=Color(0xFFB8D9C0),fontSize=11.sp);Spacer(Modifier.height(12.dp));Text("О КЛИЕНТЕ",color=lime,fontWeight=FontWeight.Bold);Text("Jungle Edition • CoCoS_CLIENT",color=Color.White);Text("Переключатели модулей — элементы интерфейса. Для реального воздействия на Bedrock нужна отдельная игровая интеграция.",color=Color(0xFFB8D9C0),fontSize=11.sp)}
                }
@@ -216,7 +293,7 @@ jobs:
               val p=v.layoutParams as android.view.WindowManager.LayoutParams
               when(e.action){
                android.view.MotionEvent.ACTION_DOWN->{sx=p.x;sy=p.y;tx=e.rawX;ty=e.rawY;moved=false;return true}
-               android.view.MotionEvent.ACTION_MOVE->{if(kotlin.math.abs(e.rawX-tx)>dp(5)||kotlin.math.abs(e.rawY-ty)>dp(5))moved=true;p.x=(sx+(e.rawX-tx).toInt()).coerceIn(0,(resources.displayMetrics.widthPixels-v.width).coerceAtLeast(0));p.y=(sy+(e.rawY-ty).toInt()).coerceIn(0,(resources.displayMetrics.heightPixels-v.height).coerceAtLeast(0));window?.updateViewLayout(v,p);return true}
+               android.view.MotionEvent.ACTION_MOVE->{if(kotlin.math.abs(e.rawX-tx)>dp(5)||kotlin.math.abs(e.rawY-ty)>dp(5))moved=true;p.x=sx+(e.rawX-tx).toInt();p.y=sy+(e.rawY-ty).toInt();window?.updateViewLayout(v,p);return true}
                android.view.MotionEvent.ACTION_UP->{if(!moved)toggleMenu();return true}
               }
               return true
@@ -226,37 +303,32 @@ jobs:
            private fun text(value:String,size:Float,color:Int,bold:Boolean=false)=android.widget.TextView(this).apply{text=value;textSize=size;setTextColor(color);if(bold)setTypeface(null,android.graphics.Typeface.BOLD);setPadding(dp(8),dp(7),dp(8),dp(7))}
            private fun toggleMenu(){
             if(menu!=null){try{window?.removeView(menu)}catch(_:Exception){};menu=null;return}
-            val root=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(dp(12),dp(10),dp(12),dp(10));background=android.graphics.drawable.GradientDrawable().apply{setColor(0xF20A100D.toInt());cornerRadius=dp(17).toFloat();setStroke(dp(2),0xFF39F36B.toInt())}}
+            val root=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(dp(14),dp(12),dp(14),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(dark);cornerRadius=dp(20).toFloat();setStroke(dp(2),0xFF38F078.toInt())}}
             val header=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
-            header.addView(text("◉  CoCoS",20f,lime,true),android.widget.LinearLayout.LayoutParams(0,dp(42),1f))
-            header.addView(text("0.5",13f,0xFFB8D9BE.toInt(),true))
-            header.addView(text("×",25f,android.graphics.Color.WHITE,true).apply{gravity=android.view.Gravity.CENTER;setOnClickListener{toggleMenu()}},android.widget.LinearLayout.LayoutParams(dp(38),dp(42)))
+            header.addView(text("🥥  CoCoS 0.5",20f,lime,true),android.widget.LinearLayout.LayoutParams(0,dp(44),1f))
+            val close=text("✕",19f,android.graphics.Color.WHITE,true).apply{gravity=android.view.Gravity.CENTER;setOnClickListener{toggleMenu()}}
+            header.addView(close,android.widget.LinearLayout.LayoutParams(dp(40),dp(40)))
             root.addView(header)
-            val line=android.view.View(this).apply{setBackgroundColor(0xFF254A31.toInt())}
-            root.addView(line,android.widget.LinearLayout.LayoutParams(-1,dp(1)))
-            val body=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL}
-            val nav=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(0,dp(7),dp(6),0)}
-            val content=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(dp(6),dp(6),0,0);tag="cocos_content"}
+            root.addView(text("JUNGLE EDITION  •  BEDROCK",9f,0xFFB6D9BE.toInt(),true))
+            val tabRow=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL}
             tabs.forEach{tab->
-             val item=android.widget.TextView(this).apply{text=when(tab){"Combat"->"⚔  Combat";"Movement"->"➤  Movement";"Render"->"◉  Render";"Player"->"♙  Player";else->"◎  World"};textSize=11f;gravity=android.view.Gravity.CENTER_VERTICAL;setTextColor(if(selectedTab==tab)0xFF071B0D.toInt() else android.graphics.Color.WHITE);setPadding(dp(8),0,dp(5),0);background=android.graphics.drawable.GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(if(selectedTab==tab)lime else 0xFF14251B.toInt())};setOnClickListener{selectedTab=tab;refreshMenu()}}
-             nav.addView(item,android.widget.LinearLayout.LayoutParams(dp(112),dp(42)).apply{setMargins(0,dp(2),0,dp(5))})
+             val b=android.widget.TextView(this).apply{text=tab.take(4).uppercase();textSize=9f;gravity=android.view.Gravity.CENTER;setTextColor(if(selectedTab==tab)0xFF062111.toInt() else android.graphics.Color.WHITE);setPadding(dp(5),dp(10),dp(5),dp(10));background=android.graphics.drawable.GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(if(selectedTab==tab)lime else 0xFF173524.toInt())};setOnClickListener{selectedTab=tab;refreshMenu()}}
+             tabRow.addView(b,android.widget.LinearLayout.LayoutParams(0,dp(38),1f).apply{setMargins(dp(2),dp(5),dp(2),dp(5))})
             }
-            content.addView(text(selectedTab,15f,android.graphics.Color.WHITE,true))
-            content.addView(text("CLIENT MODULES",8f,0xFF83B991.toInt(),true))
+            root.addView(tabRow)
+            val list=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;tag="module_list"}
             modules[selectedTab].orEmpty().forEach{module->
-             val row=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(7),0,dp(5),0);background=android.graphics.drawable.GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(0xFF14231A.toInt())}}
-             row.addView(text(module,11f,android.graphics.Color.WHITE),android.widget.LinearLayout.LayoutParams(0,dp(39),1f))
-             val sw=android.widget.Switch(this).apply{isChecked=enabled.contains(module);buttonTintList=android.content.res.ColorStateList.valueOf(lime);scaleX=.82f;scaleY=.82f;setOnCheckedChangeListener{_,checked->if(checked)enabled.add(module)else enabled.remove(module)}}
+             val row=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(8),dp(2),dp(5),dp(2));background=android.graphics.drawable.GradientDrawable().apply{cornerRadius=dp(10).toFloat();setColor(0xFF11291C.toInt())}}
+             row.addView(text(module,13f,android.graphics.Color.WHITE),android.widget.LinearLayout.LayoutParams(0,dp(42),1f))
+             val sw=android.widget.Switch(this).apply{isChecked=enabled.contains(module);buttonTintList=android.content.res.ColorStateList.valueOf(lime);setOnCheckedChangeListener{_,checked->if(checked)enabled.add(module)else enabled.remove(module)}}
              row.addView(sw)
-             content.addView(row,android.widget.LinearLayout.LayoutParams(-1,dp(41)).apply{setMargins(0,dp(3),0,dp(3))})
+             list.addView(row,android.widget.LinearLayout.LayoutParams(-1,dp(46)).apply{setMargins(0,dp(3),0,dp(3))})
             }
-            body.addView(nav)
-            body.addView(content,android.widget.LinearLayout.LayoutParams(0,-2,1f))
-            root.addView(body)
-            root.addView(text("🥥  CoCoS CLIENT  •  JUNGLE EDITION",8f,0xFF91C99A.toInt(),true))
+            val scroll=android.widget.ScrollView(this).apply{addView(list)}
+            root.addView(scroll,android.widget.LinearLayout.LayoutParams(-1,dp(280)))
+            root.addView(text("Переключатели — визуальный макет меню",9f,0xFF9CBBA5.toInt()))
             menu=root
-            val width=(resources.displayMetrics.widthPixels-dp(24)).coerceAtMost(dp(390))
-            val p=android.view.WindowManager.LayoutParams(width,android.view.WindowManager.LayoutParams.WRAP_CONTENT,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.CENTER}
+            val p=android.view.WindowManager.LayoutParams(dp(330),android.view.WindowManager.LayoutParams.WRAP_CONTENT,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.CENTER}
             try{window?.addView(menu,p)}catch(_:Exception){menu=null}
            }
            private fun refreshMenu(){if(menu!=null){toggleMenu();toggleMenu()}}
@@ -338,4 +410,3 @@ jobs:
         with:
           name: CoCoS_CLIENT-debug
           path: app/build/outputs/apk/debug/app-debug.apk
-# Build includes friendly overlay permission prompt
