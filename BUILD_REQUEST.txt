@@ -17,3 +17,5 @@ Animation and key validation fix 1798026161026
 Compile correction: PathMeasure.getPosition returns Offset; preserve crowned K launcher icon; rebuild 2026-12-23T15:50+04:00
 
 Compose fix: remove internal Offset.isSpecified access; 1798026417045
+
+Splash stroke-tip drawing correction: 2026-12-23T15:55+04:00
