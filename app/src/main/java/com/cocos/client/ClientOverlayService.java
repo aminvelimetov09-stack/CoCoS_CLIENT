@@ -83,7 +83,9 @@ public class ClientOverlayService extends Service {
       TextView text=label(name,13);text.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
       row.addView(text,new LinearLayout.LayoutParams(0,38,1));
       Switch toggle=new Switch(this);toggle.setOnCheckedChangeListener((button,on)->{
-        getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,on).apply();
+        boolean sent=BedrockCommandBridge.copyToggle(this,name,on);
+        getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,sent&&on).apply();
+        if(!sent){toggle.setOnCheckedChangeListener(null);toggle.setChecked(false);}
       });
       toggle.setChecked(getSharedPreferences("cocos_overlay",0).getBoolean(name,false));
       row.addView(toggle);modules.addView(row);
