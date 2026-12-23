@@ -56,7 +56,7 @@ function command(player, raw) {
 }
 
 world.beforeEvents.chatSend.subscribe((event) => {
-  if (!/^!cocos(?:\\s|$)/i.test(event.message)) return;
+  if (!/^!cocos(?:\s|$)/i.test(event.message)) return;
   event.cancel = true;
   const player = event.sender;
   const message = event.message;
