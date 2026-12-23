@@ -86,7 +86,7 @@ public class ClientOverlayService extends Service {
     header.addView(title,new LinearLayout.LayoutParams(0,42,1));
     TextView close=label("×",23);header.addView(close,new LinearLayout.LayoutParams(38,42));
     root.addView(header);
-    TextView hint=label("NATIVE OVERLAY • BEDROCK BRIDGE NOT CONNECTED",9);hint.setTextColor(cyan);root.addView(hint);
+    TextView hint=label("COMMAND HANDOFF • PASTE INTO MINECRAFT CHAT",9);hint.setTextColor(cyan);root.addView(hint);
     LinearLayout modules=new LinearLayout(this);modules.setOrientation(1);
     String[] names={"HUD","Radar","Night Vision","Speed","High Jump","Waypoints"};
     for(String name:names){
@@ -95,17 +95,15 @@ public class ClientOverlayService extends Service {
       row.addView(text,new LinearLayout.LayoutParams(0,38,1));
       Switch toggle=new Switch(this);
       toggle.setChecked(getSharedPreferences("cocos_overlay",0).getBoolean(name,false));
+      final boolean[] resetting={false};
       toggle.setOnCheckedChangeListener((button,on)->{
-        boolean sent=BedrockCommandBridge.copyToggle(this,name,on);
-        getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,sent&&on).apply();
-        if(!sent){
-          toggle.setOnCheckedChangeListener(null);
-          toggle.setChecked(false);
-          toggle.setOnCheckedChangeListener((view,checked)->{
-            boolean ok=BedrockCommandBridge.copyToggle(this,name,checked);
-            if(ok)getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,checked).apply();
-          });
-        }
+        if(resetting[0]) return;
+        BedrockCommandBridge.copyToggle(this,name,on);
+        // The Android overlay only copies a command; it cannot read Minecraft's actual state.
+        getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,false).apply();
+        resetting[0]=true;
+        toggle.setChecked(false);
+        resetting[0]=false;
       });
       row.addView(toggle);modules.addView(row);
       View line=new View(this);line.setBackgroundColor(Color.rgb(24,86,145));modules.addView(line,new LinearLayout.LayoutParams(-1,1));
