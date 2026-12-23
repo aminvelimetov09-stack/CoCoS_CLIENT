@@ -49,6 +49,7 @@ const FEATURES = {
   hitrhythm: { label: "Hit Rhythm", kind: "hitrhythm", settings: [{ key: "showAverage", label: "Показывать средний интервал", type: "toggle", default: true }] },
   targetlook: { label: "Target Look", kind: "targetlook", settings: [{ key: "range", label: "Дальность поиска цели", type: "slider", min: 3, max: 16, step: 1, default: 8 }, { key: "showHealth", label: "Показывать здоровье цели", type: "toggle", default: true }] },
   immortality: { label: "Immortality", kind: "immortality", settings: [{ key: "strength", label: "Уровень защиты (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 5 }, { key: "regeneration", label: "Включить регенерацию", type: "toggle", default: true }] },
+  damageboost: { label: "Damage Boost", kind: "damageboost", settings: [{ key: "multiplier", label: "Множитель урона (×2–×10)", type: "slider", min: 2, max: 10, step: 1, default: 2 }] },
 };
 
 const previousPositions = new Map();
@@ -995,6 +996,30 @@ system.runInterval(() => {
     }
   }
 }, 1);
+
+// Damage Boost: добавляет бонусный урон после обычного удара игрока.
+const damageBoostGuard = new Map();
+world.afterEvents.entityHurt.subscribe(event => {
+  const attacker = event.damageSource && event.damageSource.damagingEntity;
+  const target = event.hurtEntity;
+  if (!attacker || attacker.typeId !== "minecraft:player" || !target ||
+      target.id === attacker.id || target.isValid === false || !isOn(attacker, "damageboost")) return;
+  const key = attacker.id + ":" + target.id;
+  if (damageBoostGuard.has(key)) return;
+  try {
+    const multiplier = setting(attacker, "damageboost", "multiplier", 2);
+    const baseDamage = Number(event.damage);
+    if (!Number.isFinite(baseDamage) || baseDamage <= 0) return;
+    const bonusDamage = baseDamage * (multiplier - 1);
+    damageBoostGuard.set(key, system.currentTick + 2);
+    target.applyDamage(bonusDamage, { cause: "entityAttack", damagingEntity: attacker });
+    system.runTimeout(() => damageBoostGuard.delete(key), 3);
+    attacker.onScreenDisplay.setActionBar("§bCoCoS §7| §cDAMAGE BOOST §f×" + multiplier);
+  } catch (error) {
+    damageBoostGuard.delete(key);
+    console.warn("[CoCoS Damage Boost] " + error);
+  }
+});
 
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn) sessionStarts.set(player.id, system.currentTick);
