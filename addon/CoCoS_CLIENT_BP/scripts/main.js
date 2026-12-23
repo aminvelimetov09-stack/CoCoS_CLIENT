@@ -31,7 +31,12 @@ function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) 
 function setOn(player, name, value) { player.setDynamicProperty("cocos_" + name, value); }
 function setting(player, feature, key, fallback) {
   const value = player.getDynamicProperty(propName(feature, key));
-  return value === undefined ? fallback : value;
+  const spec = FEATURES[feature] && FEATURES[feature].settings.find(item => item.key === key);
+  if (value === undefined || !spec) return fallback;
+  if (spec.type === "toggle") return typeof value === "boolean" ? value : fallback;
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  const bounded = Math.max(spec.min, Math.min(spec.max, value));
+  return spec.min + Math.round((bounded - spec.min) / spec.step) * spec.step;
 }
 function tell(player, message) { player.sendMessage(PREFIX + message); }
 
@@ -87,13 +92,14 @@ function openMenu(player) {
 }
 
 function command(player, raw) {
-  const args = raw.trim().toLowerCase().split(/\s+/);
+  const rawArgs = raw.trim().split(/\s+/);
+  const args = rawArgs.map(part => part.toLowerCase());
   if (args[0] !== "!cocos") return;
   if (!args[1] || args[1] === "menu" || args[1] === "help" || args[1] === "list") { openMenu(player); return; }
   if (args[1] === "waypoint") {
     const action = args[2];
     if (action === "set") {
-      const name = args.slice(3).join(" ") || "Метка";
+      const name = rawArgs.slice(3).join(" ") || "Метка";
       const p = player.location;
       player.setDynamicProperty("cocos_waypoint_data", JSON.stringify({ name, x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z), dimension: player.dimension.id }));
       setOn(player, "waypoints", true);
@@ -110,7 +116,9 @@ function command(player, raw) {
   }
   if (args[1] === "team") {
     const team = args[2];
-    for (const tag of ["cocos_team_red", "cocos_team_blue", "cocos_team_green"]) { try { player.removeTag(tag); } catch (e) {} }
+    if (["red", "blue", "green", "clear"].includes(team)) {
+      for (const tag of ["cocos_team_red", "cocos_team_blue", "cocos_team_green"]) { try { player.removeTag(tag); } catch (e) {} }
+    }
     if (["red", "blue", "green"].includes(team)) {
       player.addTag("cocos_team_" + team);
       setOn(player, "teams", true);
@@ -166,8 +174,11 @@ world.beforeEvents.chatSend.subscribe(event => {
 });
 
 system.runInterval(() => {
-  for (const player of world.getPlayers()) {
+  const players = world.getPlayers();
+  const onlineIds = new Set(players.map(player => player.id));
+  for (const player of players) {
     try {
+      if (!sessionStarts.has(player.id)) sessionStarts.set(player.id, system.currentTick);
       const lines = [];
       if (isOn(player, "hud") && setting(player, "hud", "enabled", true)) {
         const p = player.location;
@@ -218,7 +229,6 @@ system.runInterval(() => {
         previousPositions.set(player.id, { x: now.x, y: now.y, z: now.z, tick, dimension });
       } else previousPositions.delete(player.id);
       if (isOn(player, "sessiontimer")) {
-        if (!sessionStarts.has(player.id)) sessionStarts.set(player.id, system.currentTick);
         const elapsed = Math.max(0, Math.floor((system.currentTick - sessionStarts.get(player.id)) / 20));
         const h = Math.floor(elapsed / 3600), m = Math.floor((elapsed % 3600) / 60), sec = elapsed % 60;
         lines.push("§6SESSION §f" + h + ":" + String(m).padStart(2, "0") + (setting(player, "sessiontimer", "showSeconds", true) ? ":" + String(sec).padStart(2, "0") : ""));
@@ -268,9 +278,16 @@ system.runInterval(() => {
       }
     } catch (error) { console.warn("[CoCoS_CLIENT] " + error); }
   }
+  for (const id of sessionStarts.keys()) {
+    if (!onlineIds.has(id)) sessionStarts.delete(id);
+  }
+  for (const id of previousPositions.keys()) {
+    if (!onlineIds.has(id)) previousPositions.delete(id);
+  }
 }, 40);
 
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (initialSpawn) sessionStarts.set(player.id, system.currentTick);
   if (initialSpawn) system.runTimeout(() => {
     try { tell(player, "Gameplay Pack загружен. Напиши !cocos menu для игрового меню."); } catch (e) {}
   }, 40);
