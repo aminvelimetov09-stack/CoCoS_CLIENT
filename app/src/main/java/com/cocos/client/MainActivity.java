@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     TextView name=text("CoCoS_CLIENT",25,CYAN); name.setGravity(Gravity.CENTER); name.setTypeface(null,Typeface.BOLD);
     brand.addView(emblem); brand.addView(k); brand.addView(name);
     brand.addView(text("Лучший клиент для твоей игры",12,MUTED));
+    TextView openMenu=text("ОТКРЫТЬ МЕНЮ КЛИЕНТА  →",12,CYAN);openMenu.setGravity(Gravity.CENTER);brand.addView(openMenu,new LinearLayout.LayoutParams(-1,42));brand.setOnClickListener(v->showMenu());openMenu.setOnClickListener(v->showMenu());
     body.addView(brand,new LinearLayout.LayoutParams(0,-1,1.05f));
     LinearLayout actions=column(); actions.setPadding(18,10,10,10); actions.setGravity(Gravity.CENTER);
     actions.addView(text("Minecraft Bedrock Launcher",20,TEXT));
