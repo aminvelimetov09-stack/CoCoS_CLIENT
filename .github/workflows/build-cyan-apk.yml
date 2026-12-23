@@ -1,4 +1,4 @@
-name: Build CoCoS_CLIENT Cyan APK
+name: Build CoCoS_CLIENT — single APK
 on:
   workflow_dispatch:
   push:
@@ -15,28 +15,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Validate Bedrock Add-On source
+      - name: Validate embedded Bedrock pack source
         run: |
           node --check addon/CoCoS_CLIENT_BP/scripts/main.js
           node addon/validate-addon.mjs
           python -m json.tool addon/CoCoS_CLIENT_BP/manifest.json > /dev/null
-      - name: Build debug APK
+          cmp addon/CoCoS_CLIENT_BP/manifest.json app/src/main/assets/cocos_pack/manifest.json
+          cmp addon/CoCoS_CLIENT_BP/scripts/main.js app/src/main/assets/cocos_pack/scripts/main.js
+      - name: Build single APK
         run: gradle --no-daemon assembleDebug
-      - name: Upload APK
+      - name: Upload single APK
         uses: actions/upload-artifact@v4
         with:
-          name: CoCoS_CLIENT-Cyan-APK
+          name: CoCoS_CLIENT-ONE-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Package Bedrock Add-On
-        run: cd addon/CoCoS_CLIENT_BP && zip -r ../CoCoS_CLIENT-Gameplay-Pack.mcpack .
-      - name: Upload Bedrock Add-On
-        uses: actions/upload-artifact@v4
-        with:
-          name: CoCoS_CLIENT-Gameplay-Pack
-          path: addon/CoCoS_CLIENT-Gameplay-Pack.mcpack
-          if-no-files-found: error
-
-# Rebuild after Bedrock 1.21.80 gameplay updates
-
-# Build after command parser correction for Bedrock 1.21.80
