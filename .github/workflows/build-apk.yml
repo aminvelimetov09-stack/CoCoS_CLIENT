@@ -100,7 +100,7 @@ jobs:
           "a8n4c2v7x5m1q9k3b6d0f8p2r4","r5m9q2x6k1v8b3n7d4f0a5c9p2",
           "v3k7n1q5m9x2b6d8f4a0c3r7p1","x6b2m8q4n9v1k5d3f7a0c6r2p8")
           class MainActivity:ComponentActivity(){
-           private var waitingForOverlayPermission=false
+           var waitingForOverlayPermission=false
            override fun onCreate(savedInstanceState:Bundle?){
             super.onCreate(savedInstanceState)
             val prefs=getSharedPreferences("cocos",0)
@@ -148,7 +148,7 @@ jobs:
               onDismissRequest={showOverlayDialog=false},
               title={Text("Разрешение для CoCoS",fontWeight=FontWeight.Bold)},
               text={Text("Чтобы кнопка и меню CoCoS появлялись поверх Minecraft, разреши отображение поверх других приложений. На следующем экране включи переключатель CoCoS_CLIENT, затем вернись сюда и нажми «Играть» ещё раз.")},
-              confirmButton={TextButton(onClick={showOverlayDialog=false;(context as? MainActivity)?.let{it.javaClass.getDeclaredField("waitingForOverlayPermission").apply{isAccessible=true;setBoolean(it,true)}};try{val permissionIntent=Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+context.packageName));context.startActivity(permissionIntent)}catch(e:Exception){Toast.makeText(context,"Открой настройки Android → Приложения → Специальный доступ → Поверх других приложений → CoCoS_CLIENT",Toast.LENGTH_LONG).show()}}){Text("РАЗРЕШИТЬ")}},
+              confirmButton={TextButton(onClick={showOverlayDialog=false;(context as? MainActivity)?.let{it.waitingForOverlayPermission=true};try{val permissionIntent=Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+context.packageName));context.startActivity(permissionIntent)}catch(e:Exception){Toast.makeText(context,"Открой настройки Android → Приложения → Специальный доступ → Поверх других приложений → CoCoS_CLIENT",Toast.LENGTH_LONG).show()}}){Text("РАЗРЕШИТЬ")}},
               dismissButton={TextButton(onClick={showOverlayDialog=false}){Text("ПОЗЖЕ")}}
              )
             }
