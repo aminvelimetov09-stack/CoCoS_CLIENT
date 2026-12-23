@@ -14,7 +14,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p app/src/main/java/com/cocos/client app/src/main/res/drawable-nodpi
-          cp cocos_ghost.webp app/src/main/res/drawable-nodpi/cocos_ghost.webp
+          cp app/src/main/res/drawable-nodpi/cocos_ghost.webp app/src/main/res/drawable-nodpi/cocos_ghost.webp
           cat > settings.gradle.kts <<'GRADLE'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
