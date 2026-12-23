@@ -396,14 +396,21 @@ public class MainActivity extends Activity {
     heading.addView(title,new LinearLayout.LayoutParams(0,48,1));
     Switch enabledSwitch=new Switch(this);
     enabledSwitch.setChecked(prefs.getBoolean("module_"+module,false));
-    enabledSwitch.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean("module_"+module,on).apply());
     heading.addView(enabledSwitch);
     panel.addView(heading);
     TextView status=text("Состояние: "+(enabledSwitch.isChecked()?"ВКЛ":"ВЫКЛ"),12,MUTED);
     panel.addView(status);
     enabledSwitch.setOnCheckedChangeListener((v,on)->{
+      boolean sent=BedrockCommandBridge.copyToggle(this,module,on);
+      if(!sent){
+        enabledSwitch.setOnCheckedChangeListener(null);
+        enabledSwitch.setChecked(false);
+        prefs.edit().putBoolean("module_"+module,false).apply();
+        status.setText("Состояние: ВЫКЛ • нет связи");
+        return;
+      }
       prefs.edit().putBoolean("module_"+module,on).apply();
-      status.setText("Состояние: "+(on?"ВКЛ":"ВЫКЛ"));
+      status.setText("Состояние: "+(on?"ВКЛ • команда скопирована":"ВЫКЛ • команда скопирована"));
     });
     panel.addView(text("ИНДИВИДУАЛЬНЫЕ ПАРАМЕТРЫ",11,CYAN));
     String[] opts;
@@ -440,7 +447,9 @@ public class MainActivity extends Activity {
           if(user)prefs.edit().putInt(module+"_v_"+option,n).apply();
         }
         public void onStartTrackingTouch(SeekBar b){}
-        public void onStopTrackingTouch(SeekBar b){}
+        public void onStopTrackingTouch(SeekBar b){
+          BedrockCommandBridge.copySetting(MainActivity.this,module,option,b.getProgress()+min);
+        }
       });
       line.addView(seek);
       panel.addView(line);
