@@ -17,7 +17,7 @@ const FEATURES = {
   waypoints: { label: "Waypoints", kind: "waypoints", settings: [{ key: "enabled", label: "Показывать направление к точке", type: "toggle", default: true }] },
   teams: { label: "Teams", kind: "teams", settings: [{ key: "show", label: "Показывать свою команду", type: "toggle", default: true }] },
   compass: { label: "Compass HUD", kind: "compass", settings: [{ key: "showDegrees", label: "Показывать градусы", type: "toggle", default: true }] },
-  speedometer: { label: "Speedometer", kind: "speedometer", settings: [{ key: "unit", label: "Единицы скорости (1=блок/с, 2=м/с)", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
+  speedometer: { label: "Speedometer", kind: "speedometer", settings: [{ key: "unit", label: "Единицы скорости (1=блок/с, 2=км/ч)", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] }
@@ -187,6 +187,10 @@ system.runInterval(() => {
           } catch (e) { console.warn("[CoCoS] Invalid waypoint data"); }
         }
       }
+      if (isOn(player, "teams") && setting(player, "teams", "show", true)) {
+        const team = ["red", "blue", "green"].find(name => player.hasTag("cocos_team_" + name));
+        if (team) lines.push("§dTEAM §f" + team.toUpperCase());
+      }
       if (isOn(player, "compass")) {
         const yaw = player.getRotation().y;
         const degrees = Math.round((yaw % 360 + 360) % 360);
@@ -195,14 +199,23 @@ system.runInterval(() => {
         lines.push("§dКОМПАС §f" + direction + (setting(player, "compass", "showDegrees", true) ? " " + degrees + "°" : ""));
       }
       if (isOn(player, "speedometer")) {
-        const now = player.location, old = previousPositions.get(player.id);
-        if (old) {
+        const now = player.location;
+        const tick = system.currentTick;
+        const dimension = player.dimension.id;
+        const old = previousPositions.get(player.id);
+        if (old && old.dimension === dimension) {
           const dx = now.x - old.x, dy = now.y - old.y, dz = now.z - old.z;
-          const speed = Math.sqrt(dx * dx + dy * dy + dz * dz) * 20;
-          const unit = setting(player, "speedometer", "unit", 1) === 2 ? speed * 0.277778 : speed;
-          lines.push("§eSPEED §f" + unit.toFixed(1) + (setting(player, "speedometer", "unit", 1) === 2 ? " м/с" : " бл/с"));
+          const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          const elapsedTicks = tick - old.tick;
+          // Ignore teleports/large position corrections; report ordinary movement only.
+          if (elapsedTicks > 0 && distance <= 64) {
+            const blocksPerSecond = distance * 20 / elapsedTicks;
+            const useKmh = setting(player, "speedometer", "unit", 1) === 2;
+            const value = useKmh ? blocksPerSecond * 3.6 : blocksPerSecond;
+            lines.push("§eSPEED §f" + value.toFixed(1) + (useKmh ? " км/ч" : " бл/с"));
+          }
         }
-        previousPositions.set(player.id, { x: now.x, y: now.y, z: now.z });
+        previousPositions.set(player.id, { x: now.x, y: now.y, z: now.z, tick, dimension });
       } else previousPositions.delete(player.id);
       if (isOn(player, "sessiontimer")) {
         if (!sessionStarts.has(player.id)) sessionStarts.set(player.id, system.currentTick);
