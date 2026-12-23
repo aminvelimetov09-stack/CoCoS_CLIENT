@@ -29,8 +29,13 @@ public class ClientOverlayService extends Service {
       ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);
     }
     Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,channel):new Notification.Builder(this);
+    Intent stopIntent=new Intent(this,ClientOverlayService.class);
+    stopIntent.setAction("com.cocos.client.STOP_OVERLAY");
+    PendingIntent stopPending=PendingIntent.getService(this,4402,stopIntent,PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0));
     b.setSmallIcon(android.R.drawable.ic_menu_view).setContentTitle("CoCoS_CLIENT")
-      .setContentText("Плавающее меню активно").setOngoing(true);
+      .setContentText("Плавающее меню активно")
+      .addAction(android.R.drawable.ic_menu_close_clear_cancel,"Остановить",stopPending)
+      .setOngoing(true);
     Notification n=b.build();
     if(Build.VERSION.SDK_INT>=34){
       startForeground(4401,n,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -65,7 +70,10 @@ public class ClientOverlayService extends Service {
       row.addView(toggle);modules.addView(row);
       View line=new View(this);line.setBackgroundColor(Color.rgb(24,86,145));modules.addView(line,new LinearLayout.LayoutParams(-1,1));
     }
-    root.addView(modules);
+    ScrollView moduleScroll=new ScrollView(this);
+    moduleScroll.setFillViewport(false);
+    moduleScroll.addView(modules);
+    root.addView(moduleScroll,new LinearLayout.LayoutParams(-1,0,1));
     TextView stop=label("ЗАКРЫТЬ ПЛАВАЮЩЕЕ МЕНЮ",11);stop.setTextColor(cyan);root.addView(stop,new LinearLayout.LayoutParams(-1,40));
     close.setOnClickListener(v->stopSelf());stop.setOnClickListener(v->stopSelf());
     header.setOnTouchListener(new View.OnTouchListener(){
@@ -77,8 +85,10 @@ public class ClientOverlayService extends Service {
       }
     });
     overlay=root;
+    int panelWidth=(int)(260f*getResources().getDisplayMetrics().density);
+    int panelHeight=(int)(Math.min(460f,getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density*0.82f)*getResources().getDisplayMetrics().density);
     params=new WindowManager.LayoutParams(
-      WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,
+      panelWidth,panelHeight,
       Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
       PixelFormat.TRANSLUCENT);
@@ -86,7 +96,10 @@ public class ClientOverlayService extends Service {
     wm.addView(overlay,params);
   }
   private WindowManager.LayoutParams params;
-  @Override public int onStartCommand(Intent intent,int flags,int startId){return START_STICKY;}
+  @Override public int onStartCommand(Intent intent,int flags,int startId){
+    if(intent!=null && "com.cocos.client.STOP_OVERLAY".equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
+    return START_STICKY;
+  }
   @Override public void onDestroy(){if(overlay!=null&&wm!=null){try{wm.removeView(overlay);}catch(Exception ignored){}overlay=null;}super.onDestroy();}
   @Override public IBinder onBind(Intent intent){return null;}
 }
