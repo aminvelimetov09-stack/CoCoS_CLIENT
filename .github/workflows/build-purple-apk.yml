@@ -59,10 +59,14 @@ jobs:
           EOF
           cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:fillColor="#090511" android:pathData="M0,0h108v108h-108z"/>
-            <path android:fillColor="#241039" android:pathData="M8,8h92v92h-92z"/>
-            <path android:strokeColor="#9D4DDF" android:strokeWidth="2" android:fillColor="#00000000" android:pathData="M8,8h92v92h-92z"/>
-            <path android:strokeColor="#D9B2FF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M34,25L34,83 M35,55L73,27 M49,45L75,83"/>
+            <path android:fillColor="#080410" android:pathData="M0,0h108v108h-108z"/>
+            <path android:fillColor="#1B0A2B" android:pathData="M0,0h108v108h-108z"/>
+            <path android:fillColor="#35204B" android:pathData="M8,8h92v92h-92z"/>
+            <path android:strokeColor="#8E42C8" android:strokeWidth="2" android:fillColor="#00000000" android:pathData="M8,8h92v92h-92z"/>
+            <path android:fillColor="#A65AE8" android:pathData="M31,30 L25,13 L42,23 L54,7 L66,23 L83,13 L77,30 Z"/>
+            <path android:fillColor="#E9D2FF" android:pathData="M31,30 L25,13 L42,23 L54,7 L66,23 L83,13 L77,30 Z"/>
+            <path android:strokeColor="#9D55D8" android:strokeWidth="13" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M34,37L34,87 M35,62L75,32 M49,53L77,87"/>
+            <path android:strokeColor="#F0D9FF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M34,37L34,87 M35,62L75,32 M49,53L77,87"/>
           </vector>
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
@@ -124,7 +128,7 @@ jobs:
             val pulse by infinite.animateFloat(.72f,1f,infiniteRepeatable(tween(1700,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="pulse")
             var reveal by remember { mutableFloatStateOf(0f) }
             fun tap() { if(sound) try { ToneGenerator(AudioManager.STREAM_MUSIC,55).apply { startTone(ToneGenerator.TONE_PROP_BEEP,75); release() } } catch (_:Exception){} }
-            LaunchedEffect(splash) { if(splash) { reveal=0f; val start=System.currentTimeMillis(); while(reveal<1f) { reveal=((System.currentTimeMillis()-start)/6800f).coerceIn(0f,1f); delay(16) }; delay(850); splash=false } }
+            LaunchedEffect(splash) { if(splash) { reveal=0f; val start=System.currentTimeMillis(); while(reveal<1f) { reveal=((System.currentTimeMillis()-start)/10000f).coerceIn(0f,1f); delay(16) }; delay(850); splash=false } }
             MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFBE83FF),background=Color(0xFF070410),surface=Color(0xFF1A1028))) {
               Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF19082F),Color(0xFF070410),Color(0xFF10071F))))) {
                 CosmicBackdrop(pulse)
