@@ -257,6 +257,21 @@ function command(player, raw) {
   const args = rawArgs.map(part => part.toLowerCase());
   if (args[0] !== "!cocos") return;
   if (!args[1] || args[1] === "menu" || args[1] === "help" || args[1] === "list") { openMenu(player); return; }
+  if (args[1] === "stats") {
+    if (args[2] === "reset") {
+      for (const key of ["blocks_broken", "kills", "deaths", "damage_taken_total", "damage_dealt_total", "last_damage_taken", "last_damage"]) {
+        player.setDynamicProperty("cocos_stat_" + key, 0);
+      }
+      tell(player, "Личная статистика сброшена.");
+    } else {
+      tell(player, "Статистика: блоки " + readCounter(player, "blocks_broken") +
+        " • устранения " + readCounter(player, "kills") +
+        " • смерти " + readCounter(player, "deaths") +
+        " • нанесено " + readCounter(player, "damage_dealt_total").toFixed(1) + " HP" +
+        " • получено " + readCounter(player, "damage_taken_total").toFixed(1) + " HP");
+    }
+    return;
+  }
   if (args[1] === "waypoint") {
     const action = args[2];
     if (action === "set") {
