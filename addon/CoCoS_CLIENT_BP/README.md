@@ -9,7 +9,7 @@ Target: Minecraft Bedrock 1.21.80. This is an experimental Behavior Pack using t
 3. Open the target world's settings, enable the CoCoS_CLIENT behavior pack, and activate any required Script API experiments exposed by that Minecraft build.
 4. Enter the world and use `!cocos menu` in chat.
 
-## Implemented pack functions (24 code paths; runtime-unverified)
+## Implemented pack functions (25 code paths; runtime-unverified)
 
 - HUD — player coordinates in the action bar.
 - Radar — nearby entities available to the Script API; not wall-penetrating ESP.
@@ -44,7 +44,7 @@ Each function has its own in-game settings form. Settings are stored as player d
 
 ## Compatibility and verification
 
-The 24 entries above are present in the add-on source; this is not proof that all functions work in-game. Runtime verification on Minecraft Bedrock 1.21.80 on Android has not yet been completed. GitHub Actions validates JavaScript syntax and manifest JSON, builds the Android APK, and packages the `.mcpack`; CI does not launch Minecraft or test gameplay behavior.
+The 25 entries above are present in the add-on source; this is not proof that all functions work in-game. Runtime verification on Minecraft Bedrock 1.21.80 on Android has not yet been completed. GitHub Actions validates JavaScript syntax and manifest JSON, builds the Android APK, and packages the `.mcpack`; CI does not launch Minecraft or test gameplay behavior.
 
 The add-on uses `@minecraft/server` 1.18.0 and `@minecraft/server-ui` 1.2.0. API availability and behavior must still be verified in the exact target game build. In particular, Auto Armor, Elytra Target, Target HUD, Armor Status, Totem Counter, and Entity Inspector require in-game testing.
 
