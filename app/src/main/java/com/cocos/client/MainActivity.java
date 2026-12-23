@@ -117,7 +117,7 @@ public class MainActivity extends Activity {
     overall.setMax(100); overall.setProgress(readiness);
     LinearLayout.LayoutParams pr=new LinearLayout.LayoutParams(-1,8);pr.setMargins(0,3,0,5);progressCard.addView(overall,pr);
     progressCard.addView(text("Реализация в Gameplay Pack: "+implementedGameplayFeatures+" из "+plannedFeatures+" модулей",10,MUTED));
-    progressCard.addView(text("32% — доля модулей с кодовой реализацией, а не процент готовности или успешных тестов. Подтверждено в самой игре: 0 из 22; требуется тест Minecraft Bedrock 1.21.80.",9,MUTED));
+    progressCard.addView(text(readiness+"% — доля модулей с кодовой реализацией, а не процент готовности или успешных тестов. Подтверждено в самой игре: 0 из 22; требуется тест Minecraft Bedrock 1.21.80.",9,MUTED));
     LinearLayout.LayoutParams pc=new LinearLayout.LayoutParams(-1,-2);pc.setMargins(0,10,0,0);actions.addView(progressCard,pc);
     body.addView(actions,new LinearLayout.LayoutParams(0,-1,1.15f));
     root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
