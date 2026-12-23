@@ -176,6 +176,28 @@ function openSettingsList(player) {
   }).catch(error => tell(player, "Ошибка меню: " + error));
 }
 
+function openTeamMenu(player) {
+  const current = ["red", "blue", "green"].find(team => player.hasTag("cocos_team_" + team)) || "нет";
+  const form = new ActionFormData().title(themeColor(player) + "CoCoS • Команда")
+    .body("Текущая команда: " + current + ". Союзников можно исключить из боевых функций в настройках Teams.");
+  form.button("§cКрасная команда");
+  form.button("§9Синяя команда");
+  form.button("§aЗелёная команда");
+  form.button("§7Без команды");
+  form.show(player).then(result => {
+    if (result.canceled || result.selection === undefined) return;
+    const teams = ["red", "blue", "green"];
+    for (const team of teams) { try { player.removeTag("cocos_team_" + team); } catch (error) {} }
+    if (result.selection < 3) {
+      const team = teams[result.selection];
+      player.addTag("cocos_team_" + team);
+      setOn(player, "teams", true);
+      tell(player, "Команда установлена: " + team + ".");
+    } else tell(player, "Команда очищена.");
+    system.run(() => openTeamMenu(player));
+  }).catch(error => tell(player, "Ошибка меню команд: " + error));
+}
+
 function openWaypointMenu(player) {
   const points = loadWaypoints(player);
   const form = new ActionFormData().title(themeColor(player) + "CoCoS • Метки")
@@ -216,6 +238,7 @@ function openMenu(player) {
   form.button(color + "🎨 Цвет меню");
   form.button(color + "Статус всех функций");
   form.button(color + "📍 Метки и точки");
+  form.button(color + "👥 Моя команда");
   form.show(player).then(result => {
     if (result.canceled || result.selection === undefined) return;
     if (result.selection < keys.length) {
