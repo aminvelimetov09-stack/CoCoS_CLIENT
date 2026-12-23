@@ -1,1 +1,3 @@
 Build request: CoCoS_CLIENT Purple APK
+
+AndroidX enabled; rebuild requested.
