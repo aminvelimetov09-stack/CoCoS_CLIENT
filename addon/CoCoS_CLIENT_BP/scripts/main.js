@@ -25,12 +25,14 @@ const FEATURES = {
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] },
-  totemcounter: { label: "Totem Counter", kind: "totemcounter", settings: [{ key: "showZero", label: "Показывать, если тотемов нет", type: "toggle", default: true }] }
+  totemcounter: { label: "Totem Counter", kind: "totemcounter", settings: [{ key: "showZero", label: "Показывать, если тотемов нет", type: "toggle", default: true }] },
+  entityinspector: { label: "Entity Inspector", kind: "entityinspector", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }, { key: "showType", label: "Показывать тип сущности", type: "toggle", default: true }] }
 };
 
 const previousPositions = new Map();
 const sessionStarts = new Map();
 const recentTargets = new Map();
+const recentInspections = new Map();
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
@@ -225,6 +227,26 @@ world.afterEvents.entityHurt.subscribe(event => {
   }
 });
 
+world.afterEvents.playerInteractWithEntity.subscribe(event => {
+  try {
+    const player = event.player;
+    const target = event.target;
+    if (!player || !target || !isOn(player, "entityinspector")) return;
+    const dx = target.location.x - player.location.x;
+    const dy = target.location.y - player.location.y;
+    const dz = target.location.z - player.location.z;
+    recentInspections.set(player.id, {
+      name: target.nameTag || target.typeId.replace("minecraft:", ""),
+      type: target.typeId,
+      distance: Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz) * 10) / 10,
+      dimension: target.dimension.id,
+      expires: system.currentTick + setting(player, "entityinspector", "duration", 5) * 20
+    });
+  } catch (error) {
+    console.warn("[CoCoS Entity Inspector] " + error);
+  }
+});
+
 world.beforeEvents.chatSend.subscribe(event => {
   if (!/^!cocos(?:\s|$)/i.test(event.message)) return;
   event.cancel = true;
@@ -308,6 +330,13 @@ system.runInterval(() => {
         const entities = player.dimension.getEntities({ location: player.location, maxDistance: radius })
           .filter(e => e.id !== player.id && e.typeId !== "minecraft:item" && e.typeId !== "minecraft:xp_orb");
         lines.push("§aENTITIES §f" + entities.length + " в радиусе " + radius);
+      }
+      if (isOn(player, "entityinspector")) {
+        const info = recentInspections.get(player.id);
+        if (info && info.expires >= system.currentTick && info.dimension === player.dimension.id) {
+          const type = setting(player, "entityinspector", "showType", true) ? " §7(" + info.type + ")" : "";
+          lines.push("§bINSPECT §f" + info.name + type + " §7" + info.distance + "м");
+        } else if (info) recentInspections.delete(player.id);
       }
       if (isOn(player, "targethud")) {
         const targetInfo = recentTargets.get(player.id);
@@ -443,6 +472,9 @@ system.runInterval(() => {
   }
   for (const id of recentTargets.keys()) {
     if (!onlineIds.has(id)) recentTargets.delete(id);
+  }
+  for (const id of recentInspections.keys()) {
+    if (!onlineIds.has(id)) recentInspections.delete(id);
   }
 }, 40);
 
