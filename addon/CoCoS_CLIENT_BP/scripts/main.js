@@ -87,7 +87,8 @@ function setting(player, feature, key, fallback) {
 function tell(player, message) { player.sendMessage(PREFIX + message); }
 function themeColor(player) {
   const theme = player.getDynamicProperty("cocos_theme");
-  return theme === "green" ? "§a" : theme === "white" ? "§f" : theme === "black" ? "§8" : "§b";
+  return theme === "green" ? "§a" : theme === "white" ? "§f" : theme === "black" ? "§8" :
+    theme === "rainbow" ? "§c§lR§6A§eI§aN§bB§dO§5W§r " : "§b";
 }
 function openThemeSettings(player) {
   const color = themeColor(player);
@@ -97,9 +98,10 @@ function openThemeSettings(player) {
   form.button("§a💚 Green — зелёная");
   form.button("§f🤍 White — светлая");
   form.button("§8🖤 Black — чёрная");
+  form.button("§c§l🌈 Rainbow — радужная");
   form.show(player).then(result => {
     if (result.canceled || result.selection === undefined) return;
-    const themes = ["cyan", "green", "white", "black"];
+    const themes = ["cyan", "green", "white", "black", "rainbow"];
     player.setDynamicProperty("cocos_theme", themes[result.selection]);
     tell(player, "Цветовая тема сохранена. Открой меню заново, чтобы увидеть оформление.");
     system.run(() => openMenu(player));
