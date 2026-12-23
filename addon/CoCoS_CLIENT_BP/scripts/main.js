@@ -26,6 +26,7 @@ const FEATURES = {
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
   elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   triggerbot: { label: "Trigger Bot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }] },
+  killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 6, max: 30, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] },
@@ -55,6 +56,7 @@ const deathCounts = new Map();
 const damageTakenTotals = new Map();
 const lastDamageTaken = new Map();
 const triggerNextAttack = new Map();
+const killauraNextAttack = new Map();
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
@@ -696,6 +698,49 @@ system.runInterval(() => {
     }
   }
 }, 1);
+
+// KillAura: экспериментальный автоурон ближайшей разрешённой цели в радиусе.
+system.runInterval(() => {
+  for (const player of world.getPlayers()) {
+    if (!isOn(player, "killaura")) {
+      killauraNextAttack.delete(player.id);
+      continue;
+    }
+    try {
+      const nextTick = killauraNextAttack.get(player.id) || 0;
+      if (system.currentTick < nextTick) continue;
+      const range = setting(player, "killaura", "range", 3);
+      const candidates = player.dimension.getEntities({ location: player.location, maxDistance: range })
+        .filter(target => {
+          if (!target || target.id === player.id || target.isValid === false) return false;
+          if (target.typeId === "minecraft:player") return setting(player, "killaura", "players", true);
+          if (target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb") return false;
+          return setting(player, "killaura", "mobs", false);
+        })
+        .map(target => {
+          const dx = target.location.x - player.location.x;
+          const dy = target.location.y - player.location.y;
+          const dz = target.location.z - player.location.z;
+          return { target, distance: Math.sqrt(dx * dx + dy * dy + dz * dz) };
+        })
+        .filter(item => item.distance <= range)
+        .sort((a, b) => a.distance - b.distance);
+      if (!candidates.length) continue;
+      const target = candidates[0].target;
+      if (target.dimension.id !== player.dimension.id) continue;
+      const damage = setting(player, "killaura", "damage", 1);
+      const applied = target.applyDamage(damage, { cause: "entityAttack", damagingEntity: player });
+      killauraNextAttack.set(player.id, system.currentTick + setting(player, "killaura", "delay", 10));
+      if (applied) {
+        const name = target.nameTag || target.typeId.replace("minecraft:", "");
+        player.onScreenDisplay.setActionBar("§bCoCoS §7| §cKILLAURA §f" + name + " §7-" + damage + " HP");
+      }
+    } catch (error) {
+      killauraNextAttack.set(player.id, system.currentTick + 20);
+      console.warn("[CoCoS KillAura] " + error);
+    }
+  }
+}, 2);
 
 // Elytra Target: мягкая коррекция скорости в сторону ближайшего игрока.
 // Работает только во время реального планирования на элитрах; не меняет камеру.
