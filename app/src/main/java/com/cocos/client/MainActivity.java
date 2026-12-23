@@ -319,6 +319,20 @@ public class MainActivity extends Activity {
     root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
     TextView back=button("←  НАЗАД К ЛАУНЧЕРУ",false);root.addView(back,new LinearLayout.LayoutParams(-1,38));back.setOnClickListener(v->showHome());
   }
+  @Override public boolean onKeyDown(int keyCode, android.view.KeyEvent event){
+    if(hasClientAccess()){
+      for(String[] group:names) for(String module:group){
+        if(prefs.getInt("bind_"+module,-1)==keyCode){
+          boolean enabled=!prefs.getBoolean("module_"+module,false);
+          prefs.edit().putBoolean("module_"+module,enabled).apply();
+          Toast.makeText(this,module+": "+(enabled?"ВКЛ":"ВЫКЛ"),Toast.LENGTH_SHORT).show();
+          showMenu();
+          return true;
+        }
+      }
+    }
+    return super.onKeyDown(keyCode,event);
+  }
   void showModuleSettings(String module){
     if(!requireClientAccess()) return;
     page("MODULE CONTROL  /  "+module.toUpperCase());
@@ -377,10 +391,38 @@ public class MainActivity extends Activity {
       line.addView(seek);
       panel.addView(line);
     }
-    TextView shortcut=button("＋  СОЗДАТЬ ЯРЛЫК НА РАБОЧЕМ СТОЛЕ",false);
-    LinearLayout.LayoutParams sh=new LinearLayout.LayoutParams(-1,42);sh.setMargins(0,8,0,4);panel.addView(shortcut,sh);
-    shortcut.setOnClickListener(v->createModuleShortcut(module));
-    TextView note=text("Ярлык переключает сохранённый переключатель в лаунчере. Прямое включение игрового модуля через Minecraft пока не подключено; для этого нужен отдельный мост с Gameplay Pack.",11,MUTED);
+    int boundKey=prefs.getInt("bind_"+module,-1);
+    String bindLabel=boundKey==-1?"Не назначена":android.view.KeyEvent.keyCodeToString(boundKey);
+    TextView bindStatus=text("КЛАВИША: "+bindLabel,14,CYAN);
+    bindStatus.setPadding(8,8,8,8);
+    panel.addView(bindStatus);
+    TextView bindButton=button("⌨  НАЗНАЧИТЬ / ИЗМЕНИТЬ БИНД",false);
+    LinearLayout.LayoutParams sh=new LinearLayout.LayoutParams(-1,44);sh.setMargins(0,8,0,4);panel.addView(bindButton,sh);
+    bindButton.setOnClickListener(v->{
+      final EditText capture=new EditText(this);
+      capture.setSingleLine(true);
+      capture.setFocusableInTouchMode(true);
+      capture.setText("Нажми клавишу на подключённой клавиатуре");
+      capture.setTextColor(TEXT);
+      capture.setBackground(shape(PANEL2,LINE));
+      capture.setOnKeyListener((view,keyCode,event)->{
+        if(event.getAction()==android.view.KeyEvent.ACTION_DOWN && keyCode!=android.view.KeyEvent.KEYCODE_BACK){
+          prefs.edit().putInt("bind_"+module,keyCode).apply();
+          Toast.makeText(this,"Бинд "+module+": "+android.view.KeyEvent.keyCodeToString(keyCode),Toast.LENGTH_SHORT).show();
+          showModuleSettings(module);
+          return true;
+        }
+        return false;
+      });
+      new AlertDialog.Builder(this).setTitle("Назначение клавиши")
+        .setMessage("Подключи физическую клавиатуру и нажми нужную клавишу.")
+        .setView(capture)
+        .setNegativeButton("Отмена",(d,w)->{})
+        .setNeutralButton("Убрать бинд",(d,w)->{prefs.edit().remove("bind_"+module).apply();showModuleSettings(module);})
+        .show();
+      capture.requestFocus();
+    });
+    TextView note=text("Бинд сохраняется для этой функции. Сейчас клавиша переключает модуль, когда открыт лаунчер. Управление функциями непосредственно внутри Minecraft Bedrock ещё требует отдельного игрового моста; Android не передаёт эти нажатия из игры автоматически.",11,MUTED);
     note.setPadding(8,10,8,8);panel.addView(note);
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.setMargins(0,8,0,8);root.addView(panel,pp);
     LinearLayout actions=row();
