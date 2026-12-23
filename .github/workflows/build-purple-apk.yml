@@ -141,7 +141,7 @@ jobs:
                     val measure=PathMeasure().apply { setPath(k,false) }
                     val drawn=Path()
                     measure.getSegment(0f,measure.length*reveal,drawn,true)
-                    drawPath(drawn,Color(0xFFDCB0FF),style=Stroke(width=w*.045f,cap=StrokeCap.Round,join=PathJoin.Round))
+                    drawPath(drawn,Color(0xFFDCB0FF),style=Stroke(width=w*.045f,cap=StrokeCap.Round,join=StrokeJoin.Round))
                     drawPath(drawn,Color.White.copy(alpha=.28f),style=Stroke(width=w*.012f,cap=StrokeCap.Round))
                   }
                   Spacer(Modifier.height(18.dp))
