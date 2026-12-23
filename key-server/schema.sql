@@ -14,3 +14,10 @@ CREATE TABLE IF NOT EXISTS key_devices (
 );
 
 CREATE INDEX IF NOT EXISTS idx_key_devices_key_hash ON key_devices(key_hash);
+
+-- Stores only a keyed hash of the client IP, never the raw address.
+CREATE TABLE IF NOT EXISTS activation_limits (
+  ip_hash TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  attempts INTEGER NOT NULL
+);
