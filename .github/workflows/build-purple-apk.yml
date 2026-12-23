@@ -169,102 +169,102 @@ jobs:
             }
           }
           @Composable fun Client(unlocked: Boolean, save: () -> Unit) {
-  var splash by remember { mutableStateOf(true) }
-  var key by remember { mutableStateOf("") }
-  var page by remember { mutableStateOf(if (unlocked) "menu" else "key") }
-  var sound by remember { mutableStateOf(true) }
-  var msg by remember { mutableStateOf("") }
-  var reveal by remember { mutableFloatStateOf(0f) }
-  val pulseTransition = rememberInfiniteTransition(label="stars")
-  val pulse by pulseTransition.animateFloat(.72f,1f,infiniteRepeatable(tween(1700),RepeatMode.Reverse),label="pulse")
-  fun tap() { if(sound) try { ToneGenerator(AudioManager.STREAM_MUSIC,55).apply { startTone(ToneGenerator.TONE_PROP_BEEP,70); release() } } catch (_:Exception){} }
-  LaunchedEffect(Unit) {
-    val started=System.currentTimeMillis()
-    while(reveal<1f) { reveal=((System.currentTimeMillis()-started)/10000f).coerceIn(0f,1f); delay(16) }
-    delay(350)
-    splash=false
-  }
-  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFB34DFF),background=Color(0xFF07020D),surface=Color(0xFF160923))) {
-    Box(Modifier.fillMaxSize().background(Color(0xFF07020D))) {
-      CosmicBackdrop(pulse)
-      if(splash) {
-        Column(Modifier.fillMaxSize().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-          Box(Modifier.weight(1f),contentAlignment=Alignment.Center) {
-            Column(horizontalAlignment=Alignment.CenterHorizontally) {
-              Text("♛",fontSize=76.sp,color=Color(0xFFE3B8FF),fontWeight=FontWeight.Black)
-              Text("K",fontSize=178.sp,color=Color(0xFFC16BFF),fontWeight=FontWeight.Black,lineHeight=160.sp)
-              Text("CoCoS_CLIENT",fontSize=25.sp,color=Color.White,fontWeight=FontWeight.Black,letterSpacing=1.5.sp)
-              Text("0.5",fontSize=19.sp,color=Color(0xFFD5A5FF),fontWeight=FontWeight.Bold)
+            var splash by remember { mutableStateOf(true) }
+            var key by remember { mutableStateOf("") }
+            var page by remember { mutableStateOf(if (unlocked) "menu" else "key") }
+            var sound by remember { mutableStateOf(true) }
+            var msg by remember { mutableStateOf("") }
+            var reveal by remember { mutableFloatStateOf(0f) }
+            val pulseTransition = rememberInfiniteTransition(label="stars")
+            val pulse by pulseTransition.animateFloat(.72f,1f,infiniteRepeatable(tween(1700),RepeatMode.Reverse),label="pulse")
+            fun tap() { if(sound) try { ToneGenerator(AudioManager.STREAM_MUSIC,55).apply { startTone(ToneGenerator.TONE_PROP_BEEP,70); release() } } catch (_:Exception){} }
+            LaunchedEffect(Unit) {
+              val started=System.currentTimeMillis()
+              while(reveal<1f) { reveal=((System.currentTimeMillis()-started)/10000f).coerceIn(0f,1f); delay(16) }
+              delay(350)
+              splash=false
             }
-          }
-          Box(Modifier.fillMaxWidth(.82f).height(5.dp).clip(RoundedCornerShape(50)).background(Color(0xFF321344))) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(reveal).background(Brush.horizontalGradient(listOf(Color(0xFF7A00E8),Color(0xFFE2B9FF),Color(0xFF8D25F5)))))
-          }
-          Spacer(Modifier.height(26.dp))
-        }
-      } else {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=22.dp, vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-          Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("16:47",fontSize=12.sp,color=Color(0xFFCDB5E4),modifier=Modifier.weight(1f))
-            Text(if(sound) "♫" else "♪",fontSize=22.sp,color=Color(0xFFD4A0FF),modifier=Modifier.clickable { sound=!sound; tap() }.padding(horizontal=8.dp))
-          }
-          when(page) {
-            "key" -> {
-              Spacer(Modifier.height(20.dp))
-              Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.verticalGradient(listOf(Color(0xCC180A2A),Color(0xDD08030F)))).border(1.dp,Color(0xFF7A22C8),RoundedCornerShape(24.dp)).padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)) {
-                Text("🔒",fontSize=48.sp,color=Color(0xFFB000FF))
-                Text("Введите ключ",fontSize=25.sp,color=Color.White,fontWeight=FontWeight.Bold)
-                OutlinedTextField(value=key,onValueChange={key=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Ключ...",color=Color(0xFF9D7DB7))},colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=Color(0xFFB000FF),unfocusedBorderColor=Color(0xFF6A269B),focusedTextColor=Color.White,unfocusedTextColor=Color.White))
-                Button(onClick={
-                  tap()
-                  val normalizedKey=key.trim().uppercase().replace('İ','I').replace('ı','I')
-                  val validKeys=listOf("ıpqoovolwkfkdklllsufi","KAKOS-PURPLE-7X9Q","COSMOS-K-4M8V-2026").map { it.trim().uppercase().replace('İ','I').replace('ı','I') }
-                  if(normalizedKey in validKeys){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"
-                },modifier=Modifier.fillMaxWidth().height(54.dp),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF8700E8))) { Text("Активировать",fontSize=17.sp,fontWeight=FontWeight.Bold) }
-                if(msg.isNotEmpty()) Text(msg,color=if(msg=="Ключ принят") Color(0xFF39E879) else Color(0xFFFF8B9B))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Color(0x88200D35)).border(1.dp,Color(0xFF49206B),RoundedCornerShape(17.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                  Text("Ключи:",fontSize=17.sp,color=Color(0xFFE1C7F8),fontWeight=FontWeight.Bold)
-                  listOf("ıpqoovolwkfkdklllsufi","KAKOS-PURPLE-7X9Q","COSMOS-K-4M8V-2026").forEach { k -> Text("⚿  $k",fontSize=12.sp,color=Color(0xFFD5A2FF),modifier=Modifier.clickable { key=k }.padding(vertical=3.dp)) }
+            MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFB34DFF),background=Color(0xFF07020D),surface=Color(0xFF160923))) {
+              Box(Modifier.fillMaxSize().background(Color(0xFF07020D))) {
+                CosmicBackdrop(pulse)
+                if(splash) {
+                  Column(Modifier.fillMaxSize().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                    Box(Modifier.weight(1f),contentAlignment=Alignment.Center) {
+                      Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                        Text("♛",fontSize=76.sp,color=Color(0xFFE3B8FF),fontWeight=FontWeight.Black)
+                        Text("K",fontSize=178.sp,color=Color(0xFFC16BFF),fontWeight=FontWeight.Black,lineHeight=160.sp)
+                        Text("CoCoS_CLIENT",fontSize=25.sp,color=Color.White,fontWeight=FontWeight.Black,letterSpacing=1.5.sp)
+                        Text("0.5",fontSize=19.sp,color=Color(0xFFD5A5FF),fontWeight=FontWeight.Bold)
+                      }
+                    }
+                    Box(Modifier.fillMaxWidth(.82f).height(5.dp).clip(RoundedCornerShape(50)).background(Color(0xFF321344))) {
+                      Box(Modifier.fillMaxHeight().fillMaxWidth(reveal).background(Brush.horizontalGradient(listOf(Color(0xFF7A00E8),Color(0xFFE2B9FF),Color(0xFF8D25F5)))))
+                    }
+                    Spacer(Modifier.height(26.dp))
+                  }
+                } else {
+                  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=22.dp, vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                      Text("16:47",fontSize=12.sp,color=Color(0xFFCDB5E4),modifier=Modifier.weight(1f))
+                      Text(if(sound) "♫" else "♪",fontSize=22.sp,color=Color(0xFFD4A0FF),modifier=Modifier.clickable { sound=!sound; tap() }.padding(horizontal=8.dp))
+                    }
+                    when(page) {
+                      "key" -> {
+                        Spacer(Modifier.height(20.dp))
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.verticalGradient(listOf(Color(0xCC180A2A),Color(0xDD08030F)))).border(1.dp,Color(0xFF7A22C8),RoundedCornerShape(24.dp)).padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                          Text("🔒",fontSize=48.sp,color=Color(0xFFB000FF))
+                          Text("Введите ключ",fontSize=25.sp,color=Color.White,fontWeight=FontWeight.Bold)
+                          OutlinedTextField(value=key,onValueChange={key=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Ключ...",color=Color(0xFF9D7DB7))},colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=Color(0xFFB000FF),unfocusedBorderColor=Color(0xFF6A269B),focusedTextColor=Color.White,unfocusedTextColor=Color.White))
+                          Button(onClick={
+                            tap()
+                            val normalizedKey=key.trim().uppercase().replace('İ','I').replace('ı','I')
+                            val validKeys=listOf("ıpqoovolwkfkdklllsufi","KAKOS-PURPLE-7X9Q","COSMOS-K-4M8V-2026").map { it.trim().uppercase().replace('İ','I').replace('ı','I') }
+                            if(normalizedKey in validKeys){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"
+                          },modifier=Modifier.fillMaxWidth().height(54.dp),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF8700E8))) { Text("Активировать",fontSize=17.sp,fontWeight=FontWeight.Bold) }
+                          if(msg.isNotEmpty()) Text(msg,color=if(msg=="Ключ принят") Color(0xFF39E879) else Color(0xFFFF8B9B))
+                          Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Color(0x88200D35)).border(1.dp,Color(0xFF49206B),RoundedCornerShape(17.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("Ключи:",fontSize=17.sp,color=Color(0xFFE1C7F8),fontWeight=FontWeight.Bold)
+                            listOf("ıpqoovolwkfkdklllsufi","KAKOS-PURPLE-7X9Q","COSMOS-K-4M8V-2026").forEach { k -> Text("⚿  $k",fontSize=12.sp,color=Color(0xFFD5A2FF),modifier=Modifier.clickable { key=k }.padding(vertical=3.dp)) }
+                          }
+                          Text("CoCoS_CLIENT © 2025",fontSize=12.sp,color=Color(0xFFB67AE6))
+                        }
+                      }
+                      "menu" -> {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(Color(0xCC160923),Color(0xDD08030F)))).border(1.dp,Color(0xFF7C20C7),RoundedCornerShape(22.dp)).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                          Text("CoCoS_CLIENT",fontSize=28.sp,color=Color(0xFFD04BFF),fontWeight=FontWeight.Black)
+                          Text("0.5",fontSize=19.sp,color=Color(0xFFE0B8FF),fontWeight=FontWeight.Bold)
+                          Spacer(Modifier.height(8.dp))
+                          Text("♛",fontSize=62.sp,color=Color(0xFFE2B9FF))
+                          Text("K",fontSize=116.sp,color=Color(0xFFC05AFF),fontWeight=FontWeight.Black,lineHeight=105.sp)
+                        }
+                        listOf("▶" to "Играть","⚙" to "Настройки","✿" to "Оформление","●" to "О проекте","⇥" to "Выход").forEachIndexed { index, pair ->
+                          Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Brush.horizontalGradient(listOf(Color(0xCC190B2A),Color(0xDD09040F)))).border(1.dp,Color(0xFF63209B),RoundedCornerShape(15.dp)).clickable {
+                            tap()
+                            when(index){0->page="play";1->page="settings";2->page="appearance";3->page="about";4->page="key"}
+                          }.padding(horizontal=18.dp,vertical=17.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Text(pair.first,fontSize=25.sp,color=Color(0xFFB000FF),modifier=Modifier.width(52.dp))
+                            Text(pair.second,fontSize=18.sp,color=Color.White,fontWeight=FontWeight.SemiBold)
+                          }
+                        }
+                        Text(if(unlocked) "✓  Ключ активирован!" else "Ожидание активации",fontSize=13.sp,color=Color(0xFF35E879),modifier=Modifier.align(Alignment.CenterHorizontally).padding(8.dp))
+                      }
+                      else -> {
+                        Text("CoCoS_CLIENT 0.5",fontSize=26.sp,color=Color(0xFFD04BFF),fontWeight=FontWeight.Black)
+                        Text(when(page){"settings"->"Настройки";"appearance"->"Оформление";"about"->"О проекте";else->"Играть"},fontSize=22.sp,color=Color.White,fontWeight=FontWeight.Bold)
+                        if(page=="settings") Text("Звук интерфейса: "+(if(sound) "включён" else "выключен"),fontSize=16.sp,color=Color(0xFFE0C8F4),modifier=Modifier.clickable { sound=!sound;tap() }.padding(14.dp))
+                        if(page=="appearance") Text("Фиолетовая тема • Космос • Неон",fontSize=16.sp,color=Color(0xFFE0C8F4))
+                        if(page=="about") Text("CoCoS_CLIENT 0.5\nФиолетовая космическая версия",fontSize=16.sp,color=Color(0xFFE0C8F4))
+                        if(page=="play") Text("Визуальный экран клиента. Игровые функции Minecraft не подключены.",fontSize=14.sp,color=Color(0xFFE0C8F4))
+                        Button(onClick={page="menu";tap()},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF8700E8))) { Text("Назад в меню") }
+                      }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("CoCoS_CLIENT • PURPLE COSMOS",modifier=Modifier.align(Alignment.CenterHorizontally),fontSize=10.sp,color=Color(0xFFB995D5))
+                  }
                 }
-                Text("CoCoS_CLIENT © 2025",fontSize=12.sp,color=Color(0xFFB67AE6))
               }
-            }
-            "menu" -> {
-              Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(Color(0xCC160923),Color(0xDD08030F)))).border(1.dp,Color(0xFF7C20C7),RoundedCornerShape(22.dp)).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                Text("CoCoS_CLIENT",fontSize=28.sp,color=Color(0xFFD04BFF),fontWeight=FontWeight.Black)
-                Text("0.5",fontSize=19.sp,color=Color(0xFFE0B8FF),fontWeight=FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("♛",fontSize=62.sp,color=Color(0xFFE2B9FF))
-                Text("K",fontSize=116.sp,color=Color(0xFFC05AFF),fontWeight=FontWeight.Black,lineHeight=105.sp)
-              }
-              listOf("▶" to "Играть","⚙" to "Настройки","✿" to "Оформление","●" to "О проекте","⇥" to "Выход").forEachIndexed { index, pair ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Brush.horizontalGradient(listOf(Color(0xCC190B2A),Color(0xDD09040F)))).border(1.dp,Color(0xFF63209B),RoundedCornerShape(15.dp)).clickable {
-                  tap()
-                  when(index){0->page="play";1->page="settings";2->page="appearance";3->page="about";4->page="key"}
-                }.padding(horizontal=18.dp,vertical=17.dp),verticalAlignment=Alignment.CenterVertically) {
-                  Text(pair.first,fontSize=25.sp,color=Color(0xFFB000FF),modifier=Modifier.width(52.dp))
-                  Text(pair.second,fontSize=18.sp,color=Color.White,fontWeight=FontWeight.SemiBold)
-                }
-              }
-              Text(if(unlocked) "✓  Ключ активирован!" else "Ожидание активации",fontSize=13.sp,color=Color(0xFF35E879),modifier=Modifier.align(Alignment.CenterHorizontally).padding(8.dp))
-            }
-            else -> {
-              Text("CoCoS_CLIENT 0.5",fontSize=26.sp,color=Color(0xFFD04BFF),fontWeight=FontWeight.Black)
-              Text(when(page){"settings"->"Настройки";"appearance"->"Оформление";"about"->"О проекте";else->"Играть"},fontSize=22.sp,color=Color.White,fontWeight=FontWeight.Bold)
-              if(page=="settings") Text("Звук интерфейса: "+(if(sound) "включён" else "выключен"),fontSize=16.sp,color=Color(0xFFE0C8F4),modifier=Modifier.clickable { sound=!sound;tap() }.padding(14.dp))
-              if(page=="appearance") Text("Фиолетовая тема • Космос • Неон",fontSize=16.sp,color=Color(0xFFE0C8F4))
-              if(page=="about") Text("CoCoS_CLIENT 0.5\nФиолетовая космическая версия",fontSize=16.sp,color=Color(0xFFE0C8F4))
-              if(page=="play") Text("Визуальный экран клиента. Игровые функции Minecraft не подключены.",fontSize=14.sp,color=Color(0xFFE0C8F4))
-              Button(onClick={page="menu";tap()},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF8700E8))) { Text("Назад в меню") }
             }
           }
-          Spacer(Modifier.height(12.dp))
-          Text("CoCoS_CLIENT • PURPLE COSMOS",modifier=Modifier.align(Alignment.CenterHorizontally),fontSize=10.sp,color=Color(0xFFB995D5))
-        }
-      }
-    }
-  }
-}
           EOF
       - name: Build APK
         run: gradle :app:assembleDebug
