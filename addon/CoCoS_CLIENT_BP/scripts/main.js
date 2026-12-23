@@ -143,9 +143,10 @@ function equipBestArmor(player) {
     if (bestIndex < 0) continue;
     const replacement = container.getItem(bestIndex);
     try {
-      if (equippable.setEquipment(slot.equipment, replacement)) {
-        container.setItem(bestIndex, current);
-      }
+      // setEquipment may return undefined when the slot was empty; the
+      // inventory swap must still happen or the armor item would be duplicated.
+      equippable.setEquipment(slot.equipment, replacement);
+      container.setItem(bestIndex, current);
     } catch (error) {
       console.warn("[CoCoS Auto Armor] " + error);
     }
