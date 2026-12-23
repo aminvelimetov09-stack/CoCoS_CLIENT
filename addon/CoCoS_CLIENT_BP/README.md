@@ -24,6 +24,12 @@ Target: Minecraft Bedrock 1.21.80. This is an experimental Behavior Pack using t
 - Health ESP: displays available nearby entity health values in the action bar; not an overlay through walls.
 - Waypoints: saves one personal point and shows distance/direction in the action bar.
 - Teams: assigns a personal red/blue/green team tag using player tags.
+- Compass HUD: shows heading and optional degrees.
+- Speedometer: estimates movement speed from position changes.
+- Session Timer: shows elapsed time since first spawn in the current add-on session.
+- Loot Radar: counts accessible dropped-item entities nearby.
+- Entity Counter: counts accessible nearby entities.
+- Elytra Target: while gliding, applies a small per-tick velocity correction toward the nearest player in range. This is experimental steering assistance, not camera control or guaranteed autonomous navigation.
 
 Each effect module can be enabled/disabled in the in-game form. The settings form exposes the parameters supported by that module, and the pack stores values as player dynamic properties.
 
@@ -40,9 +46,9 @@ Setting values are validated against each module's declared range. Invalid value
 
 ## Current limitations
 
-The pack currently implements 10 gameplay functions listed above. Of the Android launcher's 66 named modules, seven have a matching gameplay implementation at present: Speed, High Jump, Fast Break, Night Vision, Health ESP, Waypoints, and Teams. The other six pack functions (HUD, Radar, Strength, Resistance, Water Breathing, Slow Falling) are additional features and do not count toward launcher-module completion. Therefore the launcher readiness indicator correctly counts 7/66 (about 11%), not 10/66. The remaining 62 launcher modules are not implemented as working gameplay modules yet. Features such as native Reach, HitBox modification, KillAura, Chams, and true X-Ray require capabilities that the official Script API does not expose. Do not treat their launcher switches as working game features.
+The pack currently contains 19 gameplay functions. Four match Android launcher modules by name/purpose: Speed, High Jump, Fast Break, and Night Vision. The other pack functions are additional features and do not count toward launcher-module completion. This count is not a runtime verification; the remaining launcher modules are not implemented as working gameplay modules. Features such as native Reach, HitBox modification, KillAura, Chams, and true X-Ray require capabilities that the official Script API does not expose. Do not treat their launcher switches as working game features.
 
-The pack must still be tested in the actual Bedrock 1.21.80 runtime on an Android device; CI checks JavaScript syntax, manifest JSON, and APK/pack packaging, not in-game behavior.
+Elytra Target settings: `!cocos set elytratarget distance 128` (range 16–128) and `!cocos set elytratarget strength 3` (range 1–5). Enable with `!cocos elytratarget on`; it only steers while the player is gliding with Elytra. It cannot turn the camera, avoid obstacles, or guarantee catching a moving target. The pack must still be tested in the actual Bedrock 1.21.80 runtime on an Android device; CI checks JavaScript syntax, manifest JSON, and APK/pack packaging, not in-game behavior.
 
 ## Additional commands
 
