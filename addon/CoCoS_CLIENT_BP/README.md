@@ -5,7 +5,7 @@ Target: Minecraft Bedrock 1.21.80 on Android. This is an experimental Behavior P
 ## Easiest installation
 
 1. Install and open the CoCoS_CLIENT Android APK.
-2. On the home screen, tap **УСТАНОВИТЬ GAMEPLAY PACK**. The app creates a `.mcpack` from its bundled copy and asks Android to open it with Minecraft. If Android does not offer Minecraft, use the manual method below.
+2. On the home screen, tap **УСТАНОВИТЬ GAMEPLAY PACK**. The app creates a `.mcpack` from its bundled copy and asks Android to open it with Minecraft. If Android does not offer Minecraft, check that Minecraft Bedrock is installed and try opening the pack again from the Android file picker.
 3. In Minecraft, open the target world's settings and enable **CoCoS_CLIENT Gameplay Pack** under Behavior Packs.
 4. Enable any Script API experiment required by the exact Minecraft build, if the world settings show one.
 5. Enter the world and type `!cocos menu` in chat.
