@@ -157,7 +157,7 @@ jobs:
                     Spacer(Modifier.height(45.dp)); Text("ДОСТУП К КЛИЕНТУ",color=Color(0xFFD0A0FF),letterSpacing=3.sp)
                     Text("Введи ключ",fontSize=27.sp,color=Color.White,fontWeight=FontWeight.Bold)
                     OutlinedTextField(key,{key=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ активации")})
-                    Button(onClick={tap(); if(key.trim() in setOf("COCOS-START-2026","COCOS-PURPLE-2026","COCOS-KING-2026","COCOS-ELITE-2026")){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
+                    Button(onClick={tap(); if(key.trim().uppercase() in setOf("COCOS-START-2026","COCOS-PURPLE-2026","COCOS-KING-2026","COCOS-ELITE-2026")){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
                     Text(msg,color=Color(0xFFCB91FF))
                   } else {
                     Text("ГЛАВНОЕ МЕНЮ",fontSize=26.sp,fontWeight=FontWeight.Black,color=Color.White)
