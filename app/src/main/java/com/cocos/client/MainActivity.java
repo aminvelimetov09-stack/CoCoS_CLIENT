@@ -18,9 +18,29 @@ import android.graphics.drawable.Icon;
 import java.util.*;
 
 public class MainActivity extends Activity {
-  final int BG=Color.rgb(3,9,20), PANEL=Color.rgb(7,18,35), PANEL2=Color.rgb(10,27,49),
+  int BG=Color.rgb(3,9,20), PANEL=Color.rgb(7,18,35), PANEL2=Color.rgb(10,27,49),
     CYAN=Color.rgb(0,190,255), BLUE=Color.rgb(0,105,255), TEXT=Color.rgb(230,245,255),
     MUTED=Color.rgb(130,164,190), LINE=Color.rgb(24,86,145);
+  void applyTheme(){
+    String theme=prefs==null?"cyan":prefs.getString("ui_theme","cyan");
+    if("green".equals(theme)){
+      BG=Color.rgb(3,18,12); PANEL=Color.rgb(7,38,24); PANEL2=Color.rgb(10,55,33);
+      CYAN=Color.rgb(55,235,125); BLUE=Color.rgb(12,135,68); TEXT=Color.rgb(225,255,237);
+      MUTED=Color.rgb(135,190,153); LINE=Color.rgb(25,125,72);
+    } else if("white".equals(theme)){
+      BG=Color.rgb(235,241,247); PANEL=Color.rgb(255,255,255); PANEL2=Color.rgb(226,234,242);
+      CYAN=Color.rgb(20,105,170); BLUE=Color.rgb(30,125,205); TEXT=Color.rgb(24,37,51);
+      MUTED=Color.rgb(91,108,125); LINE=Color.rgb(170,190,208);
+    } else if("black".equals(theme)){
+      BG=Color.rgb(0,0,0); PANEL=Color.rgb(15,15,15); PANEL2=Color.rgb(27,27,27);
+      CYAN=Color.rgb(235,235,235); BLUE=Color.rgb(65,65,65); TEXT=Color.rgb(250,250,250);
+      MUTED=Color.rgb(165,165,165); LINE=Color.rgb(75,75,75);
+    } else {
+      BG=Color.rgb(3,9,20); PANEL=Color.rgb(7,18,35); PANEL2=Color.rgb(10,27,49);
+      CYAN=Color.rgb(0,190,255); BLUE=Color.rgb(0,105,255); TEXT=Color.rgb(230,245,255);
+      MUTED=Color.rgb(130,164,190); LINE=Color.rgb(24,86,145);
+    }
+  }
   final String[] cats={"Combat","Movement","Visuals","Player","Misc"};
   final String[][] names={
     {"KillAura","Target Aim","Aim Assist","TriggerBot","AutoClicker","Reach","HitBox","Criticals","AntiKnockback","Velocity","AutoTotem","AutoWeapon","AutoShield","Teams","Target HUD","CPS Counter","Hit Sounds","Kill Effects"},
@@ -98,6 +118,8 @@ public class MainActivity extends Activity {
   LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
   LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
   void page(String subtitle){
+    applyTheme();
+    getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
     root=column(); root.setPadding(12,9,12,9); root.setBackgroundColor(BG); setContentView(root);
     LinearLayout header=row(); header.setPadding(12,0,12,0); header.setBackground(shape(PANEL,LINE));
     TextView logo=text("♛  CoCoS_CLIENT",25,CYAN); logo.setTypeface(null,Typeface.BOLD);
@@ -225,8 +247,19 @@ public class MainActivity extends Activity {
     page("LAUNCHER SETTINGS");
     LinearLayout p=column();p.setPadding(18,16,18,16);p.setBackground(shape(PANEL,LINE));
     p.addView(text("Настройки лаунчера",22,CYAN));
-    p.addView(text("Оформление: тёмно-синее / голубой неон",15,TEXT));
+    p.addView(text("Тема применяется к лаунчеру и плавающему меню.",13,MUTED));
+    p.addView(text("ВЫБЕРИ ЦВЕТОВОЕ ОФОРМЛЕНИЕ",12,CYAN));
+    String[] themeIds={"cyan","green","white","black"};
+    String[] themeLabels={"💙 Cyan — оригинальная","💚 Green — зелёная","🤍 White — светлая","🖤 Black — чёрная"};
+    String currentTheme=prefs.getString("ui_theme","cyan");
+    for(int i=0;i<themeIds.length;i++){
+      final String id=themeIds[i];
+      TextView choice=button((id.equals(currentTheme)?"✓  ":"")+" "+themeLabels[i],id.equals(currentTheme));
+      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,42);cp.setMargins(0,4,0,4);p.addView(choice,cp);
+      choice.setOnClickListener(v->{prefs.edit().putString("ui_theme",id).apply();showSettingsHome();});
+    }
     p.addView(text("Режим экрана: альбомный",15,TEXT));
+    p.addView(text("Цветовая тема синхронизируется с плавающим меню.",12,MUTED));
     p.addView(text("Обнаружение Minecraft: "+compatibilityText(),15,TEXT));
     p.addView(text("Распознавание версии не означает, что игровые модули уже поддерживаются.",12,MUTED));
     root.addView(p,new LinearLayout.LayoutParams(-1,0,1));
