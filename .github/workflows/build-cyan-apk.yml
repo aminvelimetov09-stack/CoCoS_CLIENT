@@ -18,19 +18,7 @@ jobs:
       - name: Validate Bedrock Add-On source
         run: |
           node --check addon/CoCoS_CLIENT_BP/scripts/main.js
-          node - <<'NODE'
-          const fs = require('fs');
-          const source = fs.readFileSync('addon/CoCoS_CLIENT_BP/scripts/main.js', 'utf8');
-          const features = [...source.matchAll(/^  ([a-z][a-z0-9]*): \\{ label:/gm)].map(match => match[1]);
-          const unique = new Set(features);
-          if (features.length !== 30) throw new Error(`Expected 30 feature definitions, found ${features.length}`);
-          if (unique.size !== features.length) throw new Error('Duplicate feature identifiers found');
-          for (const id of features) {
-            const line = source.split('\\n').find(row => row.startsWith(`  ${id}: { label:`));
-            if (!line || !line.includes('settings: [')) throw new Error(`Feature ${id} has no settings array`);
-          }
-          console.log(`Validated ${features.length} unique feature definitions and settings arrays.`);
-          NODE
+          node addon/validate-addon.mjs
           python -m json.tool addon/CoCoS_CLIENT_BP/manifest.json > /dev/null
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
