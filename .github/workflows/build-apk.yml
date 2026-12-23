@@ -209,14 +209,10 @@ jobs:
           @Composable fun Screen(unlocked:Boolean,onUnlock:()->Unit){
            val context=LocalContext.current
            fun launchMinecraft(){val i=context.packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe");if(i!=null)context.startActivity(i)else Toast.makeText(context,"Minecraft Bedrock не найден. Установи игру.",Toast.LENGTH_LONG).show()}
+          var showOverlayDialog by remember{mutableStateOf(false)}
           fun startCocosAndMinecraft(){
            if(!unlocked){page="key";notice="Сначала введи ключ";return}
-           if(!android.provider.Settings.canDrawOverlays(context)){
-            val permissionIntent=Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+context.packageName))
-            context.startActivity(permissionIntent)
-            Toast.makeText(context,"Разреши показ поверх других приложений. Вернись в CoCoS и нажми ИГРАТЬ ещё раз.",Toast.LENGTH_LONG).show()
-            return
-           }
+           if(!android.provider.Settings.canDrawOverlays(context)){showOverlayDialog=true;return}
            context.startService(Intent(context,CocosOverlayService::class.java))
            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({launchMinecraft()},700)
           }
@@ -229,6 +225,15 @@ jobs:
            val groups=mapOf("Combat" to listOf("KillAura","AimAssist","TriggerBot","AutoClicker","ElytraTarget","Reach Display","CPS Counter","Hitbox Display","Target HUD"),"Movement" to listOf("Elytra Helper","Sprint","AutoSprint","Speedometer","Motion Tracker","Jump Boost Display","Coordinates"),"Render" to listOf("PlayerESP","BlockESP","EntityESP","Tracers","NameTags","ItemESP","StorageESP","FullBright","Zoom","Chest Highlight"),"Player" to listOf("Player Info","Health Display","Armor Display","Inventory HUD","Potion Effects","Ping Display","FPS Display","Keystrokes HUD"),"World" to listOf("World Info","Biome Display","Time Display","Weather Display","Waypoints","Direction HUD","Coordinates HUD"),"Performance" to listOf("FPS Boost","Low Graphics","Reduce Particles","HUD Optimization","Battery Saver"))
            val forest=Color(0xFF071B12);val leaf=Color(0xFF123D27);val lime=Color(0xFF8DFF70);val gold=Color(0xFFFFD36A)
            MaterialTheme(colorScheme=darkColorScheme(primary=lime,background=forest,surface=Color(0xD9123022))){ 
+            if(showOverlayDialog){
+             AlertDialog(
+              onDismissRequest={showOverlayDialog=false},
+              title={Text("Разрешение для CoCoS",fontWeight=FontWeight.Bold)},
+              text={Text("Чтобы кнопка и меню CoCoS появлялись поверх Minecraft, разреши отображение поверх других приложений. На следующем экране включи переключатель CoCoS_CLIENT, затем вернись сюда и нажми «Играть» ещё раз.")},
+              confirmButton={TextButton(onClick={showOverlayDialog=false;val permissionIntent=Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+context.packageName));context.startActivity(permissionIntent)}){Text("РАЗРЕШИТЬ")}},
+              dismissButton={TextButton(onClick={showOverlayDialog=false}){Text("ПОЗЖЕ")}}
+             )
+            }
             Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF06140E),Color(0xFF103923),Color(0xFF06140E))))){
              androidx.compose.foundation.Canvas(Modifier.fillMaxSize()){val w=this.size.width;val h=this.size.height
               drawCircle(Color(0x223DFF83),w*.55f,androidx.compose.ui.geometry.Offset(w*.12f,h*.16f))
@@ -246,7 +251,7 @@ jobs:
                }
                "key"->{Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center){Text("ДОСТУП В КЛИЕНТ",color=gold,fontSize=12.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text("Введи свой ключ",color=Color.White,fontSize=26.sp,fontWeight=FontWeight.Black);Spacer(Modifier.height(14.dp));OutlinedTextField(value=key,onValueChange={key=it.trim()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ активации",color=Color(0xFFB8D9C0))},shape=RoundedCornerShape(14.dp));Spacer(Modifier.height(12.dp));JungleButton("АКТИВИРОВАТЬ"){if(validKeys.contains(key.lowercase())){onUnlock();notice="Ключ успешно активирован";page="client"}else notice=if(key.isBlank())"Сначала введи ключ" else "Ключ не найден"};if(notice.isNotBlank())Text(notice,color=lime,modifier=Modifier.padding(top=10.dp));Spacer(Modifier.height(26.dp));Text("НЕТ КЛЮЧА?",color=gold,fontWeight=FontWeight.Bold,fontSize=12.sp);Text("Нажми ниже, чтобы узнать, как его получить.",color=Color(0xFFB8D9C0),fontSize=12.sp);Text("КАК ПОЛУЧИТЬ КЛЮЧ?  ↗",color=lime,fontWeight=FontWeight.Bold,modifier=Modifier.clickable{notice="Ключи выдаются создателем CoCoS_CLIENT."}.padding(top=12.dp))}
                }
-               "play"->{Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){Text("ГОТОВ К ПРИКЛЮЧЕНИЮ?",color=gold,fontWeight=FontWeight.Bold,letterSpacing=1.sp);Text("Minecraft Bedrock",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black);Text(if(unlocked)"Ключ активирован" else "Сначала активируй ключ в разделе «Ключ»",color=Color(0xFFB8D9C0),fontSize=12.sp);Spacer(Modifier.height(18.dp));JungleButton("ВКЛЮЧИТЬ КНОПКУ COCoS"){if(!unlocked){page="key";notice="Сначала введи ключ"}else if(android.provider.Settings.canDrawOverlays(context)){context.startService(Intent(context,CocosOverlayService::class.java));Toast.makeText(context,"Кнопка CoCoS включена. Запускай Minecraft!",Toast.LENGTH_LONG).show()}else{val intent=Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+context.packageName));context.startActivity(intent);Toast.makeText(context,"Разреши CoCoS показываться поверх других приложений, затем вернись сюда и нажми кнопку ещё раз.",Toast.LENGTH_LONG).show()}};Spacer(Modifier.height(10.dp));JungleButton("ИГРАТЬ"){startCocosAndMinecraft()}}
+               "play"->{Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){Text("ГОТОВ К ПРИКЛЮЧЕНИЮ?",color=gold,fontWeight=FontWeight.Bold,letterSpacing=1.sp);Text("Minecraft Bedrock",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black);Text(if(unlocked)"Ключ активирован" else "Сначала активируй ключ в разделе «Ключ»",color=Color(0xFFB8D9C0),fontSize=12.sp);Spacer(Modifier.height(18.dp));JungleButton("ВКЛЮЧИТЬ КНОПКУ COCoS"){if(!unlocked){page="key";notice="Сначала введи ключ"}else if(android.provider.Settings.canDrawOverlays(context)){context.startService(Intent(context,CocosOverlayService::class.java));Toast.makeText(context,"Кнопка CoCoS включена. Запускай Minecraft!",Toast.LENGTH_LONG).show()}else{showOverlayDialog=true}};Spacer(Modifier.height(10.dp));JungleButton("ИГРАТЬ"){startCocosAndMinecraft()}}
                }
                "settings"->{Column(Modifier.weight(1f)){Text("НАСТРОЙКИ",color=gold,fontSize=25.sp,fontWeight=FontWeight.Black);Spacer(Modifier.height(18.dp));Text("Размер HUD: ${(hudScale*100).roundToInt()}%",color=Color.White);Slider(value=hudScale,onValueChange={hudScale=it},valueRange=.6f..1.8f);Spacer(Modifier.height(12.dp));Text("СЧЁТЧИК ИГРОКОВ",color=lime,fontWeight=FontWeight.Bold);Text("Онлайн: —  •  сервер статистики не подключён",color=Color(0xFFB8D9C0),fontSize=11.sp);Spacer(Modifier.height(12.dp));Text("О КЛИЕНТЕ",color=lime,fontWeight=FontWeight.Bold);Text("Jungle Edition • CoCoS_CLIENT",color=Color.White);Text("Переключатели модулей — элементы интерфейса. Для реального воздействия на Bedrock нужна отдельная игровая интеграция.",color=Color(0xFFB8D9C0),fontSize=11.sp)}
                }
