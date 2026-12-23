@@ -83,9 +83,33 @@ function command(player, raw) {
     tell(player, Object.keys(FEATURES).map(k => FEATURES[k].label + ": " + (isOn(player, k) ? "ON" : "OFF")).join(" | "));
     return;
   }
+  if (args[1] === "set") {
+    const feature = args[2], cfg = FEATURES[feature], key = args[3], rawValue = args[4];
+    const spec = cfg && cfg.settings.find(s => s.key === key);
+    if (!spec || rawValue === undefined) {
+      tell(player, "Формат: !cocos set <функция> <параметр> <значение>. Например: !cocos set radar distance 32");
+      return;
+    }
+    let value;
+    if (spec.type === "toggle") {
+      if (rawValue !== "on" && rawValue !== "off" && rawValue !== "true" && rawValue !== "false") {
+        tell(player, "Для " + key + " используй on или off.");
+        return;
+      }
+      value = rawValue === "on" || rawValue === "true";
+    } else {
+      value = Number(rawValue);
+      if (!Number.isFinite(value)) { tell(player, "Значение должно быть числом."); return; }
+      value = Math.max(spec.min, Math.min(spec.max, value));
+      value = spec.min + Math.round((value - spec.min) / spec.step) * spec.step;
+    }
+    player.setDynamicProperty(propName(feature, key), value);
+    tell(player, cfg.label + " • " + key + " = " + value);
+    return;
+  }
   const cfg = FEATURES[args[1]];
   if (!cfg || (args[2] !== "on" && args[2] !== "off")) {
-    tell(player, "Напиши !cocos menu или !cocos status");
+    tell(player, "Команды: !cocos menu | !cocos status | !cocos <функция> on/off | !cocos set <функция> <параметр> <значение>");
     return;
   }
   const on = args[2] === "on";
