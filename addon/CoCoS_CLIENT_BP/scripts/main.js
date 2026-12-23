@@ -46,7 +46,9 @@ const FEATURES = {
   playercounter: { label: "Player Counter", kind: "playercounter", settings: [{ key: "distance", label: "Радиус подсчёта игроков", type: "slider", min: 8, max: 128, step: 8, default: 64 }] },
   combocounter: { label: "Combo Counter", kind: "combocounter", settings: [{ key: "window", label: "Окно между попаданиями (тики)", type: "slider", min: 10, max: 60, step: 5, default: 30 }, { key: "showBest", label: "Показывать лучший комбо", type: "toggle", default: true }] },
   targetstreak: { label: "Target Streak", kind: "targetstreak", settings: [{ key: "window", label: "Окно серии (тики)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
-  hitrhythm: { label: "Hit Rhythm", kind: "hitrhythm", settings: [{ key: "showAverage", label: "Показывать средний интервал", type: "toggle", default: true }] }
+  hitrhythm: { label: "Hit Rhythm", kind: "hitrhythm", settings: [{ key: "showAverage", label: "Показывать средний интервал", type: "toggle", default: true }] },
+  targetlook: { label: "Target Look", kind: "targetlook", settings: [{ key: "range", label: "Дальность поиска цели", type: "slider", min: 3, max: 16, step: 1, default: 8 }, { key: "showHealth", label: "Показывать здоровье цели", type: "toggle", default: true }] },
+  immortality: { label: "Immortality", kind: "immortality", settings: [{ key: "strength", label: "Уровень защиты (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 5 }, { key: "regeneration", label: "Включить регенерацию", type: "toggle", default: true }] },
 };
 
 const previousPositions = new Map();
@@ -389,6 +391,16 @@ system.runInterval(() => {
     if (isOn(player, "autototem")) {
       try { equipTotem(player); } catch (error) { console.warn("[CoCoS Auto Totem] " + error); }
     }
+    if (isOn(player, "immortality")) {
+      try {
+        const level = setting(player, "immortality", "strength", 5);
+        player.addEffect("resistance", 240, { amplifier: level - 1, showParticles: false });
+        if (setting(player, "immortality", "regeneration", true)) {
+          player.addEffect("regeneration", 240, { amplifier: 4, showParticles: false });
+        }
+        player.addEffect("fire_resistance", 240, { amplifier: 0, showParticles: false });
+      } catch (error) { console.warn("[CoCoS Immortality] " + error); }
+    }
   }
   const players = world.getPlayers();
   const onlineIds = new Set(players.map(player => player.id));
@@ -640,6 +652,27 @@ system.runInterval(() => {
             } catch (err) { return null; }
           }).filter(Boolean).slice(0, 2);
         if (targets.length) lines.push("§cHP §f" + targets.map(t => t.name + " " + t.hp + "/" + t.max).join(" §7• §f"));
+      }
+      if (isOn(player, "targetlook")) {
+        try {
+          const range = setting(player, "targetlook", "range", 8);
+          if (typeof player.getEntitiesFromViewDirection === "function") {
+            const hits = player.getEntitiesFromViewDirection({ maxDistance: range });
+            const hit = hits.length ? hits[0] : undefined;
+            const target = hit && hit.entity;
+            if (target && target.id !== player.id && target.isValid !== false) {
+              const name = target.nameTag || target.typeId.replace("minecraft:", "");
+              const health = target.getComponent("minecraft:health");
+              const hpText = setting(player, "targetlook", "showHealth", true) && health
+                ? " §c" + Math.ceil(health.currentValue) + "/" + Math.ceil(health.effectiveMax) + " HP" : "";
+              lines.push("§dTARGET LOOK §f" + name + " §7" + Math.round(hit.distance * 10) / 10 + "м" + hpText);
+            } else {
+              lines.push("§dTARGET LOOK §7цель не найдена");
+            }
+          } else {
+            lines.push("§dTARGET LOOK §7проверка направления недоступна");
+          }
+        } catch (error) { console.warn("[CoCoS Target Look] " + error); }
       }
       if (isOn(player, "radar")) {
         const p = player.location, radius = setting(player, "radar", "distance", 16);
