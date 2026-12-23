@@ -22,11 +22,13 @@ const FEATURES = {
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
   elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
-  autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] }
+  autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
+  targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] }
 };
 
 const previousPositions = new Map();
 const sessionStarts = new Map();
+const recentTargets = new Map();
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
@@ -204,6 +206,23 @@ function command(player, raw) {
   tell(player, cfg.label + ": " + (on ? "ON" : "OFF"));
 }
 
+world.afterEvents.entityHurt.subscribe(event => {
+  try {
+    const attacker = event.damageSource && event.damageSource.damagingEntity;
+    if (!attacker || attacker.typeId !== "minecraft:player" || !isOn(attacker, "targethud")) return;
+    const target = event.hurtEntity;
+    if (!target || target.id === attacker.id) return;
+    recentTargets.set(attacker.id, {
+      entityId: target.id,
+      name: target.nameTag || target.typeId.replace("minecraft:", ""),
+      dimension: target.dimension.id,
+      expires: system.currentTick + setting(attacker, "targethud", "duration", 5) * 20
+    });
+  } catch (error) {
+    console.warn("[CoCoS Target HUD] " + error);
+  }
+});
+
 world.beforeEvents.chatSend.subscribe(event => {
   if (!/^!cocos(?:\s|$)/i.test(event.message)) return;
   event.cancel = true;
@@ -287,6 +306,19 @@ system.runInterval(() => {
         const entities = player.dimension.getEntities({ location: player.location, maxDistance: radius })
           .filter(e => e.id !== player.id && e.typeId !== "minecraft:item" && e.typeId !== "minecraft:xp_orb");
         lines.push("§aENTITIES §f" + entities.length + " в радиусе " + radius);
+      }
+      if (isOn(player, "targethud")) {
+        const targetInfo = recentTargets.get(player.id);
+        if (targetInfo && targetInfo.expires >= system.currentTick && targetInfo.dimension === player.dimension.id) {
+          const target = player.dimension.getEntities({}).find(entity => entity.id === targetInfo.entityId);
+          if (target) {
+            try {
+              const health = target.getComponent("minecraft:health");
+              if (health) lines.push("§cTARGET §f" + targetInfo.name + " §c" + Math.ceil(health.currentValue) + "/" + Math.ceil(health.effectiveMax) + " HP");
+              else lines.push("§cTARGET §f" + targetInfo.name);
+            } catch (error) { lines.push("§cTARGET §f" + targetInfo.name); }
+          }
+        } else if (targetInfo) recentTargets.delete(player.id);
       }
       if (isOn(player, "healthesp")) {
         const radius = setting(player, "healthesp", "distance", 24);
