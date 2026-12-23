@@ -19,3 +19,5 @@ Compile correction: PathMeasure.getPosition returns Offset; preserve crowned K l
 Compose fix: remove internal Offset.isSpecified access; 1798026417045
 
 Splash stroke-tip drawing correction: 2026-12-23T15:55+04:00
+
+Reference-match redesign build: 2026-12-23T16:00+04:00
