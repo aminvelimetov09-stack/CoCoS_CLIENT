@@ -1,58 +1,54 @@
 import { world, system } from "@minecraft/server";
 
 const PREFIX = "§b[CoCoS]§r ";
-const KEY_HUD = "cocos_hud";
-const KEY_NIGHT = "cocos_nightvision";
-const KEY_RADAR = "cocos_radar";
+const FEATURES = {
+  hud: { kind: "hud", label: "HUD" },
+  radar: { kind: "radar", label: "Radar" },
+  nightvision: { kind: "effect", id: "night_vision", amplifier: 0, label: "Night Vision" },
+  speed: { kind: "effect", id: "speed", amplifier: 1, label: "Speed" },
+  highjump: { kind: "effect", id: "jump_boost", amplifier: 1, label: "High Jump" },
+  fastbreak: { kind: "effect", id: "haste", amplifier: 1, label: "Fast Break" },
+  strength: { kind: "effect", id: "strength", amplifier: 0, label: "Strength" },
+  resistance: { kind: "effect", id: "resistance", amplifier: 0, label: "Resistance" },
+  waterbreathing: { kind: "effect", id: "water_breathing", amplifier: 0, label: "Water Breathing" },
+  slowfall: { kind: "effect", id: "slow_falling", amplifier: 0, label: "Slow Falling" }
+};
 
-function enabled(player, key) {
-  return player.getDynamicProperty(key) === true;
+function isOn(player, name) {
+  return player.getDynamicProperty("cocos_" + name) === true;
 }
-function setEnabled(player, key, value) {
-  player.setDynamicProperty(key, value);
+function setOn(player, name, value) {
+  player.setDynamicProperty("cocos_" + name, value);
 }
 function tell(player, message) {
   player.sendMessage(PREFIX + message);
 }
-
+function help(player) {
+  tell(player, "Команды: !cocos list | !cocos status | !cocos <функция> on/off");
+  tell(player, "Функции: " + Object.keys(FEATURES).join(", "));
+}
 function command(player, raw) {
   const args = raw.trim().toLowerCase().split(/\s+/);
   if (args[0] !== "!cocos") return;
   const feature = args[1] || "help";
-  const value = args[2];
-  if (feature === "help") {
-    tell(player, "Команды: !cocos hud on/off | !cocos nightvision on/off | !cocos radar on/off | !cocos status");
-    return;
-  }
+  if (feature === "help" || feature === "list") { help(player); return; }
   if (feature === "status") {
-    tell(player, "HUD: " + (enabled(player, KEY_HUD) ? "ON" : "OFF") +
-      " • Night Vision: " + (enabled(player, KEY_NIGHT) ? "ON" : "OFF") +
-      " • Radar: " + (enabled(player, KEY_RADAR) ? "ON" : "OFF"));
+    tell(player, Object.keys(FEATURES).map(k => FEATURES[k].label + ": " + (isOn(player, k) ? "ON" : "OFF")).join(" | "));
     return;
   }
-  if (feature !== "hud" && feature !== "nightvision" && feature !== "radar") {
-    tell(player, "Неизвестная функция. Напиши !cocos help");
-    return;
-  }
+  const config = FEATURES[feature];
+  if (!config) { tell(player, "Неизвестная функция. Напиши !cocos list"); return; }
+  const value = args[2];
   if (value !== "on" && value !== "off") {
-    tell(player, "Укажи on или off: !cocos " + feature + " on/off");
+    tell(player, "Использование: !cocos " + feature + " on/off");
     return;
   }
-  const key = feature === "hud" ? KEY_HUD : feature === "nightvision" ? KEY_NIGHT : KEY_RADAR;
   const on = value === "on";
-  setEnabled(player, key, on);
-  if (feature === "radar") {
-    tell(player, "Radar " + (on ? "ON — ближайшие сущности в радиусе 16 блоков." : "OFF"));
-    return;
+  setOn(player, feature, on);
+  if (config.kind === "effect" && !on) {
+    try { player.removeEffect(config.id); } catch (e) {}
   }
-  if (feature === "nightvision" && on) {
-    try { player.addEffect("night_vision", 24000, { amplifier: 0, showParticles: false }); }
-    catch (e) { tell(player, "Не удалось включить Night Vision: " + e); return; }
-  }
-  if (feature === "nightvision" && !on) {
-    try { player.removeEffect("night_vision"); } catch (e) {}
-  }
-  tell(player, feature + ": " + (on ? "ON" : "OFF"));
+  tell(player, config.label + ": " + (on ? "ON" : "OFF"));
 }
 
 world.beforeEvents.chatSend.subscribe((event) => {
@@ -62,32 +58,35 @@ world.beforeEvents.chatSend.subscribe((event) => {
   const message = event.message;
   system.run(() => {
     try { command(player, message); }
-    catch (e) { try { tell(player, "Ошибка команды: " + e); } catch (_) {} }
+    catch (e) { try { tell(player, "Ошибка: " + e); } catch (_) {} }
   });
 });
 
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
     try {
-      const hudParts = [];
-      if (enabled(player, KEY_HUD)) {
+      const lines = [];
+      if (isOn(player, "hud")) {
         const p = player.location;
-        hudParts.push("§bXYZ §f" + Math.floor(p.x) + " / " + Math.floor(p.y) + " / " + Math.floor(p.z));
+        lines.push("§bXYZ §f" + Math.floor(p.x) + " / " + Math.floor(p.y) + " / " + Math.floor(p.z));
       }
-      if (enabled(player, KEY_RADAR)) {
-        const nearby = player.dimension.getEntities({ location: player.location, maxDistance: 16 });
+      if (isOn(player, "radar")) {
+        const p = player.location;
+        const nearby = player.dimension.getEntities({ location: p, maxDistance: 16 });
         const rows = nearby.filter(e => e.id !== player.id && e.typeId !== "minecraft:item" && e.typeId !== "minecraft:xp_orb")
           .map(e => ({ name: e.nameTag || e.typeId.replace("minecraft:", ""), distance: Math.round(Math.sqrt(
-            Math.pow(e.location.x - player.location.x, 2) + Math.pow(e.location.y - player.location.y, 2) + Math.pow(e.location.z - player.location.z, 2)
+            Math.pow(e.location.x - p.x, 2) + Math.pow(e.location.y - p.y, 2) + Math.pow(e.location.z - p.z, 2)
           )) }))
-          .sort((a,b) => a.distance - b.distance).slice(0, 3);
-        hudParts.push("§bRADAR §f" + (rows.length ? rows.map(r => r.name + " §b" + r.distance + "m").join(" §7• §f") : "нет целей"));
+          .sort((a, b) => a.distance - b.distance).slice(0, 3);
+        lines.push("§bRADAR §f" + (rows.length ? rows.map(r => r.name + " §b" + r.distance + "m").join(" §7• §f") : "нет целей"));
       }
-      if (hudParts.length) player.onScreenDisplay.setActionBar("§bCoCoS §7| §f" + hudParts.join(" §7| §f"));
-      if (enabled(player, KEY_NIGHT)) {
-        const effect = player.getEffect("night_vision");
-        if (!effect || effect.duration < 80) {
-          player.addEffect("night_vision", 24000, { amplifier: 0, showParticles: false });
+      if (lines.length) player.onScreenDisplay.setActionBar("§bCoCoS §7| §f" + lines.join(" §7| §f"));
+      for (const name of Object.keys(FEATURES)) {
+        const config = FEATURES[name];
+        if (config.kind !== "effect" || !isOn(player, name)) continue;
+        const active = player.getEffect(config.id);
+        if (!active || active.duration < 100) {
+          player.addEffect(config.id, 240, { amplifier: config.amplifier, showParticles: false });
         }
       }
     } catch (e) {
@@ -98,6 +97,6 @@ system.runInterval(() => {
 
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn) system.runTimeout(() => {
-    try { tell(player, "Gameplay Pack загружен. Напиши !cocos help"); } catch (e) {}
+    try { tell(player, "Gameplay Pack загружен. Напиши !cocos list"); } catch (e) {}
   }, 40);
 });
