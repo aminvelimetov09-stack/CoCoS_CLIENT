@@ -163,6 +163,59 @@ jobs:
           }
           @Composable private fun JungleButton(label:String,onClick:()->Unit){Box(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF5CE477),Color(0xFFB4F56C))),RoundedCornerShape(14.dp)).clickable{onClick()}.padding(vertical=16.dp),contentAlignment=Alignment.Center){Text(label,color=Color(0xFF062111),fontWeight=FontWeight.Black,fontSize=13.sp,letterSpacing=1.sp)}}
           KOTLIN
+      - name: Create CoCoS Bedrock Add-On
+        shell: bash
+        run: |
+          mkdir -p addon/CoCoS_Behavior/scripts
+          cat > addon/CoCoS_Behavior/manifest.json <<'JSON'
+          {
+            "format_version": 2,
+            "header": {
+              "name": "CoCoS Client - Bedrock HUD",
+              "description": "CoCoS HUD: coordinates, dimension, time and player count.",
+              "uuid": "8f5d2b11-8e6b-4f9b-a10c-3c7d5e9f2a61",
+              "version": [1, 0, 0],
+              "min_engine_version": [1, 20, 0]
+            },
+            "modules": [
+              {
+                "type": "data",
+                "uuid": "9a6e3c22-9f7c-40ac-b21d-4d8e6f0a3b72",
+                "version": [1, 0, 0]
+              },
+              {
+                "type": "script",
+                "language": "javascript",
+                "uuid": "ab7f4d33-a08d-41bd-c32e-5e9f701b4c83",
+                "version": [1, 0, 0],
+                "entry": "scripts/main.js"
+              }
+            ],
+            "dependencies": [
+              { "module_name": "@minecraft/server", "version": "1.15.0" }
+            ]
+          }
+          JSON
+          cat > addon/CoCoS_Behavior/scripts/main.js <<'JS'
+          import { world, system } from "@minecraft/server";
+
+          const formatPos = (value) => Math.floor(value);
+          system.runInterval(() => {
+            const players = world.getAllPlayers();
+            for (const player of players) {
+              const p = player.location;
+              const dimension = player.dimension.id.replace("minecraft:", "");
+              const time = world.getTimeOfDay();
+              const online = players.length;
+              player.onScreenDisplay.setActionBar(
+                `§a🥥 CoCoS §7| §fXYZ: §a${formatPos(p.x)} ${formatPos(p.y)} ${formatPos(p.z)} §7| §f${dimension} §7| §fPlayers: §a${online} §7| §fTime: §a${time}`
+              );
+            }
+          }, 10);
+          JS
+          cd addon
+          zip -qr ../CoCoS_Bedrock.mcaddon CoCoS_Behavior
+          cd ..
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -174,6 +227,11 @@ jobs:
           gradle-version: '8.9'
       - name: Build debug APK
         run: gradle :app:assembleDebug
+      - name: Upload Bedrock Add-On
+        uses: actions/upload-artifact@v4
+        with:
+          name: CoCoS-Bedrock-Addon
+          path: CoCoS_Bedrock.mcaddon
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
