@@ -8,6 +8,9 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
+import android.provider.Settings;
+import android.net.Uri;
+import android.os.Build;
 import android.widget.*;
 import java.util.*;
 
@@ -97,6 +100,10 @@ public class MainActivity extends Activity {
       if(i==null)Toast.makeText(this,"Установленный Minecraft Bedrock не найден",Toast.LENGTH_LONG).show();
       else startActivity(i);
     });
+    TextView overlay=button("◈   ПЛАВАЮЩЕЕ МЕНЮ",false);
+    LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,48);op.setMargins(0,5,0,5);
+    actions.addView(overlay,op);
+    overlay.setOnClickListener(v->enableOverlay());
     TextView settings=button("⚙   НАСТРОЙКИ",false);
     LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,48);sp.setMargins(0,5,0,5);
     actions.addView(settings,sp); settings.setOnClickListener(v->showSettingsHome());
@@ -122,6 +129,17 @@ public class MainActivity extends Activity {
     body.addView(actions,new LinearLayout.LayoutParams(0,-1,1.15f));
     root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
     root.addView(text("CoCoS_CLIENT  •  Bedrock 1.21–1.26  •  Неофициальный лаунчер",10,MUTED));
+  }
+  void enableOverlay(){
+    if(!Settings.canDrawOverlays(this)){
+      Intent permission=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));
+      startActivity(permission);
+      Toast.makeText(this,"Разреши отображение поверх других приложений, затем снова нажми кнопку.",Toast.LENGTH_LONG).show();
+      return;
+    }
+    Intent service=new Intent(this,ClientOverlayService.class);
+    if(Build.VERSION.SDK_INT>=26) startForegroundService(service); else startService(service);
+    Toast.makeText(this,"Плавающее меню запущено. Открой Minecraft.",Toast.LENGTH_LONG).show();
   }
   void showKeys(){
     page("ACCESS KEY SYSTEM");
