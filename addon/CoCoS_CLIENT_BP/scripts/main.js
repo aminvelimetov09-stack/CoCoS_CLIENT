@@ -176,6 +176,38 @@ function openSettingsList(player) {
   }).catch(error => tell(player, "Ошибка меню: " + error));
 }
 
+function resetPlayerStats(player) {
+  for (const key of ["blocks_broken", "kills", "deaths", "damage_taken_total", "damage_dealt_total", "last_damage_taken", "last_damage"]) {
+    player.setDynamicProperty("cocos_stat_" + key, 0);
+  }
+}
+function openStatsMenu(player) {
+  const form = new ActionFormData().title(themeColor(player) + "CoCoS • Статистика")
+    .body("Разрушено блоков: " + readCounter(player, "blocks_broken") +
+      "\nУстранения: " + readCounter(player, "kills") +
+      "\nСмерти: " + readCounter(player, "deaths") +
+      "\nНанесено урона: " + readCounter(player, "damage_dealt_total").toFixed(1) + " HP" +
+      "\nПолучено урона: " + readCounter(player, "damage_taken_total").toFixed(1) + " HP");
+  form.button("§cСбросить статистику");
+  form.button("Назад");
+  form.show(player).then(result => {
+    if (result.canceled || result.selection === undefined) return;
+    if (result.selection === 0) {
+      const confirm = new ActionFormData().title(themeColor(player) + "Сброс статистики")
+        .body("Точно обнулить всю личную статистику? Это действие нельзя отменить.");
+      confirm.button("§cДа, сбросить");
+      confirm.button("Нет, оставить");
+      confirm.show(player).then(answer => {
+        if (!answer.canceled && answer.selection === 0) {
+          resetPlayerStats(player);
+          tell(player, "Личная статистика сброшена.");
+        }
+        system.run(() => openStatsMenu(player));
+      }).catch(error => tell(player, "Ошибка подтверждения: " + error));
+    }
+  }).catch(error => tell(player, "Ошибка статистики: " + error));
+}
+
 function openTeamMenu(player) {
   const current = ["red", "blue", "green"].find(team => player.hasTag("cocos_team_" + team)) || "нет";
   const form = new ActionFormData().title(themeColor(player) + "CoCoS • Команда")
@@ -239,6 +271,7 @@ function openMenu(player) {
   form.button(color + "Статус всех функций");
   form.button(color + "📍 Метки и точки");
   form.button(color + "👥 Моя команда");
+  form.button(color + "📊 Статистика");
   form.show(player).then(result => {
     if (result.canceled || result.selection === undefined) return;
     if (result.selection < keys.length) {
@@ -336,9 +369,7 @@ function command(player, raw) {
   if (!args[1] || args[1] === "menu" || args[1] === "help" || args[1] === "list") { openMenu(player); return; }
   if (args[1] === "stats") {
     if (args[2] === "reset") {
-      for (const key of ["blocks_broken", "kills", "deaths", "damage_taken_total", "damage_dealt_total", "last_damage_taken", "last_damage"]) {
-        player.setDynamicProperty("cocos_stat_" + key, 0);
-      }
+      resetPlayerStats(player);
       tell(player, "Личная статистика сброшена.");
     } else {
       tell(player, "Статистика: блоки " + readCounter(player, "blocks_broken") +
