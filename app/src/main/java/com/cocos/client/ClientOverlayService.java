@@ -11,6 +11,7 @@ import android.text.style.ForegroundColorSpan;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.IBinder;
+import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
 
@@ -29,9 +30,19 @@ public class ClientOverlayService extends Service {
   }
   @Override public void onCreate(){
     super.onCreate();
+    if(!Settings.canDrawOverlays(this)){
+      Toast.makeText(this,"CoCoS_CLIENT: разрешение поверх других приложений отключено.",Toast.LENGTH_LONG).show();
+      stopSelf();
+      return;
+    }
     startClientForeground();
     wm=(WindowManager)getSystemService(WINDOW_SERVICE);
-    showOverlay();
+    try {
+      showOverlay();
+    } catch(RuntimeException error) {
+      Toast.makeText(this,"Не удалось открыть плавающее меню: "+error.getMessage(),Toast.LENGTH_LONG).show();
+      stopSelf();
+    }
   }
   private void startClientForeground(){
     String channel="cocos_overlay";
@@ -82,12 +93,20 @@ public class ClientOverlayService extends Service {
       LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
       TextView text=label(name,13);text.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
       row.addView(text,new LinearLayout.LayoutParams(0,38,1));
-      Switch toggle=new Switch(this);toggle.setOnCheckedChangeListener((button,on)->{
+      Switch toggle=new Switch(this);
+      toggle.setChecked(getSharedPreferences("cocos_overlay",0).getBoolean(name,false));
+      toggle.setOnCheckedChangeListener((button,on)->{
         boolean sent=BedrockCommandBridge.copyToggle(this,name,on);
         getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,sent&&on).apply();
-        if(!sent){toggle.setOnCheckedChangeListener(null);toggle.setChecked(false);}
+        if(!sent){
+          toggle.setOnCheckedChangeListener(null);
+          toggle.setChecked(false);
+          toggle.setOnCheckedChangeListener((view,checked)->{
+            boolean ok=BedrockCommandBridge.copyToggle(this,name,checked);
+            if(ok)getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,checked).apply();
+          });
+        }
       });
-      toggle.setChecked(getSharedPreferences("cocos_overlay",0).getBoolean(name,false));
       row.addView(toggle);modules.addView(row);
       View line=new View(this);line.setBackgroundColor(Color.rgb(24,86,145));modules.addView(line,new LinearLayout.LayoutParams(-1,1));
     }
