@@ -98,9 +98,10 @@ public class MainActivity extends Activity {
       return;
     }
     boolean enabled=!prefs.getBoolean("module_"+module,false);
-    prefs.edit().putBoolean("module_"+module,enabled).apply();
+    boolean sent=BedrockCommandBridge.copyToggle(this,module,enabled);
+    prefs.edit().putBoolean("module_"+module,(sent&&enabled)).apply();
     showHome();
-    Toast.makeText(this,module+": "+(enabled?"ВКЛ":"ВЫКЛ")+" (локальное состояние)",Toast.LENGTH_LONG).show();
+    if(!sent) Toast.makeText(this,"Этот пункт пока не связан с игровым пакетом.",Toast.LENGTH_LONG).show();
     intent.setAction(null);
   }
   void createModuleShortcut(String module){
@@ -358,7 +359,7 @@ public class MainActivity extends Activity {
       TextView shortcut=text("▣",20,CYAN); shortcut.setGravity(Gravity.CENTER); item.addView(shortcut,new LinearLayout.LayoutParams(34,-1));
       shortcut.setOnClickListener(v->createModuleShortcut(n));
       Switch sw=new Switch(this);sw.setButtonTintList(null);sw.setChecked(prefs.getBoolean("module_"+n,false));
-      sw.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean("module_"+n,on).apply());item.addView(sw);
+      sw.setOnCheckedChangeListener((v,on)->{ boolean ok=BedrockCommandBridge.copyToggle(this,n,on); prefs.edit().putBoolean("module_"+n,ok&&on).apply(); if(!ok){sw.setOnCheckedChangeListener(null);sw.setChecked(false);sw.setOnCheckedChangeListener((v2,on2)->{boolean sent=BedrockCommandBridge.copyToggle(this,n,on2);prefs.edit().putBoolean("module_"+n,sent&&on2).apply();});} });item.addView(sw);
       TextView arrow=text("›",25,CYAN);arrow.setGravity(Gravity.CENTER);
       item.addView(arrow,new LinearLayout.LayoutParams(34,-1));
       arrow.setOnClickListener(v->showModuleSettings(n));
@@ -377,8 +378,8 @@ public class MainActivity extends Activity {
       for(String[] group:names) for(String module:group){
         if(prefs.getInt("bind_"+module,-1)==keyCode){
           boolean enabled=!prefs.getBoolean("module_"+module,false);
-          prefs.edit().putBoolean("module_"+module,enabled).apply();
-          Toast.makeText(this,module+": "+(enabled?"ВКЛ":"ВЫКЛ"),Toast.LENGTH_SHORT).show();
+          boolean sent=BedrockCommandBridge.copyToggle(this,module,enabled);
+          prefs.edit().putBoolean("module_"+module,(sent&&enabled)).apply();
           showMenu();
           return true;
         }
