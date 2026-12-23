@@ -55,7 +55,8 @@ jobs:
           }
           GRADLE
           cat > app/src/main/AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">\n            <queries><package android:name="com.mojang.minecraftpe"/></queries>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <queries><package android:name="com.mojang.minecraftpe"/></queries>
             <application android:allowBackup="false" android:label="CoCoS_CLIENT" android:icon="@drawable/cocos_ghost" android:theme="@android:style/Theme.Material.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
             </application>
@@ -67,7 +68,8 @@ jobs:
           import androidx.activity.ComponentActivity
           import androidx.activity.compose.setContent
           import androidx.compose.foundation.Image
-          import androidx.compose.ui.res.painterResource\n          import androidx.compose.ui.platform.LocalContext
+          import androidx.compose.ui.res.painterResource
+          import androidx.compose.ui.platform.LocalContext
           import androidx.compose.foundation.background
           import androidx.compose.foundation.clickable
           import androidx.compose.foundation.gestures.detectDragGestures
@@ -98,7 +100,9 @@ jobs:
           "v3k7n1q5m9x2b6d8f4a0c3r7p1","x6b2m8q4n9v1k5d3f7a0c6r2p8")
           class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);val prefs=getSharedPreferences("cocos",0);setContent{Screen(prefs.getBoolean("ok",false),{prefs.edit().putBoolean("ok",true).apply()})}}}
           @Composable fun Screen(unlocked:Boolean,onUnlock:()->Unit){
-           val context=LocalContext.current\n           fun launchMinecraft(){ val intent=context.packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe"); if(intent!=null) context.startActivity(intent) else Toast.makeText(context,"Minecraft Bedrock не найден. Установи игру и попробуй снова.",Toast.LENGTH_LONG).show() }\n           var page by remember { mutableStateOf(if(unlocked) "home" else "home") }; var key by remember { mutableStateOf("") }; var notice by remember { mutableStateOf("") }
+           val context=LocalContext.current
+           fun launchMinecraft(){ val intent=context.packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe"); if(intent!=null) context.startActivity(intent) else Toast.makeText(context,"Minecraft Bedrock не найден. Установи игру и попробуй снова.",Toast.LENGTH_LONG).show() }
+           var page by remember { mutableStateOf(if(unlocked) "home" else "home") }; var key by remember { mutableStateOf("") }; var notice by remember { mutableStateOf("") }
            var size by remember { mutableFloatStateOf(1f) }; var x by remember { mutableIntStateOf(0) }; var y by remember { mutableIntStateOf(0) }
            var tab by remember { mutableStateOf("Combat") }; val toggles= remember { mutableStateMapOf<String,Boolean>() }
            val groups=mapOf("Combat" to listOf("KillAura","AimAssist","TriggerBot","AutoClicker","ElytraTarget","Reach Display","CPS Counter","Hitbox Display","Target HUD"),"Movement" to listOf("Elytra Helper","Sprint","AutoSprint","Speedometer","Motion Tracker","Jump Boost Display","Coordinates"),"Render" to listOf("PlayerESP","BlockESP","EntityESP","Tracers","NameTags","ItemESP","StorageESP","FullBright","Zoom","Chest Highlight"),"Player" to listOf("Player Info","Health Display","Armor Display","Inventory HUD","Potion Effects","Ping Display","FPS Display","Keystrokes HUD"),"World" to listOf("World Info","Biome Display","Time Display","Weather Display","Waypoints","Direction HUD","Coordinates HUD"),"Performance" to listOf("FPS Boost","Low Graphics","Reduce Particles","HUD Optimization","Battery Saver"))
@@ -106,10 +110,10 @@ jobs:
            Row(verticalAlignment=Alignment.CenterVertically){Image(painter=painterResource(id=R.drawable.cocos_ghost),contentDescription="CoCoS ghost coconut",modifier=Modifier.size(48.dp));Spacer(Modifier.width(8.dp));Column{Text("CoCoS_CLIENT",color=green,fontSize=25.sp,fontWeight=FontWeight.Black);Text("BEDROCK COMPANION",color=muted,fontSize=10.sp)}};Spacer(Modifier.height(20.dp))
            if(page=="home"){Spacer(Modifier.weight(1f));Image(painter=painterResource(id=R.drawable.cocos_ghost),contentDescription="Призрак-кокос",modifier=Modifier.fillMaxWidth().height(190.dp));Text("ЗЕЛЁНЫЙ ПРИЗРАК",color=green,fontSize=13.sp,fontWeight=FontWeight.Bold);Text("ТВОЙ CoCoS",color=Color.White,fontSize=30.sp,fontWeight=FontWeight.Black);Text("Введи ключ, чтобы открыть клиент",color=muted);Spacer(Modifier.height(20.dp))
            OutlinedTextField(value=key,onValueChange={key=it.trim()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ доступа")})
-           Button(onClick={if(validKeys.contains(key.lowercase())){onUnlock();page="client";notice="Ключ принят"}else notice=if(key.isBlank())"Для запуска нужен ключ" else "Неверный ключ"},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=green)){Text("ИГРАТЬ",color=Color.Black,fontWeight=FontWeight.Bold)}
+           Button(onClick={if(validKeys.contains(key.lowercase())){onUnlock();page="client";notice="Ключ принят";launchMinecraft()}else notice=if(key.isBlank())"Для запуска нужен ключ" else "Неверный ключ"},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=green)){Text("ИГРАТЬ",color=Color.Black,fontWeight=FontWeight.Bold)}
            Text("Как получить ключ? Инструкция скоро появится здесь.",color=muted,fontSize=11.sp);if(notice.isNotBlank())Text(notice,color=green);Spacer(Modifier.weight(1f))
            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("CoCoS_CLIENT • v2.0",color=muted,fontSize=10.sp);Text("НАСТРОЙКИ",color=green,modifier=Modifier.clickable{page="settings"})}
-           }else if(page=="settings"){Text("НАСТРОЙКИ",color=green,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(12.dp));Text("Плавающий ярлык",color=Color.White);Text("Размер: ${(size*100).roundToInt()}%",color=muted);Slider(value=size,onValueChange={size=it},valueRange=0.6f..1.8f);Text("Статистика",color=green,fontWeight=FontWeight.Bold);Text("Загрузки и активные пользователи появятся после подключения сервера статистики.",color=muted);Spacer(Modifier.weight(1f));Button(onClick={page="home"}){Text("НАЗАД")}
+           }else if(page=="settings"){Text("НАСТРОЙКИ",color=green,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(12.dp));Text("Плавающий ярлык",color=Color.White);Text("Размер: ${(size*100).roundToInt()}%",color=muted);Slider(value=size,onValueChange={size=it},valueRange=0.6f..1.8f);Text("Счётчик игроков",color=green,fontWeight=FontWeight.Bold);Text("Онлайн: — (сервер статистики не подключён)",color=muted);Text("Minecraft Bedrock",color=green,fontWeight=FontWeight.Bold);Text("Запуск установленной игры доступен из главного меню.",color=muted);Spacer(Modifier.weight(1f));Button(onClick={page="home"}){Text("НАЗАД")}
            }else{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("МОДУЛИ",color=green,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("НАСТРОЙКИ",color=green,modifier=Modifier.clickable{page="settings"})};Spacer(Modifier.height(8.dp))
            Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){groups.keys.forEach{t->Box(Modifier.weight(1f).background(if(tab==t)green else panel,RoundedCornerShape(6.dp)).clickable{tab=t}.padding(vertical=8.dp),contentAlignment=Alignment.Center){Text(t.take(4),color=if(tab==t)Color.Black else muted,fontSize=9.sp)}}}
            LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)){items(groups[tab]?: emptyList()){name->Row(Modifier.fillMaxWidth().background(panel,RoundedCornerShape(9.dp)).padding(10.dp),verticalAlignment=Alignment.CenterVertically){Text(name,color=Color.White,modifier=Modifier.weight(1f));Switch(checked=toggles[name]?:false,onCheckedChange={toggles[name]=it})}}}
