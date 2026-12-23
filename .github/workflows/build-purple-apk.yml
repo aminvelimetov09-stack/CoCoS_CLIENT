@@ -1,6 +1,8 @@
 name: Build CoCoS_CLIENT Purple APK
 on:
   workflow_dispatch:
+  push:
+    branches: [ new-purple-client ]
 jobs:
   build:
     runs-on: ubuntu-latest
