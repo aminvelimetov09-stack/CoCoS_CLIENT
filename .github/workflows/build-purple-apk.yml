@@ -121,6 +121,31 @@ jobs:
               nebulae.forEach { (center,radius,tint) ->
                 drawCircle(Brush.radialGradient(listOf(tint,Color(0x222E1550),Color.Transparent),center=center,radius=radius),radius=radius,center=center)
               }
+              // A broad, layered Milky-Way-like ribbon crossing the sky.
+              val milkyWay = Path().apply {
+                moveTo(-w*.08f,h*.79f)
+                cubicTo(w*.25f,h*.56f,w*.48f,h*.48f,w*1.08f,h*.12f)
+              }
+              drawPath(milkyWay,Brush.linearGradient(
+                listOf(Color.Transparent,Color(0x223F176D),Color(0x665E2D88),Color(0x334D236F),Color.Transparent),
+                start=Offset(0f,h*.78f),end=Offset(w,h*.12f)
+              ),style=Stroke(width=h*.30f,cap=StrokeCap.Round))
+              val dust = List(86) { i ->
+                val t=((i*73+19)%997)/997f
+                val spread=(((i*137+31)%101)/100f-.5f)*.22f
+                Offset((-.06f+t*1.12f)*w,(.77f-t*.60f+spread)*h)
+              }
+              dust.forEachIndexed { i,p ->
+                val glow=if(i%6==0) .22f else .075f
+                drawCircle(Color(0xFFB987E8).copy(alpha=glow),radius=if(i%6==0) 12f else 4.5f,center=p)
+                if(i%3==0) drawCircle(Color(0xFFE9D9FF).copy(alpha=.28f),radius=1.0f,center=p)
+              }
+              // Faint distant star clusters add depth beyond the foreground stars.
+              for(i in 0 until 24) {
+                val x=((i*211+83)%991)/991f*w
+                val y=((i*157+47)%983)/983f*h
+                drawCircle(Color(0xFFB9A0D8).copy(alpha=.18f),radius=3.2f,center=Offset(x,y))
+              }
               stars.forEachIndexed { i,p ->
                 val twinkle = .24f + .76f * abs(sin(progress*8f+i*.67f))
                 val point=Offset(p.x*w,p.y*h)
