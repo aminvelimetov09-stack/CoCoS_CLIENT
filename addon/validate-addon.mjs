@@ -41,6 +41,11 @@ for (const block of settingBlocks) {
       if (![min, max, step, value].every(Number.isFinite) || min > max || step <= 0 || value < min || value > max) {
         throw new Error(`Invalid slider bounds/default: ${spec}`);
       }
+      const stepCount = (max - min) / step;
+      const defaultStep = (value - min) / step;
+      if (Math.abs(stepCount - Math.round(stepCount)) > 1e-9 || Math.abs(defaultStep - Math.round(defaultStep)) > 1e-9) {
+        throw new Error(`Slider range/default does not align to step: ${spec}`);
+      }
     } else if (/type: "toggle"/.test(spec) && !/default: (true|false)/.test(spec)) {
       throw new Error(`Toggle default must be boolean: ${spec}`);
     }
@@ -48,6 +53,11 @@ for (const block of settingBlocks) {
 }
 if (settingBlocks.length !== keys.length) {
   throw new Error(`Every module must declare its own settings array (${keys.length} modules, ${settingBlocks.length} arrays)`);
+}
+for (const block of settingBlocks) {
+  const specs = [...block[1].matchAll(/\{([^{}]*)\}/g)].map(m => m[1]);
+  const settingKeys = specs.map(spec => spec.match(/key: "([^"]+)"/)?.[1]).filter(Boolean);
+  if (new Set(settingKeys).size !== settingKeys.length) throw new Error("Duplicate setting key within a gameplay module");
 }
 if (settingCount < keys.length) throw new Error("At least one setting per module is required");
 
@@ -64,4 +74,15 @@ for (const eventName of [
   }
 }
 
-console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, and launcher bridge coverage.`);
+const overlayPath = "app/src/main/java/com/cocos/client/ClientOverlayService.java";
+const overlay = fs.readFileSync(overlayPath, "utf8");
+const overlayNames = [...overlay.matchAll(/String\[\] names=\{([^}]*)\}/g)]
+  .flatMap(m => [...m[1].matchAll(/"([^"]+)"/g)].map(x => x[1]));
+const normalizedAliases = new Set([...bridgePairs, ...bridgeAliases].map(m => m[1].toLowerCase()));
+for (const name of overlayNames) {
+  if (!normalizedAliases.has(name.toLowerCase())) {
+    throw new Error(`Floating overlay module is missing a command bridge mapping: ${name}`);
+  }
+}
+
+console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, launcher mappings, and floating overlay mappings.`);
