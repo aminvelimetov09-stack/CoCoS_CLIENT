@@ -23,7 +23,8 @@ const FEATURES = {
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
   elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
-  targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] }
+  targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
+  armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] }
 };
 
 const previousPositions = new Map();
@@ -319,6 +320,35 @@ system.runInterval(() => {
             } catch (error) { lines.push("§cTARGET §f" + targetInfo.name); }
           }
         } else if (targetInfo) recentTargets.delete(player.id);
+      }
+      if (isOn(player, "armorstatus")) {
+        try {
+          const equippable = player.getComponent("minecraft:equippable");
+          if (equippable) {
+            const armorSlots = [
+              { slot: EquipmentSlot.Head, label: "Ш" },
+              { slot: EquipmentSlot.Chest, label: "Н" },
+              { slot: EquipmentSlot.Legs, label: "П" },
+              { slot: EquipmentSlot.Feet, label: "Б" }
+            ];
+            const armorParts = [];
+            for (const part of armorSlots) {
+              const item = equippable.getEquipment(part.slot);
+              if (!item) continue;
+              const durability = item.getComponent("minecraft:durability");
+              if (!durability || durability.maxDurability <= 0) {
+                armorParts.push(part.label + " §f" + item.typeId.replace("minecraft:", ""));
+                continue;
+              }
+              const remaining = Math.max(0, durability.maxDurability - durability.damage);
+              const percent = Math.round(remaining * 100 / durability.maxDurability);
+              armorParts.push(part.label + " §f" + (setting(player, "armorstatus", "showPercent", true) ? percent + "%" : remaining + "/" + durability.maxDurability));
+            }
+            if (armorParts.length) lines.push("§bARMOR §7" + armorParts.join(" §8• §7"));
+          }
+        } catch (error) {
+          console.warn("[CoCoS Armor Status] " + error);
+        }
       }
       if (isOn(player, "healthesp")) {
         const radius = setting(player, "healthesp", "distance", 24);
