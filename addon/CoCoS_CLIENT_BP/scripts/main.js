@@ -26,6 +26,7 @@ const FEATURES = {
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
   elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   triggerbot: { label: "Trigger Bot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }] },
+  crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 10, max: 40, step: 5, default: 20 }] },
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
   killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 6, max: 30, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
@@ -59,6 +60,7 @@ const lastDamageTaken = new Map();
 const triggerNextAttack = new Map();
 const killauraNextAttack = new Map();
 const clickTpNextUse = new Map();
+const crystalAuraNextHit = new Map();
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
@@ -746,6 +748,44 @@ system.runInterval(() => {
     }
   }
 }, 1);
+
+
+// Crystal Aura (experimental): hits nearby End Crystals through the Script API.
+// This does not place crystals or reproduce native PvP crystal-combo logic.
+system.runInterval(() => {
+  for (const player of world.getPlayers()) {
+    if (!isOn(player, "crystalaura")) {
+      crystalAuraNextHit.delete(player.id);
+      continue;
+    }
+    try {
+      const nextTick = crystalAuraNextHit.get(player.id) || 0;
+      if (system.currentTick < nextTick) continue;
+      const range = setting(player, "crystalaura", "range", 6);
+      const crystals = player.dimension.getEntities({
+        location: player.location,
+        maxDistance: range,
+        type: "minecraft:ender_crystal"
+      });
+      if (!crystals.length) continue;
+      const crystal = crystals
+        .filter(entity => entity && entity.isValid !== false)
+        .sort((a, b) => {
+          const da = Math.hypot(a.location.x-player.location.x, a.location.y-player.location.y, a.location.z-player.location.z);
+          const db = Math.hypot(b.location.x-player.location.x, b.location.y-player.location.y, b.location.z-player.location.z);
+          return da - db;
+        })[0];
+      if (!crystal) continue;
+      // End crystals are explosive; only target an existing crystal entity.
+      crystal.applyDamage(1, { cause: "entityAttack", damagingEntity: player });
+      crystalAuraNextHit.set(player.id, system.currentTick + setting(player, "crystalaura", "delay", 20));
+      player.onScreenDisplay.setActionBar("§bCoCoS §7| §dCRYSTAL AURA §fкристалл обнаружен");
+    } catch (error) {
+      crystalAuraNextHit.set(player.id, system.currentTick + 40);
+      console.warn("[CoCoS Crystal Aura] " + error);
+    }
+  }
+}, 2);
 
 // KillAura: экспериментальный автоурон ближайшей разрешённой цели в радиусе.
 system.runInterval(() => {
