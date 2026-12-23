@@ -1,6 +1,11 @@
 import fs from "node:fs";
 
 const source = fs.readFileSync("addon/CoCoS_CLIENT_BP/scripts/main.js", "utf8");
+const bundledSource = fs.readFileSync("app/src/main/assets/cocos_pack/scripts/main.js", "utf8");
+const manifest = fs.readFileSync("addon/CoCoS_CLIENT_BP/manifest.json", "utf8");
+const bundledManifest = fs.readFileSync("app/src/main/assets/cocos_pack/manifest.json", "utf8");
+if (source !== bundledSource) throw new Error("Android-bundled Gameplay Pack script is out of sync with addon source");
+if (manifest !== bundledManifest) throw new Error("Android-bundled Gameplay Pack manifest is out of sync with addon source");
 const match = source.match(/const FEATURES = \{([\s\S]*?)\n\};/);
 if (!match) throw new Error("FEATURES registry was not found");
 
