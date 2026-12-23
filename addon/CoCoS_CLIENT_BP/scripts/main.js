@@ -4,6 +4,7 @@ import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 const PREFIX = "§b[CoCoS]§r ";
 const FEATURES = {
   hud: { label: "HUD", kind: "hud", settings: [{ key: "enabled", label: "Показывать координаты", type: "toggle", default: true }] },
+  healthhud: { label: "Health HUD", kind: "healthhud", settings: [{ key: "showMax", label: "Показывать максимальное здоровье", type: "toggle", default: true }] },
   radar: { label: "Radar", kind: "radar", settings: [{ key: "distance", label: "Радиус радара", type: "slider", min: 4, max: 64, step: 4, default: 16 }] },
   nightvision: { label: "Night Vision", kind: "effect", id: "night_vision", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
   speed: { label: "Speed", kind: "effect", id: "speed", settings: [{ key: "level", label: "Уровень скорости", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
@@ -338,6 +339,19 @@ system.runInterval(() => {
           } else nextHealthAlert.delete(player.id);
         } catch (error) { console.warn("[CoCoS Low Health Alert] " + error); }
       } else nextHealthAlert.delete(player.id);
+      if (isOn(player, "healthhud")) {
+        try {
+          const health = player.getComponent("minecraft:health");
+          if (health) {
+            const current = Math.max(0, health.currentValue);
+            const max = Math.max(1, health.effectiveMax);
+            const value = setting(player, "healthhud", "showMax", true)
+              ? Math.ceil(current) + "/" + Math.ceil(max)
+              : Math.ceil(current) + " HP";
+            lines.push("§c♥ HEALTH §f" + value);
+          }
+        } catch (error) { console.warn("[CoCoS Health HUD] " + error); }
+      }
       if (isOn(player, "hud") && setting(player, "hud", "enabled", true)) {
         const p = player.location;
         lines.push("§bXYZ §f" + Math.floor(p.x) + " / " + Math.floor(p.y) + " / " + Math.floor(p.z));
