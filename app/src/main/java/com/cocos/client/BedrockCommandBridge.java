@@ -38,6 +38,7 @@ public final class BedrockCommandBridge {
       {"lootradar","lootradar"},{"entitycounter","entitycounter"}
     };
     for (String[] pair : pairs) IDS.put(pair[0], pair[1]);
+    IDS.put("radar", "radar");
     IDS.put("auto totem","autototem"); IDS.put("auto armor","autoarmor");
     IDS.put("night vision","nightvision"); IDS.put("high jump","highjump");
     IDS.put("health esp","healthesp"); IDS.put("target hud","targethud");
