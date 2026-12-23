@@ -590,36 +590,65 @@ system.runInterval(() => {
   for (const id of lastDamageTaken.keys()) { if (!onlineIds.has(id)) lastDamageTaken.delete(id); }
 }, 40);
 
-// Trigger Bot: проверяет сущность непосредственно под прицелом и наносит ограниченный урон с задержкой.
+// Trigger Bot: проверяет ближайшую сущность на линии прицела, учитывает блоки и задержку.
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
     if (!isOn(player, "triggerbot")) {
       triggerNextAttack.delete(player.id);
       continue;
     }
+
     try {
       const nextTick = triggerNextAttack.get(player.id) || 0;
       if (system.currentTick < nextTick) continue;
 
+      // Проверяем наличие методов заранее: при неподдерживаемом API модуль не ломает весь скрипт.
+      if (typeof player.getEntitiesFromViewDirection !== "function") {
+        triggerNextAttack.set(player.id, system.currentTick + 40);
+        player.onScreenDisplay.setActionBar("§cCoCoS: Trigger Bot — API недоступен");
+        continue;
+      }
+
       const range = setting(player, "triggerbot", "range", 3);
       const hits = player.getEntitiesFromViewDirection({ maxDistance: range });
-      const hit = hits.find(entry => {
-        const target = entry.entity;
-        if (!target || target.id === player.id || target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb") return false;
-        if (!setting(player, "triggerbot", "players", true) && target.typeId === "minecraft:player") return false;
-        return true;
-      });
-      if (!hit) continue;
+      // Берём только первое попадание луча: нельзя выбирать цель за другой сущностью.
+      const hit = hits.length ? hits[0] : undefined;
+      if (!hit || !hit.entity) continue;
 
       const target = hit.entity;
+      if (target.id === player.id || target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb") continue;
+      if (!setting(player, "triggerbot", "players", true) && target.typeId === "minecraft:player") continue;
+      if (target.dimension.id !== player.dimension.id || target.isValid === false) continue;
+
+      // Если луч до блока короче луча до сущности, цель закрыта стеной.
+      if (typeof player.getBlockFromViewDirection === "function") {
+        const blockHit = player.getBlockFromViewDirection({ maxDistance: range });
+        if (blockHit && blockHit.block) {
+          const head = player.getHeadLocation();
+          const blockPoint = {
+            x: blockHit.block.location.x + blockHit.faceLocation.x,
+            y: blockHit.block.location.y + blockHit.faceLocation.y,
+            z: blockHit.block.location.z + blockHit.faceLocation.z
+          };
+          const blockDistance = Math.sqrt(
+            (blockPoint.x - head.x) ** 2 +
+            (blockPoint.y - head.y) ** 2 +
+            (blockPoint.z - head.z) ** 2
+          );
+          if (blockDistance + 0.15 < hit.distance) continue;
+        }
+      }
+
       const damage = setting(player, "triggerbot", "damage", 1);
       const applied = target.applyDamage(damage, { cause: "entityAttack", damagingEntity: player });
+      // Небольшая пауза даже при отказе урона защищает от вызова API каждый тик.
       triggerNextAttack.set(player.id, system.currentTick + setting(player, "triggerbot", "delay", 10));
       if (applied) {
         const name = target.nameTag || target.typeId.replace("minecraft:", "");
         player.onScreenDisplay.setActionBar("§bCoCoS §7| §cTRIGGER §f" + name + " §7-" + damage + " HP");
       }
     } catch (error) {
+      triggerNextAttack.set(player.id, system.currentTick + 20);
       console.warn("[CoCoS Trigger Bot] " + error);
     }
   }
