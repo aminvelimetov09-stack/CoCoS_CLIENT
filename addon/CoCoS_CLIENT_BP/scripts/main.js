@@ -334,6 +334,11 @@ system.runInterval(() => {
                 totems += item.amount;
               }
             }
+            const equippable = player.getComponent("minecraft:equippable");
+            const offhand = equippable && equippable.getEquipment(EquipmentSlot.Offhand);
+            if (offhand && offhand.typeId === "minecraft:totem_of_undying") {
+              totems += offhand.amount;
+            }
             if (totems > 0 || setting(player, "totemcounter", "showZero", true)) {
               lines.push("§6TOTEMS §f" + totems);
             }
