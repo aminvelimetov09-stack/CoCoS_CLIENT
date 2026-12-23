@@ -1,5 +1,5 @@
 name: Build CoCoS_CLIENT APK
-# Preserve original UI; overlay permission and existing floating menu retained
+# Original CoCoS UI unchanged; build APK with overlay permission and existing floating menu
 on:
   workflow_dispatch:
   push:
