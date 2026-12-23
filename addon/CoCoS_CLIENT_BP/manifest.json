@@ -2,17 +2,29 @@
   "format_version": 2,
   "header": {
     "name": "CoCoS_CLIENT Gameplay Pack",
-    "description": "Real Bedrock Script API features for CoCoS_CLIENT",
+    "description": "CoCoS_CLIENT Script API pack for Bedrock 1.21.80+ (stable API baseline)",
     "uuid": "5c4f3f4a-9d6b-4d85-9e6c-3c3e7f3a1b21",
-    "version": [1, 0, 0],
-    "min_engine_version": [1, 21, 0]
+    "version": [
+      1,
+      0,
+      1
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      80
+    ]
   },
   "modules": [
     {
       "type": "script",
       "language": "javascript",
       "uuid": "c2c5d9f1-2b7a-4a8d-a2c4-7b6e9f1d3a52",
-      "version": [1, 0, 0],
+      "version": [
+        1,
+        0,
+        0
+      ],
       "entry": "scripts/main.js"
     }
   ],
@@ -23,7 +35,9 @@
     }
   ],
   "metadata": {
-    "authors": ["CoCoS_CLIENT"],
+    "authors": [
+      "CoCoS_CLIENT"
+    ],
     "product_type": "addon"
   }
 }
