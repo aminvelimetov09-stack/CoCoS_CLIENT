@@ -65,6 +65,7 @@ jobs:
           import androidx.activity.compose.setContent
           import androidx.compose.foundation.background
           import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.gestures.detectDragGestures
           import androidx.compose.foundation.layout.*
           import androidx.compose.foundation.lazy.LazyColumn
           import androidx.compose.foundation.lazy.items
@@ -74,37 +75,43 @@ jobs:
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.input.pointer.pointerInput
           import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.unit.IntOffset
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
-          private val bg = Color(0xFF090D0B)
-          private val panel = Color(0xFF141C17)
-          private val green = Color(0xFF35E879)
-          private val muted = Color(0xFF91A398)
-          class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { App() } } }
-          @Composable fun App() {
-            var active by remember { mutableStateOf(false) }; var key by remember { mutableStateOf("") }; var tab by remember { mutableStateOf("Combat") }; var search by remember { mutableStateOf("") }
-            val tabs = listOf("Combat", "Movement", "Render", "Player", "World")
-            val modules = mapOf("Combat" to listOf("ElytraTarget", "Aim Assist"), "Movement" to listOf("Sprint", "Auto Jump"), "Render" to listOf("ESP (UI demo)", "Tracers (UI demo)", "Fullbright"), "Player" to listOf("Auto Eat", "Inventory Helper"), "World" to listOf("Waypoints", "Coordinates HUD", "Time Display"))
-            val states = remember { mutableStateMapOf<String, Boolean>() }
-            MaterialTheme(colorScheme = darkColorScheme(background = bg, surface = panel, primary = green)) {
-              Surface(Modifier.fillMaxSize(), color = bg) {
-                if (!active) Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                  Text("CoCoS_CLIENT", color = green, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                  Text("BEDROCK COMPANION", color = muted, fontSize = 12.sp); Spacer(Modifier.height(24.dp))
-                  OutlinedTextField(value = key, onValueChange = { key = it }, label = { Text("Ключ доступа") }, singleLine = true)
-                  Spacer(Modifier.height(12.dp)); Button(onClick = { if (key.trim() == "COCOS-DEMO-2026") active = true }, colors = ButtonDefaults.buttonColors(containerColor = green)) { Text("АКТИВИРОВАТЬ", color = Color.Black) }
-                  Text("Демо-ключ: COCOS-DEMO-2026", color = muted, fontSize = 11.sp)
-                } else Column(Modifier.fillMaxSize().padding(14.dp)) {
-                  Text("CoCoS_CLIENT", color = green, fontSize = 26.sp, fontWeight = FontWeight.Black); Text("Minecraft Bedrock companion • v1.0", color = muted, fontSize = 11.sp)
-                  Spacer(Modifier.height(12.dp)); OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск модулей…") }, singleLine = true)
-                  Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { tabs.forEach { t -> Box(Modifier.weight(1f).background(if (tab == t) green else panel, RoundedCornerShape(8.dp)).clickable { tab = t }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) { Text(t, color = if (tab == t) Color.Black else muted, fontSize = 10.sp, fontWeight = FontWeight.Bold) } } }
-                  Spacer(Modifier.height(12.dp)); Text(tab.uppercase(), color = green, fontWeight = FontWeight.Bold)
-                  LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(modules[tab].orEmpty().filter { it.contains(search, true) }) { name -> Row(Modifier.fillMaxWidth().background(panel, RoundedCornerShape(10.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(name, color = Color.White, fontWeight = FontWeight.SemiBold); Text("Демонстрация интерфейса", color = muted, fontSize = 10.sp) }; Switch(checked = states[name] ?: false, onCheckedChange = { states[name] = it }) } } }
-                  Text("Переключатели пока не управляют Minecraft и не внедряются в игру.", color = muted, fontSize = 10.sp)
-                }
-              }
-            }
+          import android.content.Intent
+          import android.widget.Toast
+          import kotlin.math.roundToInt
+          
+          private val bg=Color(0xFF080D0A); private val panel=Color(0xFF142019); private val green=Color(0xFF38F078); private val muted=Color(0xFF9BB2A2)
+          private val validKeys=setOf(
+          "kgig82o5b3opr0r0r0fpgkffip2j4v3j","cocos7a9m2x4k8p1q6v3n5b0d9r2f8",
+          "g4k8p2m9x1v6q3n7b5d0r4f8a2c6","z9c3v7b1n5m8k2q4p6x0d3f7a1r5",
+          "m2q8x4n6b1v9k3p7d5f0a2c8r4","p6v1k9x3m7q2b5n8d4f0a6c1r9",
+          "a8n4c2v7x5m1q9k3b6d0f8p2r4","r5m9q2x6k1v8b3n7d4f0a5c9p2",
+          "v3k7n1q5m9x2b6d8f4a0c3r7p1","x6b2m8q4n9v1k5d3f7a0c6r2p8")
+          class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);val prefs=getSharedPreferences("cocos",0);setContent{Screen(prefs.getBoolean("ok",false),{prefs.edit().putBoolean("ok",true).apply()})}}}
+          @Composable fun Screen(unlocked:Boolean,onUnlock:()->Unit){
+           var page by remember { mutableStateOf(if(unlocked) "home" else "home") }; var key by remember { mutableStateOf("") }; var notice by remember { mutableStateOf("") }
+           var size by remember { mutableFloatStateOf(1f) }; var x by remember { mutableIntStateOf(0) }; var y by remember { mutableIntStateOf(0) }
+           var tab by remember { mutableStateOf("Combat") }; val toggles= remember { mutableStateMapOf<String,Boolean>() }
+           val groups=mapOf("Combat" to listOf("KillAura","AimAssist","TriggerBot","AutoClicker","ElytraTarget","Reach Display","CPS Counter","Hitbox Display","Target HUD"),"Movement" to listOf("Elytra Helper","Sprint","AutoSprint","Speedometer","Motion Tracker","Jump Boost Display","Coordinates"),"Render" to listOf("PlayerESP","BlockESP","EntityESP","Tracers","NameTags","ItemESP","StorageESP","FullBright","Zoom","Chest Highlight"),"Player" to listOf("Player Info","Health Display","Armor Display","Inventory HUD","Potion Effects","Ping Display","FPS Display","Keystrokes HUD"),"World" to listOf("World Info","Biome Display","Time Display","Weather Display","Waypoints","Direction HUD","Coordinates HUD"),"Performance" to listOf("FPS Boost","Low Graphics","Reduce Particles","HUD Optimization","Battery Saver"))
+           MaterialTheme(colorScheme=darkColorScheme(primary=green,background=bg,surface=panel)){Surface(Modifier.fillMaxSize(),color=bg){Column(Modifier.fillMaxSize().padding(18.dp)){
+           Row(verticalAlignment=Alignment.CenterVertically){Text("◉",color=green,fontSize=34.sp);Spacer(Modifier.width(8.dp));Column{Text("CoCoS_CLIENT",color=green,fontSize=25.sp,fontWeight=FontWeight.Black);Text("BEDROCK COMPANION",color=muted,fontSize=10.sp)}};Spacer(Modifier.height(20.dp))
+           if(page=="home"){Spacer(Modifier.weight(1f));Text("ЗЕЛЁНЫЙ ПРИЗРАК",color=green,fontSize=13.sp,fontWeight=FontWeight.Bold);Text("ТВОЙ CoCoS",color=Color.White,fontSize=30.sp,fontWeight=FontWeight.Black);Text("Введи ключ, чтобы открыть клиент",color=muted);Spacer(Modifier.height(20.dp))
+           OutlinedTextField(value=key,onValueChange={key=it.trim()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ доступа")})
+           Button(onClick={if(validKeys.contains(key.lowercase())){onUnlock();page="client";notice="Ключ принят"}else notice=if(key.isBlank())"Для запуска нужен ключ" else "Неверный ключ"},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=green)){Text("ИГРАТЬ",color=Color.Black,fontWeight=FontWeight.Bold)}
+           Text("Как получить ключ? Инструкция скоро появится здесь.",color=muted,fontSize=11.sp);if(notice.isNotBlank())Text(notice,color=green);Spacer(Modifier.weight(1f))
+           Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("CoCoS_CLIENT • v2.0",color=muted,fontSize=10.sp);Text("НАСТРОЙКИ",color=green,modifier=Modifier.clickable{page="settings"})}
+           }else if(page=="settings"){Text("НАСТРОЙКИ",color=green,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(12.dp));Text("Плавающий ярлык",color=Color.White);Text("Размер: ${(size*100).roundToInt()}%",color=muted);Slider(value=size,onValueChange={size=it},valueRange=0.6f..1.8f);Text("Статистика",color=green,fontWeight=FontWeight.Bold);Text("Загрузки и активные пользователи появятся после подключения сервера статистики.",color=muted);Spacer(Modifier.weight(1f));Button(onClick={page="home"}){Text("НАЗАД")}
+           }else{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("МОДУЛИ",color=green,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("НАСТРОЙКИ",color=green,modifier=Modifier.clickable{page="settings"})};Spacer(Modifier.height(8.dp))
+           Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){groups.keys.forEach{t->Box(Modifier.weight(1f).background(if(tab==t)green else panel,RoundedCornerShape(6.dp)).clickable{tab=t}.padding(vertical=8.dp),contentAlignment=Alignment.Center){Text(t.take(4),color=if(tab==t)Color.Black else muted,fontSize=9.sp)}}}
+           LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)){items(groups[tab]?: emptyList()){name->Row(Modifier.fillMaxWidth().background(panel,RoundedCornerShape(9.dp)).padding(10.dp),verticalAlignment=Alignment.CenterVertically){Text(name,color=Color.White,modifier=Modifier.weight(1f));Switch(checked=toggles[name]?:false,onCheckedChange={toggles[name]=it})}}}
+           Text("Переключатели — интерфейс клиента; без интеграции с Bedrock они не меняют игру.",color=muted,fontSize=10.sp);Button(onClick={page="home"}){Text("ВЫХОД")}
+           }
+           }}
+           }
           }
           KOTLIN
       - name: Set up JDK 17
