@@ -207,7 +207,17 @@ public class MainActivity extends Activity {
     root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
     root.addView(text("CoCoS_CLIENT  •  Bedrock 1.21–1.26  •  Неофициальный лаунчер",10,MUTED));
   }
+  boolean hasClientAccess(){
+    return prefs!=null && prefs.getBoolean("key_verified",false);
+  }
+  boolean requireClientAccess(){
+    if(hasClientAccess()) return true;
+    Toast.makeText(this,"Сначала активируй CoCoS_CLIENT ключом доступа.",Toast.LENGTH_LONG).show();
+    showKeys();
+    return false;
+  }
   void enableOverlay(){
+    if(!requireClientAccess()) return;
     if(!Settings.canDrawOverlays(this)){
       new AlertDialog.Builder(this)
         .setTitle("Разрешение для CoCoS_CLIENT")
@@ -242,8 +252,8 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,52);ip.setMargins(0,16,0,10);panel.addView(input,ip);
     TextView activate=button("ПРОВЕРИТЬ КЛЮЧ",true);
     panel.addView(activate,new LinearLayout.LayoutParams(-1,48));
-    panel.addView(text("Сервер проверки ключей ещё не подключён. Поэтому приложение пока не может подтвердить ключ и не откроет Minecraft.",12,MUTED));
-    activate.setOnClickListener(v->Toast.makeText(this,"Проверка ключа пока недоступна: сервер активации ещё не настроен.",Toast.LENGTH_LONG).show());
+    panel.addView(text("Проверка ключа будет открывать доступ ко всем функциям. Сервер активации ещё не подключён — пока нельзя безопасно подтвердить ключ.",12,MUTED));
+    activate.setOnClickListener(v->Toast.makeText(this,"Активация пока недоступна: сначала нужно подключить сервер проверки ключей.",Toast.LENGTH_LONG).show());
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.setMargins(0,10,0,10);root.addView(panel,pp);
     TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
   }
@@ -270,6 +280,7 @@ public class MainActivity extends Activity {
     TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
   }
   void showMenu(){
+    if(!requireClientAccess()) return;
     page("CLIENT MENU");
     LinearLayout content=row(); content.setGravity(Gravity.TOP);
     LinearLayout nav=column();nav.setPadding(4,4,4,4);nav.setBackground(shape(PANEL,LINE));
@@ -303,6 +314,7 @@ public class MainActivity extends Activity {
     TextView back=button("←  НАЗАД К ЛАУНЧЕРУ",false);root.addView(back,new LinearLayout.LayoutParams(-1,38));back.setOnClickListener(v->showHome());
   }
   void showModuleSettings(String module){
+    if(!requireClientAccess()) return;
     page("MODULE CONTROL  /  "+module.toUpperCase());
     LinearLayout panel=column(); panel.setPadding(16,12,16,12); panel.setBackground(shape(PANEL,LINE));
     LinearLayout heading=row();
