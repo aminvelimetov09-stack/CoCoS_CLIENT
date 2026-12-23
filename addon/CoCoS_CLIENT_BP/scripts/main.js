@@ -26,6 +26,7 @@ const FEATURES = {
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
   elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   triggerbot: { label: "Trigger Bot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }] },
+  clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
   killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 6, max: 30, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
@@ -57,6 +58,7 @@ const damageTakenTotals = new Map();
 const lastDamageTaken = new Map();
 const triggerNextAttack = new Map();
 const killauraNextAttack = new Map();
+const clickTpNextUse = new Map();
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
@@ -634,6 +636,52 @@ system.runInterval(() => {
   for (const id of damageTakenTotals.keys()) { if (!onlineIds.has(id)) damageTakenTotals.delete(id); }
   for (const id of lastDamageTaken.keys()) { if (!onlineIds.has(id)) lastDamageTaken.delete(id); }
 }, 40);
+
+
+// Click TP: при использовании предмета по блоку телепортирует на безопасную площадку над ним.
+world.afterEvents.itemUseOn.subscribe(event => {
+  const player = event.source;
+  if (!player || player.typeId !== "minecraft:player" || !isOn(player, "clicktp")) return;
+  try {
+    const nextTick = clickTpNextUse.get(player.id) || 0;
+    if (system.currentTick < nextTick) return;
+    const block = event.block;
+    if (!block || block.dimension.id !== player.dimension.id) return;
+
+    const range = setting(player, "clicktp", "range", 32);
+    const origin = player.location;
+    const dx = block.location.x + 0.5 - origin.x;
+    const dy = block.location.y + 1 - origin.y;
+    const dz = block.location.z + 0.5 - origin.z;
+    if (Math.sqrt(dx * dx + dy * dy + dz * dz) > range) {
+      player.onScreenDisplay.setActionBar("§cCoCoS §7| §fClick TP: слишком далеко");
+      return;
+    }
+
+    const x = block.location.x;
+    const y = block.location.y;
+    const z = block.location.z;
+    const feet = player.dimension.getBlock({ x, y: y + 1, z });
+    const head = player.dimension.getBlock({ x, y: y + 2, z });
+    const isPassable = b => !!b && (b.typeId === "minecraft:air" ||
+      b.typeId === "minecraft:cave_air" || b.typeId === "minecraft:void_air");
+    if (!isPassable(feet) || !isPassable(head)) {
+      player.onScreenDisplay.setActionBar("§cCoCoS §7| §fClick TP: место занято");
+      return;
+    }
+
+    player.teleport({ x: x + 0.5, y: y + 1, z: z + 0.5 }, {
+      dimension: player.dimension,
+      checkForBlocks: true,
+      keepVelocity: false
+    });
+    clickTpNextUse.set(player.id, system.currentTick + setting(player, "clicktp", "cooldown", 20));
+    player.onScreenDisplay.setActionBar("§bCoCoS §7| §aCLICK TP");
+  } catch (error) {
+    clickTpNextUse.set(player.id, system.currentTick + 20);
+    console.warn("[CoCoS Click TP] " + error);
+  }
+});
 
 // Trigger Bot: проверяет ближайшую сущность на линии прицела, учитывает блоки и задержку.
 system.runInterval(() => {
