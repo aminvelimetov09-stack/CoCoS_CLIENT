@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
     launch.putExtra("module_name",module);
     launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
     ShortcutInfo shortcut=new ShortcutInfo.Builder(this,"module_"+module.replaceAll("[^A-Za-z0-9_]","_"))
-      .setShortLabel(module)
+      .setShortLabel(module.length()>10?module.substring(0,10):module)
       .setLongLabel("Кубик "+module+" — включить / выключить")
       .setIcon(Icon.createWithBitmap(createModuleIcon(module)))
       .setIntent(launch).build();
@@ -412,6 +412,9 @@ public class MainActivity extends Activity {
     }
     int boundKey=prefs.getInt("bind_"+module,-1);
     String bindLabel=boundKey==-1?"Не назначена":android.view.KeyEvent.keyCodeToString(boundKey);
+    TextView shortcutButton=button("▣  СОЗДАТЬ КУБИК НА РАБОЧЕМ СТОЛЕ",false);
+    LinearLayout.LayoutParams shortcutParams=new LinearLayout.LayoutParams(-1,44); shortcutParams.setMargins(0,8,0,4); panel.addView(shortcutButton,shortcutParams);
+    shortcutButton.setOnClickListener(v->createModuleShortcut(module));
     TextView bindStatus=text("КЛАВИША: "+bindLabel,14,CYAN);
     bindStatus.setPadding(8,8,8,8);
     panel.addView(bindStatus);
