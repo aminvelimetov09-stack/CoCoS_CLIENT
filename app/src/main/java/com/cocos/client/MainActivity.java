@@ -6,6 +6,10 @@ import android.content.*;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.provider.Settings;
@@ -92,7 +96,7 @@ public class MainActivity extends Activity {
     boolean enabled=!prefs.getBoolean("module_"+module,false);
     prefs.edit().putBoolean("module_"+module,enabled).apply();
     showHome();
-    Toast.makeText(this,module+": "+(enabled?"ВКЛ":"ВЫКЛ")+" (сохранено в лаунчере)",Toast.LENGTH_LONG).show();
+    Toast.makeText(this,module+": "+(enabled?"ВКЛ":"ВЫКЛ")+" (локальное состояние)",Toast.LENGTH_LONG).show();
     intent.setAction(null);
   }
   void createModuleShortcut(String module){
@@ -105,17 +109,29 @@ public class MainActivity extends Activity {
       Toast.makeText(this,"Этот лаунчер рабочего стола не поддерживает закрепление ярлыков.",Toast.LENGTH_LONG).show();
       return;
     }
-    Intent launch=new Intent(this,MainActivity.class);
+    Intent launch=new Intent(this,ShortcutActionActivity.class);
     launch.setAction("com.cocos.client.ACTION_TOGGLE_MODULE");
     launch.putExtra("module_name",module);
     launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
     ShortcutInfo shortcut=new ShortcutInfo.Builder(this,"module_"+module.replaceAll("[^A-Za-z0-9_]","_"))
-      .setShortLabel(module.length()>10?module.substring(0,10):module)
-      .setLongLabel("Переключить "+module+" — CoCoS_CLIENT")
-      .setIcon(Icon.createWithResource(this,android.R.drawable.ic_media_play))
+      .setShortLabel(module)
+      .setLongLabel("Кубик "+module+" — включить / выключить")
+      .setIcon(Icon.createWithBitmap(createModuleIcon(module)))
       .setIntent(launch).build();
     manager.requestPinShortcut(shortcut,null);
     Toast.makeText(this,"Запрос на создание ярлыка отправлен.",Toast.LENGTH_LONG).show();
+  }
+  Bitmap createModuleIcon(String module){
+    int size=192; Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888); Canvas canvas=new Canvas(bitmap);
+    Paint p=new Paint(3); p.setColor(Color.rgb(5,18,35)); canvas.drawRoundRect(8,8,184,184,30,30,p);
+    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(7); p.setColor(CYAN); canvas.drawRoundRect(8,8,184,184,30,30,p);
+    p.setStyle(Paint.Style.FILL); p.setColor(CYAN);
+    Path cube=new Path(); cube.moveTo(96,28); cube.lineTo(151,58); cube.lineTo(96,88); cube.lineTo(41,58); cube.close(); canvas.drawPath(cube,p);
+    p.setColor(Color.rgb(0,105,170)); Path left=new Path(); left.moveTo(41,58); left.lineTo(96,88); left.lineTo(96,151); left.lineTo(41,119); left.close(); canvas.drawPath(left,p);
+    p.setColor(Color.rgb(0,145,220)); Path right=new Path(); right.moveTo(96,88); right.lineTo(151,58); right.lineTo(151,119); right.lineTo(96,151); right.close(); canvas.drawPath(right,p);
+    p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+    String label=module.length()>9?module.substring(0,9):module; p.setTextSize(label.length()>7?18:22); canvas.drawText(label,96,177,p);
+    return bitmap;
   }
   GradientDrawable shape(int color,int stroke){
     GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(14);
@@ -304,6 +320,8 @@ public class MainActivity extends Activity {
       LinearLayout item=row();item.setPadding(8,0,8,0);item.setBackground(shape(PANEL2,LINE));
       LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,42);rp.setMargins(0,2,0,2);list.addView(item,rp);
       TextView label=text("◇  "+n,13,TEXT);item.addView(label,new LinearLayout.LayoutParams(0,-1,1));
+      TextView shortcut=text("▣",20,CYAN); shortcut.setGravity(Gravity.CENTER); item.addView(shortcut,new LinearLayout.LayoutParams(34,-1));
+      shortcut.setOnClickListener(v->createModuleShortcut(n));
       Switch sw=new Switch(this);sw.setButtonTintList(null);sw.setChecked(prefs.getBoolean("module_"+n,false));
       sw.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean("module_"+n,on).apply());item.addView(sw);
       TextView arrow=text("›",25,CYAN);arrow.setGravity(Gravity.CENTER);
