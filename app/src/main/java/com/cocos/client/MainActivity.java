@@ -178,9 +178,9 @@ public class MainActivity extends Activity {
   String compatibilityText(){
     String v=minecraftVersion();
     if(v==null) return "Minecraft не установлен";
-    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|[^0-9])(1\\.21|1\\.26|26)(?:\\.|[^0-9])").matcher(v);
-    if(m.find()) return "Minecraft "+v+" • лаунчер распознал версию";
-    return "Minecraft "+v+" • совместимость не подтверждена";
+    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|[^0-9])1\\.21(?:\\.|[^0-9])").matcher(v);
+    if(m.find()) return "Minecraft "+v+" • ветка 1.21 распознана, проверка в игре не выполнена";
+    return "Minecraft "+v+" • пакет рассчитан на Bedrock 1.21.80; совместимость не подтверждена";
   }
   void showHome(){
     page("MINECRAFT BEDROCK LAUNCHER");
@@ -217,7 +217,8 @@ public class MainActivity extends Activity {
     actions.addView(settings,sp); settings.setOnClickListener(v->showSettingsHome());
     TextView keys=button("⚿   КЛЮЧИ ДОСТУПА",false);
     actions.addView(keys,sp); keys.setOnClickListener(v->showKeys());
-    actions.addView(text(hasClientAccess()?"Доступ к функциям: активирован на этом устройстве":"Доступ к функциям: требуется ключ активации",11,MUTED));
+    actions.addView(text(hasClientAccess()?"Доступ к функциям: ключ подтверждён":"Доступ к функциям: ключ не подтверждён сервером",11,MUTED));
+    actions.addView(text("Разрешение поверх приложений: "+(Settings.canDrawOverlays(this)?"выдано":"не выдано"),11,MUTED));
     actions.addView(text(compatibilityText(),11,MUTED));
     LinearLayout progressCard=column(); progressCard.setPadding(10,7,10,7);
     progressCard.setBackground(shape(PANEL2,LINE));
@@ -231,7 +232,7 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams pc=new LinearLayout.LayoutParams(-1,-2);pc.setMargins(0,10,0,0);actions.addView(progressCard,pc);
     body.addView(actions,new LinearLayout.LayoutParams(0,-1,1.15f));
     root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-    root.addView(text("CoCoS_CLIENT  •  Bedrock 1.21–1.26  •  Неофициальный лаунчер",10,MUTED));
+    root.addView(text("CoCoS_CLIENT  •  Target Bedrock 1.21.80  •  Неофициальный лаунчер",10,MUTED));
   }
   void showQuickSetup(){
     new AlertDialog.Builder(this)
