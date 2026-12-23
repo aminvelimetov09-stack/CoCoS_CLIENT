@@ -11,3 +11,5 @@ Key validation fix: accept lowercase and uppercase keys; 2026-12-23T11:33:47.032
 Full redesign + single activation key refresh: 2026-12-23T15:35+04:00
 Splash animation: 6.8s hand-drawn flowing K with pauses and three valid activation keys.
 Immersive cosmic visual refresh: layered nebula, animated starfield, ringed planet and comet.
+
+Milky Way dust layer 1798026090399
