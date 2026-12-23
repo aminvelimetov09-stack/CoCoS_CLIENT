@@ -207,18 +207,28 @@ jobs:
                       cubicTo(w*.725f,h*.85f,w*.745f,h*.855f,w*.765f,h*.84f)
                     }
                     fun stroke(path: Path, amount: Float) {
+                      val raw=amount.coerceIn(0f,1f)
+                      val eased=raw*raw*(3f-2f*raw)
                       val pm=PathMeasure().apply { setPath(path,false) }
                       val part=Path()
-                      pm.getSegment(0f,pm.length*amount.coerceIn(0f,1f),part,true)
-                      drawPath(part,Color(0xFF9A4BE0).copy(alpha=.28f),style=Stroke(width=w*.095f,cap=StrokeCap.Round,join=StrokeJoin.Round))
-                      drawPath(part,Color(0xFFDCB1FF),style=Stroke(width=w*.038f,cap=StrokeCap.Round,join=StrokeJoin.Round))
-                      drawPath(part,Color.White.copy(alpha=.68f),style=Stroke(width=w*.009f,cap=StrokeCap.Round,join=StrokeJoin.Round))
+                      pm.getSegment(0f,pm.length*eased,part,true)
+                      drawPath(part,Color(0xFF9A4BE0).copy(alpha=.34f),style=Stroke(width=w*.105f,cap=StrokeCap.Round,join=StrokeJoin.Round))
+                      drawPath(part,Color(0xFFDCB1FF),style=Stroke(width=w*.041f,cap=StrokeCap.Round,join=StrokeJoin.Round))
+                      drawPath(part,Color.White.copy(alpha=.78f),style=Stroke(width=w*.010f,cap=StrokeCap.Round,join=StrokeJoin.Round))
+                      if(eased>0f && eased<1f) {
+                        val tip=FloatArray(2)
+                        if(pm.getPosition(pm.length*eased,tip)) {
+                          val point=Offset(tip[0],tip[1])
+                          drawCircle(Color(0xFFB86BFF).copy(alpha=.28f),radius=w*.060f,center=point)
+                          drawCircle(Color.White.copy(alpha=.95f),radius=w*.012f,center=point)
+                        }
+                      }
                     }
                     fun stage(value: Float, from: Float, to: Float): Float = ((value-from)/(to-from)).coerceIn(0f,1f)
-                    stroke(vertical,stage(reveal,0f,.34f))
-                    stroke(upper,stage(reveal,.43f,.69f))
-                    stroke(lower,stage(reveal,.77f,1f))
-                    val crownAlpha=stage(reveal,.91f,1f)
+                    stroke(vertical,stage(reveal,0f,.38f))
+                    stroke(upper,stage(reveal,.31f,.70f))
+                    stroke(lower,stage(reveal,.63f,.94f))
+                    val crownAlpha=stage(reveal,.88f,.99f)
                     val crown=Path().apply {
                       moveTo(w*.30f,h*.285f)
                       cubicTo(w*.28f,h*.245f,w*.255f,h*.19f,w*.25f,h*.145f)
@@ -248,7 +258,9 @@ jobs:
                     Spacer(Modifier.height(45.dp)); Text("ДОСТУП К КЛИЕНТУ",color=Color(0xFFD0A0FF),letterSpacing=3.sp)
                     Text("Введи ключ",fontSize=27.sp,color=Color.White,fontWeight=FontWeight.Bold)
                     OutlinedTextField(key,{key=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ активации")})
-                    Button(onClick={tap(); if(listOf("ıpqoovolwkfkdklllsufi", "KAKOS-PURPLE-7X9Q", "COSMOS-K-4M8V-2026").any { key.trim().equals(it, ignoreCase=true) }){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
+                    Button(onClick={tap(); val normalizedKey=key.trim().uppercase().replace('İ','I').replace('ı','I')
+                      val validKeys=listOf("ıpqoovolwkfkdklllsufi", "KAKOS-PURPLE-7X9Q", "COSMOS-K-4M8V-2026").map { it.trim().uppercase().replace('İ','I').replace('ı','I') }
+                      if(normalizedKey in validKeys){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
                     Text(msg,color=Color(0xFFCB91FF))
                   } else {
                     Row(verticalAlignment=Alignment.CenterVertically) {
