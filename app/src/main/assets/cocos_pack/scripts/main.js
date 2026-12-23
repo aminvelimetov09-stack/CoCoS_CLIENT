@@ -944,6 +944,10 @@ system.runInterval(() => {
   for (const id of comboStates.keys()) { if (!onlineIds.has(id)) comboStates.delete(id); }
   for (const id of targetStreakStates.keys()) { if (!onlineIds.has(id)) targetStreakStates.delete(id); }
   for (const id of hitRhythmStates.keys()) { if (!onlineIds.has(id)) hitRhythmStates.delete(id); }
+  // Remove cooldown entries for disconnected players so long-running worlds do not retain stale IDs.
+  for (const map of [triggerNextAttack, killauraNextAttack, clickTpNextUse, crystalAuraNextHit]) {
+    for (const id of map.keys()) { if (!onlineIds.has(id)) map.delete(id); }
+  }
 }, 40);
 
 
