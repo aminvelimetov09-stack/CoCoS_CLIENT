@@ -1,4 +1,5 @@
 plugins { id("com.android.application") }
+dependencies { implementation("androidx.core:core:1.15.0") }
 android {
  namespace = "com.cocos.client"
  compileSdk = 35
