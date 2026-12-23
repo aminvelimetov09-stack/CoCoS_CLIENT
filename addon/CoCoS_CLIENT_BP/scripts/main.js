@@ -30,6 +30,7 @@ const FEATURES = {
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
   killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 6, max: 30, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
+  autototem: { label: "Auto Totem", kind: "autototem", settings: [{ key: "replace", label: "Заменять предмет во второй руке", type: "toggle", default: true }, { key: "onlyLowHealth", label: "Ставить только при низком здоровье", type: "toggle", default: false }, { key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 2, max: 16, step: 2, default: 8 }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] },
   totemcounter: { label: "Totem Counter", kind: "totemcounter", settings: [{ key: "showZero", label: "Показывать, если тотемов нет", type: "toggle", default: true }] },
@@ -167,6 +168,39 @@ function equipBestArmor(player) {
     } catch (error) {
       console.warn("[CoCoS Auto Armor] " + error);
     }
+  }
+}
+
+function equipTotem(player) {
+  const inventory = player.getComponent("minecraft:inventory");
+  const equippable = player.getComponent("minecraft:equippable");
+  if (!inventory || !inventory.container || !equippable) return;
+  const health = player.getComponent("minecraft:health");
+  if (setting(player, "autototem", "onlyLowHealth", false) &&
+      (!health || health.currentValue > setting(player, "autototem", "threshold", 8))) return;
+
+  const offhand = equippable.getEquipment(EquipmentSlot.Offhand);
+  if (offhand && offhand.typeId === "minecraft:totem_of_undying") return;
+  if (offhand && !setting(player, "autototem", "replace", true)) return;
+
+  const container = inventory.container;
+  let totemSlot = -1;
+  for (let i = 0; i < container.size; i++) {
+    const item = container.getItem(i);
+    if (item && item.typeId === "minecraft:totem_of_undying") {
+      totemSlot = i;
+      break;
+    }
+  }
+  if (totemSlot < 0) return;
+
+  try {
+    const totem = container.getItem(totemSlot);
+    const displaced = equippable.setEquipment(EquipmentSlot.Offhand, totem);
+    container.setItem(totemSlot, displaced === undefined ? offhand : displaced);
+    player.onScreenDisplay.setActionBar("§bCoCoS §7| §6AUTO TOTEM §fТотем установлен");
+  } catch (error) {
+    console.warn("[CoCoS Auto Totem] " + error);
   }
 }
 
@@ -351,6 +385,9 @@ system.runInterval(() => {
   for (const player of world.getPlayers()) {
     if (isOn(player, "autoarmor")) {
       try { equipBestArmor(player); } catch (error) { console.warn("[CoCoS Auto Armor] " + error); }
+    }
+    if (isOn(player, "autototem")) {
+      try { equipTotem(player); } catch (error) { console.warn("[CoCoS Auto Totem] " + error); }
     }
   }
   const players = world.getPlayers();
