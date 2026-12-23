@@ -1,302 +1,150 @@
 name: Build CoCoS_CLIENT APK
+
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Create Android app
-        shell: bash
+
+      - name: Create Android project
         run: |
-          mkdir -p app/src/main/java/com/cocos/client app/src/main/res/drawable
-          cat > settings.gradle.kts <<'GRADLE'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          mkdir -p app/src/main/java/com/cocos/client
+
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
           rootProject.name = "CoCoS_CLIENT"
           include(":app")
-          GRADLE
-          cat > build.gradle.kts <<'GRADLE'
+          EOF
+
+          cat > build.gradle.kts <<'EOF'
           plugins {
               id("com.android.application") version "8.7.3" apply false
               id("org.jetbrains.kotlin.android") version "2.0.21" apply false
-              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
           }
-          GRADLE
-          printf 'org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nkotlin.code.style=official\n' > gradle.properties
-          cat > app/build.gradle.kts <<'GRADLE'
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
           plugins {
               id("com.android.application")
               id("org.jetbrains.kotlin.android")
-              id("org.jetbrains.kotlin.plugin.compose")
           }
           android {
               namespace = "com.cocos.client"
               compileSdk = 35
-              defaultConfig { applicationId = "com.cocos.client"; minSdk = 23; targetSdk = 35; versionCode = 2; versionName = "2.0 Purple" }
-              compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-              kotlinOptions { jvmTarget = "17" }
-              buildFeatures { compose = true }
+              defaultConfig {
+                  applicationId = "com.cocos.client"
+                  minSdk = 23
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
           }
-          dependencies {
-              implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-              implementation("androidx.activity:activity-compose:1.10.0")
-              implementation("androidx.compose.ui:ui")
-              implementation("androidx.compose.ui:ui-tooling-preview")
-              implementation("androidx.compose.material3:material3")
-              implementation("androidx.compose.foundation:foundation")
-          }
-          GRADLE
-          cat > app/src/main/AndroidManifest.xml <<'XML'
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
-            <queries><package android:name="com.mojang.minecraftpe"/></queries>
-            <application android:allowBackup="false" android:label="CoCoS_CLIENT" android:icon="@drawable/ic_cocos" android:theme="@android:style/Theme.Material.NoActionBar">
-              <activity android:name=".MainActivity" android:exported="true">
-                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-              </activity>
-              <service android:name=".CocosOverlayService" android:exported="false"/>
-            </application>
+              <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="CoCoS_CLIENT">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
           </manifest>
-          XML
-          cat > app/src/main/res/drawable/ic_cocos.xml <<'XML'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:fillColor="#10071F" android:pathData="M0,0h108v108h-108z"/>
-            <path android:fillColor="#8B35FF" android:pathData="M54,10L62,27L82,18L78,39L96,48L78,56L82,78L62,69L54,91L46,69L26,78L30,56L12,48L30,39L26,18L46,27z"/>
-            <path android:fillColor="#F4E8FF" android:pathData="M35,35h38v9h-27v8h22v9h-22v9h27v9h-38z"/>
-          </vector>
-          XML
-          cat > app/src/main/java/com/cocos/client/MainActivity.kt <<'KOTLIN'
+          EOF
+
+          cat > app/src/main/java/com/cocos/client/MainActivity.kt <<'EOF'
           package com.cocos.client
 
-          import android.app.*
-          import android.content.*
-          import android.graphics.PixelFormat
-          import android.graphics.drawable.GradientDrawable
-          import android.net.Uri
-          import android.os.*
-          import android.provider.Settings
-          import android.view.*
+          import android.app.Activity
+          import android.os.Bundle
+          import android.graphics.Color
           import android.widget.*
-          import androidx.activity.ComponentActivity
-          import androidx.activity.compose.setContent
-          import androidx.compose.animation.core.*
-          import androidx.compose.foundation.*
-          import androidx.compose.foundation.layout.*
-          import androidx.compose.foundation.shape.RoundedCornerShape
-          import androidx.compose.material3.*
-          import androidx.compose.runtime.*
-          import androidx.compose.ui.*
-          import androidx.compose.ui.draw.*
-          import androidx.compose.ui.geometry.Offset
-          import androidx.compose.ui.graphics.*
-          import androidx.compose.ui.text.font.FontWeight
-          import androidx.compose.ui.text.style.TextAlign
-          import androidx.compose.ui.unit.*
-          import kotlinx.coroutines.delay
-          import kotlin.math.*
-          
-          private val Violet = Color(0xFFB66CFF)
-          private val Deep = Color(0xFF090512)
-          private val Card = Color(0xFF191027)
-          private val Keys = setOf(
-            "kgig82o5b3opr0r0r0fpgkffip2j4v3j","cocos7a9m2x4k8p1q6v3n5b0d9r2f8",
-            "g4k8p2m9x1v6q3n7b5d0r4f8a2c6","z9c3v7b1n5m8k2q4p6x0d3f7a1r5",
-            "m2q8x4n6b1v9k3p7d5f0a2c8r4","p6v1k9x3m7q2b5n8d4f0a6c1r9",
-            "a8n4c2v7x5m1q9k3b6d0f8p2r4","r5m9q2x6k1v8b3n7d4f0a5c9p2",
-            "v3k7n1q5m9x2b6d8f4a0c3r7p1","x6b2m8q4n9v1k5d3f7a0c6r2p8"
-          )
-          
-          class MainActivity : ComponentActivity() {
-            override fun onCreate(savedInstanceState: Bundle?) {
-              super.onCreate(savedInstanceState)
-              val prefs = getSharedPreferences("cocos", MODE_PRIVATE)
-              setContent { CocosApp(prefs.getBoolean("unlocked", false)) { prefs.edit().putBoolean("unlocked", true).apply() } }
-            }
-          }
-          
-          @Composable
-          private fun CocosApp(unlockedInitially: Boolean, onUnlock: () -> Unit) {
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            var splash by remember { mutableStateOf(true) }
-            var page by remember { mutableStateOf(if (unlockedInitially) "home" else "key") }
-            var key by remember { mutableStateOf("") }
-            var message by remember { mutableStateOf("") }
-            var soundOn by remember { mutableStateOf(true) }
-            var selected by remember { mutableStateOf("Combat") }
-            val switches = remember { mutableStateMapOf<String, Boolean>() }
-            val scale = remember { Animatable(0.72f) }
-            val alpha = remember { Animatable(0f) }
-            val glow = rememberInfiniteTransition(label = "glow").animateFloat(0.35f, 1f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "glow")
-            fun clickSound(ok: Boolean = false) {
-              if (soundOn) try {
-                val tone = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 55)
-                tone.startTone(if (ok) android.media.ToneGenerator.TONE_PROP_ACK else android.media.ToneGenerator.TONE_PROP_BEEP, 90)
-                android.os.Handler(Looper.getMainLooper()).postDelayed({ tone.release() }, 180)
-              } catch (_: Exception) {}
-            }
-            LaunchedEffect(Unit) {
-              alpha.animateTo(1f, tween(700))
-              scale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 90f))
-              delay(2600)
-              splash = false
-            }
-            MaterialTheme(colorScheme = darkColorScheme(primary = Violet, background = Deep, surface = Card)) {
-              Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B0A32), Deep, Color(0xFF10081D))))) {
-                Canvas(Modifier.fillMaxSize()) {
-                  val w = size.width; val h = size.height
-                  repeat(38) { i ->
-                    val x = (i * 83f % w); val y = (i * 137f % h)
-                    drawCircle(Color(0x668F35E8), (2 + i % 4).dp.toPx(), Offset(x, y))
-                  }
-                  drawCircle(Color(0x227C22CE), w * 0.48f, Offset(w * .5f, h * .34f))
-                }
-                if (splash) {
-                  Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text("♛", color = Violet.copy(alpha = glow.value), fontSize = 76.sp, modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value; alpha = alpha.value })
-                    Spacer(Modifier.height(16.dp))
-                    Text("CoCoS_CLIENT", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, letterSpacing = 1.5.sp,
-                      modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value; alpha = alpha.value }.shadow(24.dp, RoundedCornerShape(12.dp)))
-                    Spacer(Modifier.height(14.dp))
-                    Box(Modifier.width(170.dp).height(2.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Violet, Color.Transparent))))
-                    Spacer(Modifier.height(16.dp))
-                    Text("PURPLE EDITION", color = Violet, fontSize = 11.sp, letterSpacing = 4.sp)
-                  }
-                } else {
-                  Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 22.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                      Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Violet, Color(0xFF5A16B5)))), contentAlignment = Alignment.Center) {
-                        Text("K", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                      }
-                      Spacer(Modifier.width(12.dp))
-                      Column(Modifier.weight(1f)) {
-                        Text("CoCoS_CLIENT", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                        Text("PURPLE EDITION  •  BEDROCK", color = Violet, fontSize = 9.sp, letterSpacing = 1.5.sp)
-                      }
-                      Text("♫", color = if (soundOn) Violet else Color.Gray, fontSize = 23.sp, modifier = Modifier.clickable { soundOn = !soundOn; clickSound() }.padding(8.dp))
-                    }
-                    Spacer(Modifier.height(24.dp))
-                    when (page) {
-                      "key" -> {
-                        Spacer(Modifier.weight(1f))
-                        Text("ACCESS KEY", color = Violet, fontSize = 12.sp, letterSpacing = 3.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Добро пожаловать", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
-                        Text("Введи ключ, чтобы открыть клиент", color = Color.LightGray, fontSize = 13.sp)
-                        Spacer(Modifier.height(24.dp))
-                        OutlinedTextField(value = key, onValueChange = { key = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Ключ активации") }, shape = RoundedCornerShape(16.dp))
-                        Spacer(Modifier.height(14.dp))
-                        PurpleButton("АКТИВИРОВАТЬ") {
-                          clickSound()
-                          if (Keys.contains(key.trim().lowercase())) { onUnlock(); page = "home"; message = "Ключ успешно активирован"; clickSound(true) }
-                          else message = if (key.isBlank()) "Введи ключ" else "Неверный ключ"
-                        }
-                        Text(message, color = Violet, modifier = Modifier.padding(top = 12.dp))
-                        Spacer(Modifier.weight(1f))
-                      }
-                      "home" -> {
-                        Spacer(Modifier.weight(1f))
-                        Text("CoCoS_CLIENT", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                        Text("ТВОЙ КЛИЕНТ. ТВОЙ СТИЛЬ.", color = Violet, fontSize = 11.sp, letterSpacing = 2.sp)
-                        Spacer(Modifier.height(26.dp))
-                        PurpleButton("ОТКРЫТЬ ГЛАВНОЕ МЕНЮ") { clickSound(); page = "menu" }
-                        Spacer(Modifier.height(12.dp))
-                        PurpleButton("ЗАПУСТИТЬ MINECRAFT") { clickSound(); launchGame(ctx, unlockedInitially) }
-                        Spacer(Modifier.weight(1f))
-                      }
-                      "menu" -> {
-                        Text("ГЛАВНОЕ МЕНЮ", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                        Spacer(Modifier.height(14.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                          listOf("Combat", "Movement", "Render", "Player", "World").forEach { tab ->
-                            Box(Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (selected == tab) Violet else Card).clickable { clickSound(); selected = tab }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                              Text(tab.take(4).uppercase(), color = if (selected == tab) Deep else Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
+
+          class MainActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  window.statusBarColor = Color.rgb(9,13,11)
+                  val layout = LinearLayout(this)
+                  layout.orientation = 1
+                  layout.setPadding(24,32,24,24)
+                  layout.setBackgroundColor(Color.rgb(9,13,11))
+                  val title = TextView(this)
+                  title.text = "CoCoS_CLIENT"
+                  title.textSize = 30f
+                  title.setTextColor(Color.rgb(53,232,121))
+                  layout.addView(title)
+                  val key = EditText(this)
+                  key.hint = "Ключ доступа"
+                  key.setSingleLine()
+                  layout.addView(key)
+                  val activate = Button(this)
+                  activate.text = "АКТИВИРОВАТЬ"
+                  layout.addView(activate)
+                  val menu = LinearLayout(this)
+                  menu.orientation = 1
+                  layout.addView(menu)
+                  activate.setOnClickListener {
+                      if (key.text.toString() == "COCOS-DEMO-2026") {
+                          menu.removeAllViews()
+                          listOf("Combat","Movement","Render","Player","World").forEach { name ->
+                              val heading = TextView(this)
+                              heading.text = name
+                              heading.textSize = 22f
+                              heading.setTextColor(Color.rgb(53,232,121))
+                              menu.addView(heading)
+                              val toggle = Switch(this)
+                              toggle.text = if (name == "Combat") "ElytraTarget" else "$name module"
+                              toggle.setTextColor(Color.WHITE)
+                              menu.addView(toggle)
                           }
-                        }
-                        val modules = mapOf(
-                          "Combat" to listOf("KillAura", "Aim Assist", "Auto Clicker", "Elytra Target", "Target HUD"),
-                          "Movement" to listOf("Sprint", "Elytra Helper", "Speed Display", "Coordinates"),
-                          "Render" to listOf("Player ESP", "Tracers", "Name Tags", "Full Bright", "Zoom"),
-                          "Player" to listOf("Health HUD", "Armor HUD", "Inventory HUD", "CPS Counter"),
-                          "World" to listOf("World Info", "Time Display", "Waypoints", "Direction HUD")
-                        )
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                          modules[selected].orEmpty().forEach { item ->
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Card).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                              Text(item, color = Color.White, modifier = Modifier.weight(1f), fontSize = 14.sp)
-                              Switch(checked = switches[item] ?: false, onCheckedChange = { switches[item] = it; clickSound() })
-                            }
-                          }
-                        }
-                        PurpleButton("НАЗАД") { clickSound(); page = "home" }
+                      } else {
+                          key.error = "Неверный ключ"
                       }
-                      else -> { page = "key" }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text("CoCoS_CLIENT  •  PURPLE EDITION", color = Color(0xFF8D6EAA), fontSize = 9.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                   }
-                }
+                  setContentView(layout)
               }
-            }
           }
-          
-          private fun launchGame(context: Context, unlocked: Boolean) {
-            if (!unlocked) { Toast.makeText(context, "Сначала активируй ключ", Toast.LENGTH_SHORT).show(); return }
-            if (!Settings.canDrawOverlays(context)) {
-              context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-              Toast.makeText(context, "Разреши CoCoS отображаться поверх других приложений, затем вернись и нажми Играть.", Toast.LENGTH_LONG).show()
-              return
-            }
-            context.startService(Intent(context, CocosOverlayService::class.java))
-            Handler(Looper.getMainLooper()).postDelayed({
-              val game = context.packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe")
-              if (game != null) context.startActivity(game.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-              else Toast.makeText(context, "Minecraft Bedrock не найден", Toast.LENGTH_LONG).show()
-            }, 500)
-          }
-          
-          @Composable private fun PurpleButton(label: String, action: () -> Unit) {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFB66CFF), Color(0xFF7125C9)))).clickable { action() }.padding(vertical = 17.dp), contentAlignment = Alignment.Center) {
-              Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-            }
-          }
-          
-          class CocosOverlayService : Service() {
-            private var wm: WindowManager? = null
-            private var bubble: TextView? = null
-            override fun onBind(intent: Intent?) = null
-            override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int { showBubble(); return START_STICKY }
-            private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-            private fun showBubble() {
-              if (bubble != null) return
-              wm = getSystemService(WINDOW_SERVICE) as WindowManager
-              val view = TextView(this).apply {
-                text = "K"; textSize = 23f; gravity = Gravity.CENTER; setTextColor(-1); setTypeface(null, 1)
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xEE24103A.toInt()); setStroke(dp(2), 0xFFB66CFF.toInt()) }
-                setOnClickListener { Toast.makeText(this@CocosOverlayService, "CoCoS_CLIENT: панель открыта. Переключатели интерфейса — демонстрационные.", Toast.LENGTH_LONG).show() }
-              }
-              val params = WindowManager.LayoutParams(dp(58), dp(58), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; x = dp(12); y = dp(180) }
-              bubble = view
-              try { wm?.addView(view, params) } catch (_: Exception) { bubble = null }
-            }
-            override fun onDestroy() { try { bubble?.let { wm?.removeView(it) } } catch (_: Exception) {}; bubble = null; super.onDestroy() }
-          }
-          KOTLIN
+          EOF
+
       - name: Build APK
-        run: gradle :app:assembleDebug
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+        run: gradle assembleDebug
+
+      - uses: actions/upload-artifact@v4
         with:
-          name: CoCoS_CLIENT-2.0-Purple-APK
+          name: CoCoS_CLIENT-APK
           path: app/build/outputs/apk/debug/app-debug.apk
