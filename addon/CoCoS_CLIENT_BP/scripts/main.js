@@ -1,4 +1,4 @@
-import { world, system } from "@minecraft/server";
+import { world, system, EquipmentSlot } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 
 const PREFIX = "§b[CoCoS]§r ";
@@ -21,7 +21,8 @@ const FEATURES = {
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
-  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }] }
+  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
+  autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] }
 };
 
 const previousPositions = new Map();
@@ -90,6 +91,41 @@ function openMenu(player) {
       system.run(() => openMenu(player));
     }
   }).catch(error => tell(player, "Ошибка меню: " + error));
+}
+
+function equipBestArmor(player) {
+  const inventory = player.getComponent("minecraft:inventory");
+  const equippable = player.getComponent("minecraft:equippable");
+  if (!inventory || !inventory.container || !equippable) return;
+  const container = inventory.container;
+  const slots = [
+    { equipment: EquipmentSlot.Head, suffix: "_helmet", rank: ["leather", "golden", "chainmail", "iron", "diamond", "netherite"] },
+    { equipment: EquipmentSlot.Chest, suffix: "_chestplate", rank: ["leather", "golden", "chainmail", "iron", "diamond", "netherite"] },
+    { equipment: EquipmentSlot.Legs, suffix: "_leggings", rank: ["leather", "golden", "chainmail", "iron", "diamond", "netherite"] },
+    { equipment: EquipmentSlot.Feet, suffix: "_boots", rank: ["leather", "golden", "chainmail", "iron", "diamond", "netherite"] }
+  ];
+  for (const slot of slots) {
+    const current = equippable.getEquipment(slot.equipment);
+    const currentType = current ? current.typeId : "";
+    const currentRank = slot.rank.findIndex(material => currentType.endsWith(material + slot.suffix));
+    let bestIndex = -1;
+    let bestRank = currentRank;
+    for (let i = 0; i < container.size; i++) {
+      const item = container.getItem(i);
+      if (!item || !item.typeId.endsWith(slot.suffix)) continue;
+      const rank = slot.rank.findIndex(material => item.typeId.endsWith(material + slot.suffix));
+      if (rank > bestRank) { bestRank = rank; bestIndex = i; }
+    }
+    if (bestIndex < 0) continue;
+    const replacement = container.getItem(bestIndex);
+    try {
+      if (equippable.setEquipment(slot.equipment, replacement)) {
+        container.setItem(bestIndex, current);
+      }
+    } catch (error) {
+      console.warn("[CoCoS Auto Armor] " + error);
+    }
+  }
 }
 
 function command(player, raw) {
@@ -175,6 +211,11 @@ world.beforeEvents.chatSend.subscribe(event => {
 });
 
 system.runInterval(() => {
+  for (const player of world.getPlayers()) {
+    if (isOn(player, "autoarmor")) {
+      try { equipBestArmor(player); } catch (error) { console.warn("[CoCoS Auto Armor] " + error); }
+    }
+  }
   const players = world.getPlayers();
   const onlineIds = new Set(players.map(player => player.id));
   for (const player of players) {
@@ -365,53 +406,6 @@ system.runInterval(() => {
         ix *= scale; iy *= scale; iz *= scale;
       }
       player.applyImpulse({ x: ix, y: iy, z: iz });
-    } catch (error) {
-      console.warn("[CoCoS Elytra Target] " + error);
-    }
-  }
-}, 1);
-
-// Elytra Target steering: applies a small velocity correction toward the nearest player.
-system.runInterval(() => {
-  const activePlayers = world.getPlayers();
-  for (const player of activePlayers) {
-    if (!isOn(player, "elytratarget")) continue;
-    try {
-      if (!player.isGliding) continue;
-      const radius = setting(player, "elytratarget", "distance", 64);
-      const strength = setting(player, "elytratarget", "strength", 2);
-      const origin = player.location;
-      let target;
-      let bestDistance = radius;
-      for (const candidate of activePlayers) {
-        if (candidate.id === player.id || candidate.dimension.id !== player.dimension.id) continue;
-        const dx = candidate.location.x - origin.x;
-        const dy = candidate.location.y - origin.y;
-        const dz = candidate.location.z - origin.z;
-        const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (distance < bestDistance) { bestDistance = distance; target = candidate; }
-      }
-      if (!target || bestDistance < 5) continue;
-      const velocity = target.getVelocity();
-      const dx = target.location.x + velocity.x * 5 - origin.x;
-      const dy = target.location.y + velocity.y * 5 - origin.y;
-      const dz = target.location.z + velocity.z * 5 - origin.z;
-      const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (length < 0.001) continue;
-      const current = player.getVelocity();
-      const desired = { x: dx / length * 1.25, y: dy / length * 1.25, z: dz / length * 1.25 };
-      let impulse = {
-        x: (desired.x - current.x) * 0.08,
-        y: (desired.y - current.y) * 0.08,
-        z: (desired.z - current.z) * 0.08
-      };
-      const magnitude = Math.sqrt(impulse.x ** 2 + impulse.y ** 2 + impulse.z ** 2);
-      const limit = 0.02 * strength;
-      if (magnitude > limit) {
-        const scale = limit / magnitude;
-        impulse = { x: impulse.x * scale, y: impulse.y * scale, z: impulse.z * scale };
-      }
-      player.applyImpulse(impulse);
     } catch (error) {
       console.warn("[CoCoS Elytra Target] " + error);
     }
