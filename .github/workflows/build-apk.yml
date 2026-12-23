@@ -39,7 +39,7 @@ jobs:
           android {
               namespace = "com.cocos.client"
               compileSdk = 35
-              defaultConfig { applicationId = "com.cocos.client"; minSdk = 23; targetSdk = 35; versionCode = 2; versionName = "0.5.1" }
+              defaultConfig { applicationId = "com.cocos.client"; minSdk = 23; targetSdk = 35; versionCode = 3; versionName = "0.5.2" }
               compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
               kotlinOptions { jvmTarget = "17" }
               buildFeatures { compose = true }
@@ -226,32 +226,37 @@ jobs:
            private fun text(value:String,size:Float,color:Int,bold:Boolean=false)=android.widget.TextView(this).apply{text=value;textSize=size;setTextColor(color);if(bold)setTypeface(null,android.graphics.Typeface.BOLD);setPadding(dp(8),dp(7),dp(8),dp(7))}
            private fun toggleMenu(){
             if(menu!=null){try{window?.removeView(menu)}catch(_:Exception){};menu=null;return}
-            val root=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(dp(14),dp(12),dp(14),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(dark);cornerRadius=dp(20).toFloat();setStroke(dp(2),0xFF38F078.toInt())}}
+            val root=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(dp(12),dp(10),dp(12),dp(10));background=android.graphics.drawable.GradientDrawable().apply{setColor(0xF20A100D.toInt());cornerRadius=dp(17).toFloat();setStroke(dp(2),0xFF39F36B.toInt())}}
             val header=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
-            header.addView(text("🥥  CoCoS 0.5",20f,lime,true),android.widget.LinearLayout.LayoutParams(0,dp(44),1f))
-            val close=text("✕",19f,android.graphics.Color.WHITE,true).apply{gravity=android.view.Gravity.CENTER;setOnClickListener{toggleMenu()}}
-            header.addView(close,android.widget.LinearLayout.LayoutParams(dp(40),dp(40)))
+            header.addView(text("◉  CoCoS",20f,lime,true),android.widget.LinearLayout.LayoutParams(0,dp(42),1f))
+            header.addView(text("0.5",13f,0xFFB8D9BE.toInt(),true))
+            header.addView(text("×",25f,android.graphics.Color.WHITE,true).apply{gravity=android.view.Gravity.CENTER;setOnClickListener{toggleMenu()}},android.widget.LinearLayout.LayoutParams(dp(38),dp(42)))
             root.addView(header)
-            root.addView(text("JUNGLE EDITION  •  BEDROCK",9f,0xFFB6D9BE.toInt(),true))
-            val tabRow=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL}
+            val line=android.view.View(this).apply{setBackgroundColor(0xFF254A31.toInt())}
+            root.addView(line,android.widget.LinearLayout.LayoutParams(-1,dp(1)))
+            val body=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL}
+            val nav=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(0,dp(7),dp(6),0)}
+            val content=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(dp(6),dp(6),0,0);tag="cocos_content"}
             tabs.forEach{tab->
-             val b=android.widget.TextView(this).apply{text=tab.take(4).uppercase();textSize=9f;gravity=android.view.Gravity.CENTER;setTextColor(if(selectedTab==tab)0xFF062111.toInt() else android.graphics.Color.WHITE);setPadding(dp(5),dp(10),dp(5),dp(10));background=android.graphics.drawable.GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(if(selectedTab==tab)lime else 0xFF173524.toInt())};setOnClickListener{selectedTab=tab;refreshMenu()}}
-             tabRow.addView(b,android.widget.LinearLayout.LayoutParams(0,dp(38),1f).apply{setMargins(dp(2),dp(5),dp(2),dp(5))})
+             val item=android.widget.TextView(this).apply{text=when(tab){"Combat"->"⚔  Combat";"Movement"->"➤  Movement";"Render"->"◉  Render";"Player"->"♙  Player";else->"◎  World"};textSize=11f;gravity=android.view.Gravity.CENTER_VERTICAL;setTextColor(if(selectedTab==tab)0xFF071B0D.toInt() else android.graphics.Color.WHITE);setPadding(dp(8),0,dp(5),0);background=android.graphics.drawable.GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(if(selectedTab==tab)lime else 0xFF14251B.toInt())};setOnClickListener{selectedTab=tab;refreshMenu()}}
+             nav.addView(item,android.widget.LinearLayout.LayoutParams(dp(112),dp(42)).apply{setMargins(0,dp(2),0,dp(5))})
             }
-            root.addView(tabRow)
-            val list=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;tag="module_list"}
+            content.addView(text(selectedTab,15f,android.graphics.Color.WHITE,true))
+            content.addView(text("CLIENT MODULES",8f,0xFF83B991.toInt(),true))
             modules[selectedTab].orEmpty().forEach{module->
-             val row=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(8),dp(2),dp(5),dp(2));background=android.graphics.drawable.GradientDrawable().apply{cornerRadius=dp(10).toFloat();setColor(0xFF11291C.toInt())}}
-             row.addView(text(module,13f,android.graphics.Color.WHITE),android.widget.LinearLayout.LayoutParams(0,dp(42),1f))
-             val sw=android.widget.Switch(this).apply{isChecked=enabled.contains(module);buttonTintList=android.content.res.ColorStateList.valueOf(lime);setOnCheckedChangeListener{_,checked->if(checked)enabled.add(module)else enabled.remove(module)}}
+             val row=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(7),0,dp(5),0);background=android.graphics.drawable.GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(0xFF14231A.toInt())}}
+             row.addView(text(module,11f,android.graphics.Color.WHITE),android.widget.LinearLayout.LayoutParams(0,dp(39),1f))
+             val sw=android.widget.Switch(this).apply{isChecked=enabled.contains(module);buttonTintList=android.content.res.ColorStateList.valueOf(lime);scaleX=.82f;scaleY=.82f;setOnCheckedChangeListener{_,checked->if(checked)enabled.add(module)else enabled.remove(module)}}
              row.addView(sw)
-             list.addView(row,android.widget.LinearLayout.LayoutParams(-1,dp(46)).apply{setMargins(0,dp(3),0,dp(3))})
+             content.addView(row,android.widget.LinearLayout.LayoutParams(-1,dp(41)).apply{setMargins(0,dp(3),0,dp(3))})
             }
-            val scroll=android.widget.ScrollView(this).apply{addView(list)}
-            root.addView(scroll,android.widget.LinearLayout.LayoutParams(-1,dp(280)))
-            root.addView(text("Переключатели — визуальный макет меню",9f,0xFF9CBBA5.toInt()))
+            body.addView(nav)
+            body.addView(content,android.widget.LinearLayout.LayoutParams(0,-2,1f))
+            root.addView(body)
+            root.addView(text("🥥  CoCoS CLIENT  •  JUNGLE EDITION",8f,0xFF91C99A.toInt(),true))
             menu=root
-            val p=android.view.WindowManager.LayoutParams((resources.displayMetrics.widthPixels-dp(24)).coerceAtMost(dp(330)),android.view.WindowManager.LayoutParams.WRAP_CONTENT,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.CENTER}
+            val width=(resources.displayMetrics.widthPixels-dp(24)).coerceAtMost(dp(390))
+            val p=android.view.WindowManager.LayoutParams(width,android.view.WindowManager.LayoutParams.WRAP_CONTENT,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.CENTER}
             try{window?.addView(menu,p)}catch(_:Exception){menu=null}
            }
            private fun refreshMenu(){if(menu!=null){toggleMenu();toggleMenu()}}
