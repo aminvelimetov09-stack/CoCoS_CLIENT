@@ -213,7 +213,7 @@ world.afterEvents.entityHurt.subscribe(event => {
     const target = event.hurtEntity;
     if (!target || target.id === attacker.id) return;
     recentTargets.set(attacker.id, {
-      entityId: target.id,
+      entity: target,
       name: target.nameTag || target.typeId.replace("minecraft:", ""),
       dimension: target.dimension.id,
       expires: system.currentTick + setting(attacker, "targethud", "duration", 5) * 20
@@ -310,8 +310,8 @@ system.runInterval(() => {
       if (isOn(player, "targethud")) {
         const targetInfo = recentTargets.get(player.id);
         if (targetInfo && targetInfo.expires >= system.currentTick && targetInfo.dimension === player.dimension.id) {
-          const target = player.dimension.getEntities({}).find(entity => entity.id === targetInfo.entityId);
-          if (target) {
+          const target = targetInfo.entity;
+          if (target && target.dimension.id === player.dimension.id) {
             try {
               const health = target.getComponent("minecraft:health");
               if (health) lines.push("§cTARGET §f" + targetInfo.name + " §c" + Math.ceil(health.currentValue) + "/" + Math.ceil(health.effectiveMax) + " HP");
