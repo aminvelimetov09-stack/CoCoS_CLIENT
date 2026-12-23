@@ -69,8 +69,12 @@ public class MainActivity extends Activity {
     super.onResume();
     if(awaitingOverlayPermission){
       awaitingOverlayPermission=false;
-      if(Settings.canDrawOverlays(this)) startOverlayService();
-      else Toast.makeText(this,"Разрешение не выдано. Плавающее меню не запущено.",Toast.LENGTH_LONG).show();
+      if(Settings.canDrawOverlays(this)){
+        Toast.makeText(this,"Разрешение отображения поверх приложений выдано.",Toast.LENGTH_SHORT).show();
+        startOverlayService();
+      } else {
+        Toast.makeText(this,"Разрешение не выдано. Включи его для CoCoS_CLIENT в настройках Android.",Toast.LENGTH_LONG).show();
+      }
     }
   }
 
@@ -308,10 +312,11 @@ public class MainActivity extends Activity {
     EditText input=new EditText(this); input.setSingleLine(true); input.setTextColor(TEXT);
     input.setHintTextColor(MUTED); input.setHint("Введи ключ доступа"); input.setBackground(shape(PANEL2,LINE));
     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,52);ip.setMargins(0,16,0,10);panel.addView(input,ip);
-    TextView activate=button("ПРОВЕРИТЬ КЛЮЧ",true);
+    TextView activate=button("СЕРВЕР АКТИВАЦИИ НЕ ПОДКЛЮЧЁН",false);
+    activate.setEnabled(false);
+    activate.setAlpha(0.72f);
     panel.addView(activate,new LinearLayout.LayoutParams(-1,48));
-    panel.addView(text("Проверка ключа будет открывать доступ ко всем функциям. Сервер активации ещё не подключён — пока нельзя безопасно подтвердить ключ.",12,MUTED));
-    activate.setOnClickListener(v->Toast.makeText(this,"Активация пока недоступна: сначала нужно подключить сервер проверки ключей.",Toast.LENGTH_LONG).show());
+    panel.addView(text("Ключи пока не проверяются: сервер активации и защищённый API не настроены. Ввод ключа не выдаёт доступ. Мы не сохраняем ключ как подтверждённый локально.",12,MUTED));
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.setMargins(0,10,0,10);root.addView(panel,pp);
     TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
   }
