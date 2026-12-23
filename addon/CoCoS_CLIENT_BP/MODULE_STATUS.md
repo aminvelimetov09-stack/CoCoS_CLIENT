@@ -2,7 +2,7 @@
 
 Цель этого файла — не выдавать переключатели интерфейса за работающие игровые функции.
 
-## Реализовано в Gameplay Pack (21 функций аддона; 4 совпадают с модулями лаунчера)
+## Реализовано в Gameplay Pack (31 функций аддона; 4 совпадают с модулями лаунчера)
 
 | Модуль лаунчера | Реализация |
 |---|---|
@@ -11,7 +11,7 @@
 | Fast Break | Эффект Haste |
 | Night Vision | Эффект Night Vision |
 
-В Gameplay Pack также есть HUD, Radar, Strength, Resistance, Water Breathing, Slow Falling, Health ESP, Waypoints, Teams, Compass HUD, Speedometer, Session Timer, Loot Radar, Entity Counter и Elytra Target, Auto Armor и Target HUD. Эти дополнительные функции не увеличивают счётчик совпадений с 66 модулями лаунчера. Подтверждённое число совпадений по названиям и назначению: 4/66; это не означает, что они проверены в реальной игре.
+В Gameplay Pack также есть Health HUD, HUD, Radar, Strength, Resistance, Water Breathing, Slow Falling, Health ESP, Waypoints, Teams, Compass HUD, Speedometer, Session Timer, Loot Radar, Entity Counter и Elytra Target, Auto Armor и Target HUD. Эти дополнительные функции не увеличивают счётчик совпадений с 66 модулями лаунчера. Подтверждённое число совпадений по названиям и назначению: 4/66; это не означает, что они проверены в реальной игре.
  
 Новые реализации:
 - Compass HUD — направление по повороту игрока, опционально градусы.
