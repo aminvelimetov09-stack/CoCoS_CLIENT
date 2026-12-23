@@ -56,7 +56,7 @@ function command(player, raw) {
 }
 
 world.beforeEvents.chatSend.subscribe((event) => {
-  if (!event.message.toLowerCase().startsWith("!cocos")) return;
+  if (!/^!cocos(?:\\s|$)/i.test(event.message)) return;
   event.cancel = true;
   const player = event.sender;
   const message = event.message;
@@ -69,12 +69,10 @@ world.beforeEvents.chatSend.subscribe((event) => {
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
     try {
+      const hudParts = [];
       if (enabled(player, KEY_HUD)) {
         const p = player.location;
-        player.onScreenDisplay.setActionBar(
-          "§bCoCoS_CLIENT §7| §fX " + Math.floor(p.x) +
-          "  Y " + Math.floor(p.y) + "  Z " + Math.floor(p.z)
-        );
+        hudParts.push("§bXYZ §f" + Math.floor(p.x) + " / " + Math.floor(p.y) + " / " + Math.floor(p.z));
       }
       if (enabled(player, KEY_RADAR)) {
         const nearby = player.dimension.getEntities({ location: player.location, maxDistance: 16 });
@@ -83,8 +81,9 @@ system.runInterval(() => {
             Math.pow(e.location.x - player.location.x, 2) + Math.pow(e.location.y - player.location.y, 2) + Math.pow(e.location.z - player.location.z, 2)
           )) }))
           .sort((a,b) => a.distance - b.distance).slice(0, 3);
-        if (rows.length) player.onScreenDisplay.setActionBar("§bCoCoS RADAR §7| §f" + rows.map(r => r.name + " §b" + r.distance + "m").join(" §7• §f"));
+        hudParts.push("§bRADAR §f" + (rows.length ? rows.map(r => r.name + " §b" + r.distance + "m").join(" §7• §f") : "нет целей"));
       }
+      if (hudParts.length) player.onScreenDisplay.setActionBar("§bCoCoS §7| §f" + hudParts.join(" §7| §f"));
       if (enabled(player, KEY_NIGHT)) {
         const effect = player.getEffect("night_vision");
         if (!effect || effect.duration < 80) {
