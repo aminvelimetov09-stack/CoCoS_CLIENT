@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
     LinearLayout progressHead=row();
     TextView progressTitle=text("ГОТОВНОСТЬ CoCoS_CLIENT",11,CYAN);
     progressHead.addView(progressTitle,new LinearLayout.LayoutParams(0,24,1));
-    final int implementedGameplayFeatures=10, plannedFeatures=66;
+    final int implementedGameplayFeatures=4, plannedFeatures=66;
     final int readiness=Math.round(100f*implementedGameplayFeatures/plannedFeatures);
     TextView percent=text(readiness+"%",14,CYAN); percent.setTypeface(null,Typeface.BOLD);
     progressHead.addView(percent);
@@ -116,8 +116,8 @@ public class MainActivity extends Activity {
     ProgressBar overall=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
     overall.setMax(100); overall.setProgress(readiness);
     LinearLayout.LayoutParams pr=new LinearLayout.LayoutParams(-1,8);pr.setMargins(0,3,0,5);progressCard.addView(overall,pr);
-    progressCard.addView(text("Реализовано в Gameplay Pack: "+implementedGameplayFeatures+" из "+plannedFeatures+" функций",10,MUTED));
-    progressCard.addView(text("Процент — доля реализованных функций, обновляется в новых сборках после добавления и проверки модулей.",9,MUTED));
+    progressCard.addView(text("Совпадает с 66 модулями лаунчера и реализовано в Gameplay Pack: "+implementedGameplayFeatures+" из "+plannedFeatures+" функций",10,MUTED));
+    progressCard.addView(text("Процент — доля модулей из списка лаунчера, имеющих игровую реализацию; обновляется в новых сборках после добавления и проверки модулей.",9,MUTED));
     LinearLayout.LayoutParams pc=new LinearLayout.LayoutParams(-1,-2);pc.setMargins(0,10,0,0);actions.addView(progressCard,pc);
     body.addView(actions,new LinearLayout.LayoutParams(0,-1,1.15f));
     root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
