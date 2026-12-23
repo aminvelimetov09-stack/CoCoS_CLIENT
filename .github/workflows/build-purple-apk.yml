@@ -91,16 +91,29 @@ jobs:
           import androidx.compose.runtime.*
           import androidx.compose.ui.*
           import androidx.compose.ui.draw.*
+          import androidx.compose.ui.geometry.Offset
           import androidx.compose.ui.graphics.*
+          import androidx.compose.ui.graphics.drawscope.Stroke
           import androidx.compose.ui.text.font.FontWeight
           import androidx.compose.ui.text.style.TextAlign
           import androidx.compose.ui.unit.*
           import kotlinx.coroutines.delay
+          import kotlin.math.*
           
           class MainActivity : ComponentActivity() {
             override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState)
               val prefs = getSharedPreferences("cocos-purple", MODE_PRIVATE)
               setContent { Client(prefs.getBoolean("ok", false)) { prefs.edit().putBoolean("ok", true).apply() } }
+            }
+          }
+          @Composable fun CosmicBackdrop(progress: Float) {
+            val stars = remember { List(115) { i -> Offset(((i*73+19)%997)/997f, ((i*137+43)%991)/991f) } }
+            Canvas(Modifier.fillMaxSize()) {
+              stars.forEachIndexed { i,p ->
+                val twinkle = .35f + .65f * abs(sin(progress*6f+i*.71f))
+                drawCircle(Color(0xFFDFC5FF).copy(alpha=twinkle*.8f), radius=if(i%9==0) 2.1f else 1f, center=Offset(p.x*size.width,p.y*size.height))
+              }
+              drawCircle(Brush.radialGradient(listOf(Color(0x665D18A0),Color.Transparent),center=Offset(size.width*.5f,size.height*.43f),radius=size.width*.72f),radius=size.width*.72f,center=Offset(size.width*.5f,size.height*.43f))
             }
           }
           @Composable fun Client(unlocked: Boolean, save: () -> Unit) {
@@ -109,23 +122,39 @@ jobs:
             var sound by remember { mutableStateOf(true) }; var msg by remember { mutableStateOf("") }
             var tab by remember { mutableStateOf("Combat") }
             val enabled = remember { mutableStateMapOf<String,Boolean>() }
-            val glow = rememberInfiniteTransition(label="glow").animateFloat(.45f,1f,infiniteRepeatable(tween(900),RepeatMode.Reverse),label="glow")
+            val infinite = rememberInfiniteTransition(label="cosmos")
+            val pulse by infinite.animateFloat(.72f,1f,infiniteRepeatable(tween(1700,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="pulse")
+            var reveal by remember { mutableFloatStateOf(0f) }
             fun tap() { if(sound) try { ToneGenerator(AudioManager.STREAM_MUSIC,55).apply { startTone(ToneGenerator.TONE_PROP_BEEP,75); release() } } catch (_:Exception){} }
-            LaunchedEffect(Unit) { delay(3600); splash=false }
-            MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFB66CFF),background=Color(0xFF090511),surface=Color(0xFF1A1028))) {
-              Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF260C42),Color(0xFF090511),Color(0xFF160A25)))).padding(22.dp),contentAlignment=Alignment.Center) {
-                if(splash) Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                  var written by remember { mutableIntStateOf(0) }
-                  LaunchedEffect(Unit) { while(written < 12) { delay(115); written++ } }
-                  Text("♛",fontSize=72.sp,color=Color(0xFFCB91FF).copy(alpha=glow.value), modifier=Modifier.graphicsLayer { scaleX=0.92f+glow.value*0.08f; scaleY=0.92f+glow.value*0.08f })
-                  val brand = "CoCoS_CLIENT"
-                  Text(brand.take(written),fontSize=32.sp,fontWeight=FontWeight.Black,color=Color.White,textAlign=TextAlign.Center,letterSpacing=1.5.sp)
-                  Spacer(Modifier.height(14.dp)); Box(Modifier.width((written*16).coerceAtMost(190).dp).height(2.dp).background(Brush.horizontalGradient(listOf(Color.Transparent,Color(0xFFB66CFF),Color.Transparent))))
-                  Spacer(Modifier.height(12.dp)); Text(if(written==12) "PURPLE EDITION" else "INITIALIZING",color=Color(0xFFB66CFF),letterSpacing=4.sp,fontSize=10.sp)
-                } else Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-                  Row(verticalAlignment=Alignment.CenterVertically) { Text("CoCoS_CLIENT",Modifier.weight(1f),fontSize=24.sp,fontWeight=FontWeight.Black,color=Color.White); Text(if(sound)"♫" else "♪",color=Color(0xFFB66CFF),modifier=Modifier.clickable { sound=!sound;tap() }.padding(8.dp)) }
+            LaunchedEffect(splash) { if(splash) { reveal=0f; val start=System.currentTimeMillis(); while(reveal<1f) { reveal=((System.currentTimeMillis()-start)/2350f).coerceIn(0f,1f); delay(16) }; delay(850); splash=false } }
+            MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFBE83FF),background=Color(0xFF070410),surface=Color(0xFF1A1028))) {
+              Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF19082F),Color(0xFF070410),Color(0xFF10071F))))) {
+                CosmicBackdrop(pulse)
+                if(splash) Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                  Canvas(Modifier.size(208.dp)) {
+                    val w=size.width; val h=size.height
+                    drawCircle(Brush.radialGradient(listOf(Color(0x665D20A8),Color.Transparent)),radius=w*.49f,center=Offset(w/2,h/2))
+                    for(i in 0..2) drawCircle(Color(0xFFB66CFF).copy(alpha=.16f-i*.035f),radius=w*(.34f+i*.075f),center=Offset(w/2,h/2),style=Stroke(width=1.2f))
+                    val crown=Path().apply { moveTo(w*.31f,h*.30f); lineTo(w*.25f,h*.16f); lineTo(w*.40f,h*.25f); lineTo(w*.50f,h*.10f); lineTo(w*.60f,h*.25f); lineTo(w*.75f,h*.16f); lineTo(w*.69f,h*.30f); close() }
+                    drawPath(crown,Brush.verticalGradient(listOf(Color(0xFFE4C4FF),Color(0xFF8737D1))),alpha=(reveal*1.4f).coerceIn(0f,1f))
+                    val k=Path().apply { moveTo(w*.36f,h*.39f); lineTo(w*.36f,h*.83f); moveTo(w*.36f,h*.62f); lineTo(w*.68f,h*.39f); moveTo(w*.47f,h*.55f); lineTo(w*.70f,h*.83f) }
+                    val measure=PathMeasure().apply { setPath(k,false) }
+                    val drawn=Path()
+                    measure.getSegment(0f,measure.length*reveal,drawn,true)
+                    drawPath(drawn,Color(0xFFDCB0FF),style=Stroke(width=w*.045f,cap=StrokeCap.Round,join=PathJoin.Round))
+                    drawPath(drawn,Color.White.copy(alpha=.28f),style=Stroke(width=w*.012f,cap=StrokeCap.Round))
+                  }
+                  Spacer(Modifier.height(18.dp))
+                  Text("CoCoS_CLIENT",fontSize=29.sp,fontWeight=FontWeight.Black,color=Color.White,letterSpacing=2.sp)
+                  Spacer(Modifier.height(12.dp))
+                  Box(Modifier.width(190.dp).height(2.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF342044))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(reveal).background(Brush.horizontalGradient(listOf(Color(0xFF7C2ACB),Color(0xFFE1B9FF),Color(0xFF8D3BD7)))))
+                  }
+                  Spacer(Modifier.height(12.dp)); Text(if(reveal<1f) "A NEW COSMIC SIGNATURE" else "PURPLE COSMOS",color=Color(0xFFD4A8FF),letterSpacing=3.sp,fontSize=10.sp)
+                } else Column(Modifier.fillMaxSize().padding(22.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                  Row(verticalAlignment=Alignment.CenterVertically) { Text("♛  CoCoS_CLIENT",Modifier.weight(1f),fontSize=23.sp,fontWeight=FontWeight.Black,color=Color.White); Text(if(sound)"♫" else "♪",color=Color(0xFFB66CFF),modifier=Modifier.clickable { sound=!sound;tap() }.padding(8.dp)) }
                   if(page=="key") {
-                    Spacer(Modifier.height(45.dp)); Text("ДОСТУП К КЛИЕНТУ",color=Color(0xFFB66CFF),letterSpacing=3.sp)
+                    Spacer(Modifier.height(45.dp)); Text("ДОСТУП К КЛИЕНТУ",color=Color(0xFFD0A0FF),letterSpacing=3.sp)
                     Text("Введи ключ",fontSize=27.sp,color=Color.White,fontWeight=FontWeight.Bold)
                     OutlinedTextField(key,{key=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ активации")})
                     Button(onClick={tap(); if(key.trim() in setOf("COCOS-START-2026","COCOS-PURPLE-2026","COCOS-KING-2026","COCOS-ELITE-2026")){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
@@ -137,7 +166,7 @@ jobs:
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) { modules[tab].orEmpty().forEach { item -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF21152F)).padding(12.dp),verticalAlignment=Alignment.CenterVertically) { Text(item,Modifier.weight(1f),color=Color.White); Switch(enabled[item]?:false,{enabled[item]=it;tap()}) } } }
                     Text("Переключатели — интерфейсный прототип, игровые функции требуют отдельной интеграции.",fontSize=10.sp,color=Color.LightGray)
                   }
-                  Spacer(Modifier.height(8.dp)); Text("CoCoS_CLIENT • PURPLE",Modifier.align(Alignment.CenterHorizontally),fontSize=9.sp,color=Color(0xFF9B78B5))
+                  Spacer(Modifier.height(8.dp)); Text("CoCoS_CLIENT • PURPLE COSMOS",Modifier.align(Alignment.CenterHorizontally),fontSize=9.sp,color=Color(0xFFB995D5))
                 }
               }
             }
