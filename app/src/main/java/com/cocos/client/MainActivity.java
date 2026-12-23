@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
     LinearLayout progressHead=row();
     TextView progressTitle=text("ГОТОВНОСТЬ CoCoS_CLIENT",11,CYAN);
     progressHead.addView(progressTitle,new LinearLayout.LayoutParams(0,24,1));
-    final int implementedGameplayFeatures=23, plannedFeatures=66;
+    final int implementedGameplayFeatures=24, plannedFeatures=66;
     final int readiness=Math.round(100f*implementedGameplayFeatures/plannedFeatures);
     TextView percent=text(readiness+"%",14,CYAN); percent.setTypeface(null,Typeface.BOLD);
     progressHead.addView(percent);
