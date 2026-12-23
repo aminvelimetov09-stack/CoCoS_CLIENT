@@ -227,7 +227,7 @@ jobs:
                             drawCircle(Color(0xFFEEDBFF).copy(alpha=.7f),radius=3.dp.toPx(),center=dot)
                           }
                         }
-                        androidx.compose.animation.AnimatedVisibility(visible=reveal>=.88f) {
+                        if(reveal>=.88f) {
                           Column(horizontalAlignment=Alignment.CenterHorizontally) {
                             Text("CoCoS_CLIENT",fontSize=25.sp,color=Color.White,fontWeight=FontWeight.Black,letterSpacing=1.5.sp)
                             Text("0.5",fontSize=19.sp,color=Color(0xFFD5A5FF),fontWeight=FontWeight.Bold)
