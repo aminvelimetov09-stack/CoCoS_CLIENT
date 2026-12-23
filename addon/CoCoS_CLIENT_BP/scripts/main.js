@@ -26,13 +26,15 @@ const FEATURES = {
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] },
   totemcounter: { label: "Totem Counter", kind: "totemcounter", settings: [{ key: "showZero", label: "Показывать, если тотемов нет", type: "toggle", default: true }] },
-  entityinspector: { label: "Entity Inspector", kind: "entityinspector", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }, { key: "showType", label: "Показывать тип сущности", type: "toggle", default: true }] }
+  entityinspector: { label: "Entity Inspector", kind: "entityinspector", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }, { key: "showType", label: "Показывать тип сущности", type: "toggle", default: true }] },
+  lowhealthalert: { label: "Low Health Alert", kind: "lowhealthalert", settings: [{ key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 4, max: 16, step: 2, default: 8 }, { key: "cooldown", label: "Интервал предупреждений (сек)", type: "slider", min: 2, max: 10, step: 1, default: 4 }] }
 };
 
 const previousPositions = new Map();
 const sessionStarts = new Map();
 const recentTargets = new Map();
 const recentInspections = new Map();
+const nextHealthAlert = new Map();
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
@@ -266,6 +268,20 @@ system.runInterval(() => {
     try {
       if (!sessionStarts.has(player.id)) sessionStarts.set(player.id, system.currentTick);
       const lines = [];
+      if (isOn(player, "lowhealthalert")) {
+        try {
+          const health = player.getComponent("minecraft:health");
+          const threshold = setting(player, "lowhealthalert", "threshold", 8);
+          const currentHealth = health ? health.currentValue : Infinity;
+          if (currentHealth <= threshold) {
+            const nextTick = nextHealthAlert.get(player.id) || 0;
+            if (system.currentTick >= nextTick) {
+              player.sendMessage("§c⚠ CoCoS: мало здоровья — " + Math.ceil(currentHealth) + " HP!");
+              nextHealthAlert.set(player.id, system.currentTick + setting(player, "lowhealthalert", "cooldown", 4) * 20);
+            }
+          } else nextHealthAlert.delete(player.id);
+        } catch (error) { console.warn("[CoCoS Low Health Alert] " + error); }
+      } else nextHealthAlert.delete(player.id);
       if (isOn(player, "hud") && setting(player, "hud", "enabled", true)) {
         const p = player.location;
         lines.push("§bXYZ §f" + Math.floor(p.x) + " / " + Math.floor(p.y) + " / " + Math.floor(p.z));
@@ -475,6 +491,9 @@ system.runInterval(() => {
   }
   for (const id of recentInspections.keys()) {
     if (!onlineIds.has(id)) recentInspections.delete(id);
+  }
+  for (const id of nextHealthAlert.keys()) {
+    if (!onlineIds.has(id)) nextHealthAlert.delete(id);
   }
 }, 40);
 
