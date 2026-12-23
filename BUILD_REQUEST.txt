@@ -14,3 +14,4 @@ Immersive cosmic visual refresh: layered nebula, animated starfield, ringed plan
 
 Milky Way dust layer 1798026090399
 Animation and key validation fix 1798026161026
+Compile correction: PathMeasure.getPosition returns Offset; preserve crowned K launcher icon; rebuild 2026-12-23T15:50+04:00
