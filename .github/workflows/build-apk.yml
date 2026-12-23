@@ -55,6 +55,7 @@ jobs:
           GRADLE
           cat > app/src/main/AndroidManifest.xml <<'XML'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
             <queries><package android:name="com.mojang.minecraftpe"/></queries>
             <application android:allowBackup="false" android:label="CoCoS_CLIENT" android:icon="@drawable/cocos_ghost" android:theme="@android:style/Theme.Material.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
@@ -127,7 +128,7 @@ jobs:
                }
                "key"->{Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center){Text("ДОСТУП В КЛИЕНТ",color=gold,fontSize=12.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text("Введи свой ключ",color=Color.White,fontSize=26.sp,fontWeight=FontWeight.Black);Spacer(Modifier.height(14.dp));OutlinedTextField(value=key,onValueChange={key=it.trim()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ активации",color=Color(0xFFB8D9C0))},shape=RoundedCornerShape(14.dp));Spacer(Modifier.height(12.dp));JungleButton("АКТИВИРОВАТЬ"){if(validKeys.contains(key.lowercase())){onUnlock();notice="Ключ успешно активирован";page="client"}else notice=if(key.isBlank())"Сначала введи ключ" else "Ключ не найден"};if(notice.isNotBlank())Text(notice,color=lime,modifier=Modifier.padding(top=10.dp));Spacer(Modifier.height(26.dp));Text("НЕТ КЛЮЧА?",color=gold,fontWeight=FontWeight.Bold,fontSize=12.sp);Text("Нажми ниже, чтобы узнать, как его получить.",color=Color(0xFFB8D9C0),fontSize=12.sp);Text("КАК ПОЛУЧИТЬ КЛЮЧ?  ↗",color=lime,fontWeight=FontWeight.Bold,modifier=Modifier.clickable{notice="Ключи выдаются создателем CoCoS_CLIENT."}.padding(top=12.dp))}
                }
-               "play"->{Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){Text("ГОТОВ К ПРИКЛЮЧЕНИЮ?",color=gold,fontWeight=FontWeight.Bold,letterSpacing=1.sp);Text("Minecraft Bedrock",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black);Text(if(unlocked)"Ключ активирован" else "Сначала активируй ключ в разделе «Ключ»",color=Color(0xFFB8D9C0),fontSize=12.sp);Spacer(Modifier.height(18.dp));JungleButton("ИГРАТЬ"){if(unlocked)launchMinecraft()else{page="key";notice="Сначала введи ключ"}}}
+               "play"->{Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){Text("ГОТОВ К ПРИКЛЮЧЕНИЮ?",color=gold,fontWeight=FontWeight.Bold,letterSpacing=1.sp);Text("Minecraft Bedrock",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black);Text(if(unlocked)"Ключ активирован" else "Сначала активируй ключ в разделе «Ключ»",color=Color(0xFFB8D9C0),fontSize=12.sp);Spacer(Modifier.height(18.dp));JungleButton("ВКЛЮЧИТЬ КНОПКУ COCoS"){if(!unlocked){page="key";notice="Сначала введи ключ"}else if(android.provider.Settings.canDrawOverlays(context)){context.startService(Intent(context,CocosOverlayService::class.java));Toast.makeText(context,"Кнопка CoCoS включена. Запускай Minecraft!",Toast.LENGTH_LONG).show()}else{val intent=Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+context.packageName));context.startActivity(intent);Toast.makeText(context,"Разреши CoCoS показываться поверх других приложений, затем вернись сюда и нажми кнопку ещё раз.",Toast.LENGTH_LONG).show()}};Spacer(Modifier.height(10.dp));JungleButton("ИГРАТЬ"){if(unlocked)launchMinecraft()else{page="key";notice="Сначала введи ключ"}}}
                }
                "settings"->{Column(Modifier.weight(1f)){Text("НАСТРОЙКИ",color=gold,fontSize=25.sp,fontWeight=FontWeight.Black);Spacer(Modifier.height(18.dp));Text("Размер HUD: ${(hudScale*100).roundToInt()}%",color=Color.White);Slider(value=hudScale,onValueChange={hudScale=it},valueRange=.6f..1.8f);Spacer(Modifier.height(12.dp));Text("СЧЁТЧИК ИГРОКОВ",color=lime,fontWeight=FontWeight.Bold);Text("Онлайн: —  •  сервер статистики не подключён",color=Color(0xFFB8D9C0),fontSize=11.sp);Spacer(Modifier.height(12.dp));Text("О КЛИЕНТЕ",color=lime,fontWeight=FontWeight.Bold);Text("Jungle Edition • CoCoS_CLIENT",color=Color.White);Text("Переключатели модулей — элементы интерфейса. Для реального воздействия на Bedrock нужна отдельная игровая интеграция.",color=Color(0xFFB8D9C0),fontSize=11.sp)}
                }
@@ -137,6 +138,27 @@ jobs:
              }
             }
            }
+          }
+          class CocosOverlayService:android.app.Service(){
+           private var window:android.view.WindowManager?=null
+           private var bubble:android.widget.ImageView?=null
+           private var menu:android.view.View?=null
+           override fun onBind(intent:android.content.Intent?)=null
+           override fun onStartCommand(intent:android.content.Intent?,flags:Int,startId:Int):Int{showBubble();return START_STICKY}
+           private fun params(w:Int,h:Int)=android.view.WindowManager.LayoutParams(w,h,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.TOP or android.view.Gravity.START;x=24;y=220}
+           private fun showBubble(){if(bubble!=null)return;window=getSystemService(WINDOW_SERVICE) as android.view.WindowManager
+            bubble=android.widget.ImageView(this).apply{setImageResource(R.drawable.cocos_ghost);setPadding(10,10,10,10);background=android.graphics.drawable.GradientDrawable().apply{shape=android.graphics.drawable.GradientDrawable.OVAL;setColor(0xDD092315.toInt());setStroke(4,0xFF54F477.toInt())};setOnClickListener{toggleMenu()}}
+            window?.addView(bubble,params(76,76))
+            bubble?.setOnTouchListener(object:android.view.View.OnTouchListener{var sx=0;var sy=0;var tx=0f;var ty=0f;override fun onTouch(v:android.view.View,e:android.view.MotionEvent):Boolean{val p=v.layoutParams as android.view.WindowManager.LayoutParams;when(e.action){android.view.MotionEvent.ACTION_DOWN->{sx=p.x;sy=p.y;tx=e.rawX;ty=e.rawY;return true};android.view.MotionEvent.ACTION_MOVE->{p.x=sx+(e.rawX-tx).toInt();p.y=sy+(e.rawY-ty).toInt();window?.updateViewLayout(v,p);return true};android.view.MotionEvent.ACTION_UP->{if(kotlin.math.abs(e.rawX-tx)<12&&kotlin.math.abs(e.rawY-ty)<12)toggleMenu();return true}};return false}})
+           }
+           private fun toggleMenu(){if(menu!=null){window?.removeView(menu);menu=null;return}
+            val box=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(24,20,24,20);background=android.graphics.drawable.GradientDrawable().apply{setColor(0xEE071B12.toInt());cornerRadius=28f;setStroke(3,0xFF38F078.toInt())}}
+            val title=android.widget.TextView(this).apply{text="🥥 CoCoS_CLIENT";textSize=20f;setTextColor(0xFF8DFF70.toInt());setTypeface(null,android.graphics.Typeface.BOLD);setPadding(0,0,0,14)}
+            box.addView(title)
+            listOf("CoCoS overlay активен","HUD / координаты — макет","ESP / игровые модули не подключены","Закрыть меню").forEachIndexed{index,label->val row=android.widget.TextView(this).apply{text=label;textSize=14f;setTextColor(if(index==3)0xFF8DFF70.toInt() else android.graphics.Color.WHITE);setPadding(8,12,8,12);if(index==3)setOnClickListener{toggleMenu()}};box.addView(row)}
+            menu=box;window?.addView(menu,android.view.WindowManager.LayoutParams(620,android.view.WindowManager.LayoutParams.WRAP_CONTENT,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.CENTER})
+           }
+           override fun onDestroy(){try{bubble?.let{window?.removeView(it)};menu?.let{window?.removeView(it)}}catch(_:Exception){};bubble=null;menu=null;super.onDestroy()}
           }
           @Composable private fun JungleButton(label:String,onClick:()->Unit){Box(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF5CE477),Color(0xFFB4F56C))),RoundedCornerShape(14.dp)).clickable{onClick()}.padding(vertical=16.dp),contentAlignment=Alignment.Center){Text(label,color=Color(0xFF062111),fontWeight=FontWeight.Black,fontSize=13.sp,letterSpacing=1.sp)}}
           KOTLIN
