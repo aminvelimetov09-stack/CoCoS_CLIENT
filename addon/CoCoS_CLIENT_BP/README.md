@@ -37,6 +37,6 @@ Setting values are validated against each module's declared range. Invalid value
 
 ## Current limitations
 
-The pack currently implements the 10 functions listed above. The Android launcher displays 66 planned module names, but most of those are not connected to Minecraft yet. Features such as native Reach, HitBox modification, KillAura, Chams, and true X-Ray require capabilities that the official Script API does not expose. Do not treat their launcher switches as working game features.
+The pack currently implements 10 gameplay functions listed above. Of the Android launcher's 66 named modules, only four have a matching gameplay implementation at present: Speed, High Jump, Fast Break, and Night Vision. The other six pack functions (HUD, Radar, Strength, Resistance, Water Breathing, Slow Falling) are additional features and do not count toward launcher-module completion. Therefore the launcher readiness indicator correctly counts 4/66 (about 6%), not 10/66. The remaining 62 launcher modules are not implemented as working gameplay modules yet. Features such as native Reach, HitBox modification, KillAura, Chams, and true X-Ray require capabilities that the official Script API does not expose. Do not treat their launcher switches as working game features.
 
 The pack must still be tested in the actual Bedrock 1.21.80 runtime on an Android device; CI checks JavaScript syntax, manifest JSON, and APK/pack packaging, not in-game behavior.
