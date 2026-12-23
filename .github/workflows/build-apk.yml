@@ -415,3 +415,4 @@ jobs:
         with:
           name: CoCoS_CLIENT-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+# Build includes friendly overlay permission prompt
