@@ -8,10 +8,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Create Android project files
         shell: bash
         run: |
-          mkdir -p app/src/main/java/com/cocos/client
+          mkdir -p app/src/main/java/com/cocos/client app/src/main/res/drawable-nodpi
+          cp cocos_ghost.webp app/src/main/res/drawable-nodpi/cocos_ghost.webp
           cat > settings.gradle.kts <<'GRADLE'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
@@ -63,6 +66,8 @@ jobs:
           import android.os.Bundle
           import androidx.activity.ComponentActivity
           import androidx.activity.compose.setContent
+          import androidx.compose.foundation.Image
+          import androidx.compose.ui.res.painterResource
           import androidx.compose.foundation.background
           import androidx.compose.foundation.clickable
           import androidx.compose.foundation.gestures.detectDragGestures
@@ -98,8 +103,8 @@ jobs:
            var tab by remember { mutableStateOf("Combat") }; val toggles= remember { mutableStateMapOf<String,Boolean>() }
            val groups=mapOf("Combat" to listOf("KillAura","AimAssist","TriggerBot","AutoClicker","ElytraTarget","Reach Display","CPS Counter","Hitbox Display","Target HUD"),"Movement" to listOf("Elytra Helper","Sprint","AutoSprint","Speedometer","Motion Tracker","Jump Boost Display","Coordinates"),"Render" to listOf("PlayerESP","BlockESP","EntityESP","Tracers","NameTags","ItemESP","StorageESP","FullBright","Zoom","Chest Highlight"),"Player" to listOf("Player Info","Health Display","Armor Display","Inventory HUD","Potion Effects","Ping Display","FPS Display","Keystrokes HUD"),"World" to listOf("World Info","Biome Display","Time Display","Weather Display","Waypoints","Direction HUD","Coordinates HUD"),"Performance" to listOf("FPS Boost","Low Graphics","Reduce Particles","HUD Optimization","Battery Saver"))
            MaterialTheme(colorScheme=darkColorScheme(primary=green,background=bg,surface=panel)){Surface(Modifier.fillMaxSize(),color=bg){Column(Modifier.fillMaxSize().padding(18.dp)){
-           Row(verticalAlignment=Alignment.CenterVertically){Text("◉",color=green,fontSize=34.sp);Spacer(Modifier.width(8.dp));Column{Text("CoCoS_CLIENT",color=green,fontSize=25.sp,fontWeight=FontWeight.Black);Text("BEDROCK COMPANION",color=muted,fontSize=10.sp)}};Spacer(Modifier.height(20.dp))
-           if(page=="home"){Spacer(Modifier.weight(1f));Text("ЗЕЛЁНЫЙ ПРИЗРАК",color=green,fontSize=13.sp,fontWeight=FontWeight.Bold);Text("ТВОЙ CoCoS",color=Color.White,fontSize=30.sp,fontWeight=FontWeight.Black);Text("Введи ключ, чтобы открыть клиент",color=muted);Spacer(Modifier.height(20.dp))
+           Row(verticalAlignment=Alignment.CenterVertically){Image(painter=painterResource(id=R.drawable.cocos_ghost),contentDescription="CoCoS ghost coconut",modifier=Modifier.size(48.dp));Spacer(Modifier.width(8.dp));Column{Text("CoCoS_CLIENT",color=green,fontSize=25.sp,fontWeight=FontWeight.Black);Text("BEDROCK COMPANION",color=muted,fontSize=10.sp)}};Spacer(Modifier.height(20.dp))
+           if(page=="home"){Spacer(Modifier.weight(1f));Image(painter=painterResource(id=R.drawable.cocos_ghost),contentDescription="Призрак-кокос",modifier=Modifier.fillMaxWidth().height(190.dp));Text("ЗЕЛЁНЫЙ ПРИЗРАК",color=green,fontSize=13.sp,fontWeight=FontWeight.Bold);Text("ТВОЙ CoCoS",color=Color.White,fontSize=30.sp,fontWeight=FontWeight.Black);Text("Введи ключ, чтобы открыть клиент",color=muted);Spacer(Modifier.height(20.dp))
            OutlinedTextField(value=key,onValueChange={key=it.trim()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ доступа")})
            Button(onClick={if(validKeys.contains(key.lowercase())){onUnlock();page="client";notice="Ключ принят"}else notice=if(key.isBlank())"Для запуска нужен ключ" else "Неверный ключ"},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=green)){Text("ИГРАТЬ",color=Color.Black,fontWeight=FontWeight.Bold)}
            Text("Как получить ключ? Инструкция скоро появится здесь.",color=muted,fontSize=11.sp);if(notice.isNotBlank())Text(notice,color=green);Spacer(Modifier.weight(1f))
