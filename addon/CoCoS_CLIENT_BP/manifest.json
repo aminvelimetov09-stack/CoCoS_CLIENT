@@ -2,12 +2,12 @@
   "format_version": 2,
   "header": {
     "name": "CoCoS_CLIENT Gameplay Pack",
-    "description": "CoCoS_CLIENT Script API pack for Bedrock 1.21.80+ (stable API baseline)",
+    "description": "CoCoS_CLIENT for Bedrock 1.21.80; Beta APIs experiment required for chat commands.",
     "uuid": "5c4f3f4a-9d6b-4d85-9e6c-3c3e7f3a1b21",
     "version": [
       1,
       0,
-      1
+      2
     ],
     "min_engine_version": [
       1,
@@ -31,7 +31,7 @@
   "dependencies": [
     {
       "module_name": "@minecraft/server",
-      "version": "1.11.0"
+      "version": "1.18.0-beta"
     }
   ],
   "metadata": {
