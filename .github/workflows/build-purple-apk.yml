@@ -33,7 +33,7 @@ jobs:
             id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
           }
           EOF
-          echo 'org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8' > gradle.properties
+          printf 'android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8\n' > gradle.properties
           cat > app/build.gradle.kts <<'EOF'
           plugins {
             id("com.android.application")
