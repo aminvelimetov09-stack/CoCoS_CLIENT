@@ -15,8 +15,16 @@ const FEATURES = {
   slowfall: { label: "Slow Falling", kind: "effect", id: "slow_falling", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
   healthesp: { label: "Health ESP", kind: "healthesp", settings: [{ key: "distance", label: "Радиус отображения", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
   waypoints: { label: "Waypoints", kind: "waypoints", settings: [{ key: "enabled", label: "Показывать направление к точке", type: "toggle", default: true }] },
-  teams: { label: "Teams", kind: "teams", settings: [{ key: "show", label: "Показывать свою команду", type: "toggle", default: true }] }
+  teams: { label: "Teams", kind: "teams", settings: [{ key: "show", label: "Показывать свою команду", type: "toggle", default: true }] },
+  compass: { label: "Compass HUD", kind: "compass", settings: [{ key: "showDegrees", label: "Показывать градусы", type: "toggle", default: true }] },
+  speedometer: { label: "Speedometer", kind: "speedometer", settings: [{ key: "unit", label: "Единицы скорости (1=блок/с, 2=м/с)", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
+  sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
+  lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
+  entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] }
 };
+
+const previousPositions = new Map();
+const sessionStarts = new Map();
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
@@ -178,6 +186,41 @@ system.runInterval(() => {
             } else lines.push("§dМетка §7в другом измерении");
           } catch (e) { console.warn("[CoCoS] Invalid waypoint data"); }
         }
+      }
+      if (isOn(player, "compass")) {
+        const yaw = player.getRotation().y;
+        const degrees = Math.round((yaw % 360 + 360) % 360);
+        const dirs = ["Ю", "ЮЗ", "З", "СЗ", "С", "СВ", "В", "ЮВ"];
+        const direction = dirs[Math.round(degrees / 45) % 8];
+        lines.push("§dКОМПАС §f" + direction + (setting(player, "compass", "showDegrees", true) ? " " + degrees + "°" : ""));
+      }
+      if (isOn(player, "speedometer")) {
+        const now = player.location, old = previousPositions.get(player.id);
+        if (old) {
+          const dx = now.x - old.x, dy = now.y - old.y, dz = now.z - old.z;
+          const speed = Math.sqrt(dx * dx + dy * dy + dz * dz) * 20;
+          const unit = setting(player, "speedometer", "unit", 1) === 2 ? speed * 0.277778 : speed;
+          lines.push("§eSPEED §f" + unit.toFixed(1) + (setting(player, "speedometer", "unit", 1) === 2 ? " м/с" : " бл/с"));
+        }
+        previousPositions.set(player.id, { x: now.x, y: now.y, z: now.z });
+      } else previousPositions.delete(player.id);
+      if (isOn(player, "sessiontimer")) {
+        if (!sessionStarts.has(player.id)) sessionStarts.set(player.id, system.currentTick);
+        const elapsed = Math.max(0, Math.floor((system.currentTick - sessionStarts.get(player.id)) / 20));
+        const h = Math.floor(elapsed / 3600), m = Math.floor((elapsed % 3600) / 60), sec = elapsed % 60;
+        lines.push("§6SESSION §f" + h + ":" + String(m).padStart(2, "0") + (setting(player, "sessiontimer", "showSeconds", true) ? ":" + String(sec).padStart(2, "0") : ""));
+      }
+      if (isOn(player, "lootradar")) {
+        const radius = setting(player, "lootradar", "distance", 24);
+        const drops = player.dimension.getEntities({ location: player.location, maxDistance: radius, type: "minecraft:item" });
+        const count = drops.length;
+        lines.push("§6LOOT §f" + count + " предмет(ов) рядом");
+      }
+      if (isOn(player, "entitycounter")) {
+        const radius = setting(player, "entitycounter", "distance", 32);
+        const entities = player.dimension.getEntities({ location: player.location, maxDistance: radius })
+          .filter(e => e.id !== player.id && e.typeId !== "minecraft:item" && e.typeId !== "minecraft:xp_orb");
+        lines.push("§aENTITIES §f" + entities.length + " в радиусе " + radius);
       }
       if (isOn(player, "healthesp")) {
         const radius = setting(player, "healthesp", "distance", 24);
