@@ -60,11 +60,9 @@ jobs:
           cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
             <path android:fillColor="#090511" android:pathData="M0,0h108v108h-108z"/>
-            <path android:fillColor="#321052" android:pathData="M8,8h92v92h-92z"/>
-            <path android:strokeColor="#B34DFF" android:strokeWidth="2" android:fillColor="#00000000" android:pathData="M8,8h92v92h-92z"/>
-            <path android:strokeColor="#D18AFF" android:strokeWidth="6" android:strokeLineCap="square" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M34,48L34,83 M34,66L68,42 M45,58L72,84"/>
-            <path android:fillColor="#D18AFF" android:pathData="M28,35L24,18L39,28L54,13L69,28L84,18L80,35z"/>
-            <path android:fillColor="#8B25D8" android:pathData="M28,38h52v5h-52z"/>
+            <path android:fillColor="#241039" android:pathData="M8,8h92v92h-92z"/>
+            <path android:strokeColor="#9D4DDF" android:strokeWidth="2" android:fillColor="#00000000" android:pathData="M8,8h92v92h-92z"/>
+            <path android:strokeColor="#D9B2FF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M34,25L34,83 M35,55L73,27 M49,45L75,83"/>
           </vector>
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
@@ -103,7 +101,7 @@ jobs:
           class MainActivity : ComponentActivity() {
             override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState)
               val prefs = getSharedPreferences("cocos-purple", MODE_PRIVATE)
-              setContent { Client(prefs.getBoolean("ok", false)) { prefs.edit().putBoolean("ok", true).apply() } }
+              setContent { Client(prefs.getBoolean("ok_v2", false)) { prefs.edit().putBoolean("ok_v2", true).apply() } }
             }
           }
           @Composable fun CosmicBackdrop(progress: Float) {
@@ -157,14 +155,59 @@ jobs:
                     Spacer(Modifier.height(45.dp)); Text("ДОСТУП К КЛИЕНТУ",color=Color(0xFFD0A0FF),letterSpacing=3.sp)
                     Text("Введи ключ",fontSize=27.sp,color=Color.White,fontWeight=FontWeight.Bold)
                     OutlinedTextField(key,{key=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ активации")})
-                    Button(onClick={tap(); if(key.trim().uppercase() in setOf("COCOS-START-2026","COCOS-PURPLE-2026","COCOS-KING-2026","COCOS-ELITE-2026")){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
+                    Button(onClick={tap(); if(key.trim().equals("ıpqoovolwkfkdklllsufi", ignoreCase=true)){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
                     Text(msg,color=Color(0xFFCB91FF))
                   } else {
-                    Text("ГЛАВНОЕ МЕНЮ",fontSize=26.sp,fontWeight=FontWeight.Black,color=Color.White)
-                    Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("Combat","Movement","Render","Player","World").forEach { t -> Text(t,Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(if(tab==t) Color(0xFF8F35D8) else Color(0xFF21152F)).clickable { tab=t;tap() }.padding(vertical=10.dp),fontSize=9.sp,color=Color.White,textAlign=TextAlign.Center) } }
-                    val modules=mapOf("Combat" to listOf("KillAura","Aim Assist","Auto Clicker","Elytra Target"),"Movement" to listOf("Sprint","Elytra Helper","Speed Display"),"Render" to listOf("Player ESP","Tracers","Name Tags","Full Bright"),"Player" to listOf("Health HUD","Armor HUD","CPS Counter"),"World" to listOf("World Info","Waypoints","Direction HUD"))
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) { modules[tab].orEmpty().forEach { item -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF21152F)).padding(12.dp),verticalAlignment=Alignment.CenterVertically) { Text(item,Modifier.weight(1f),color=Color.White); Switch(enabled[item]?:false,{enabled[item]=it;tap()}) } } }
-                    Text("Переключатели — интерфейсный прототип, игровые функции требуют отдельной интеграции.",fontSize=10.sp,color=Color.LightGray)
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                      Column(Modifier.weight(1f)) {
+                        Text("COCOS  /  CLIENT",fontSize=10.sp,color=Color(0xFFB987E8),letterSpacing=3.sp,fontWeight=FontWeight.Bold)
+                        Text("Панель управления",fontSize=25.sp,fontWeight=FontWeight.Black,color=Color.White)
+                      }
+                      Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFF9B4DDF),Color(0xFF42166C)))),contentAlignment=Alignment.Center) {
+                        Text("K",fontSize=25.sp,fontWeight=FontWeight.Black,color=Color.White)
+                      }
+                    }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF351453),Color(0xFF1A1028)))).padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
+                      Column(Modifier.weight(1f)) {
+                        Text("PURPLE COSMOS",fontSize=10.sp,color=Color(0xFFD6AEFF),letterSpacing=2.sp)
+                        Text("Клиент активен",fontSize=17.sp,color=Color.White,fontWeight=FontWeight.Bold)
+                        Text("Выбери раздел и настрой интерфейс",fontSize=11.sp,color=Color(0xFFB9A5CA))
+                      }
+                      Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(Color(0xFFB77AFF)))
+                    }
+                    Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                      listOf("Combat","Movement","Render","Player","World").forEach { t ->
+                        val selected=tab==t
+                        Text(t,Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if(selected) Brush.linearGradient(listOf(Color(0xFF9B4DDF),Color(0xFF6423A0))) else Brush.linearGradient(listOf(Color(0xFF251632),Color(0xFF1A1025)))).clickable { tab=t;tap() }.padding(vertical=11.dp),fontSize=8.sp,color=if(selected) Color.White else Color(0xFFBBAACB),fontWeight=if(selected) FontWeight.Bold else FontWeight.Normal,textAlign=TextAlign.Center)
+                      }
+                    }
+                    val modules=mapOf(
+                      "Combat" to listOf("KillAura","Aim Assist","Auto Clicker","Elytra Target"),
+                      "Movement" to listOf("Sprint","Elytra Helper","Speed Display"),
+                      "Render" to listOf("Player ESP","Tracers","Name Tags","Full Bright"),
+                      "Player" to listOf("Health HUD","Armor HUD","CPS Counter"),
+                      "World" to listOf("World Info","Waypoints","Direction HUD")
+                    )
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                      Text(tab.uppercase(),Modifier.weight(1f),fontSize=12.sp,color=Color(0xFFD7B5FF),fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+                      Text("${modules[tab].orEmpty().size} MODULES",fontSize=9.sp,color=Color(0xFF8E7A9F))
+                    }
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                      modules[tab].orEmpty().forEachIndexed { index,item ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF241632),Color(0xFF171020)))).border(1.dp,Color(0xFF49305F),RoundedCornerShape(15.dp)).padding(horizontal=14.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically) {
+                          Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF3A2051)),contentAlignment=Alignment.Center) {
+                            Text(if(index%3==0) "✦" else if(index%3==1) "◇" else "⌁",fontSize=18.sp,color=Color(0xFFD6A8FF))
+                          }
+                          Spacer(Modifier.width(12.dp))
+                          Column(Modifier.weight(1f)) {
+                            Text(item,fontSize=14.sp,color=Color.White,fontWeight=FontWeight.SemiBold)
+                            Text(if(enabled[item]==true) "Включено" else "Готово к настройке",fontSize=10.sp,color=Color(0xFF9E89B2))
+                          }
+                          Switch(checked=enabled[item]?:false,onCheckedChange={enabled[item]=it;tap()},colors=SwitchDefaults.colors(checkedThumbColor=Color.White,checkedTrackColor=Color(0xFF9146D0),uncheckedThumbColor=Color(0xFF9C8AA9),uncheckedTrackColor=Color(0xFF3A3043)))
+                        }
+                      }
+                    }
+                    Text("Визуальный прототип • игровые функции Minecraft пока не подключены",fontSize=9.sp,color=Color(0xFF95849F),textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth())
                   }
                   Spacer(Modifier.height(8.dp)); Text("CoCoS_CLIENT • PURPLE COSMOS",Modifier.align(Alignment.CenterHorizontally),fontSize=9.sp,color=Color(0xFFB995D5))
                 }
