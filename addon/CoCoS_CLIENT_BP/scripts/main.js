@@ -22,7 +22,7 @@ const FEATURES = {
   compass: { label: "Compass HUD", kind: "compass", settings: [{ key: "showDegrees", label: "Показывать градусы", type: "toggle", default: true }] },
   speedometer: { label: "Speedometer", kind: "speedometer", settings: [{ key: "unit", label: "Единицы скорости (1=блок/с, 2=км/ч)", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
-  lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
+  lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }, { key: "maxItems", label: "Сколько ближайших предметов показывать", type: "slider", min: 1, max: 5, step: 1, default: 3 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
   elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   triggerbot: { label: "Trigger Bot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }] },
@@ -615,9 +615,25 @@ system.runInterval(() => {
       }
       if (isOn(player, "lootradar")) {
         const radius = setting(player, "lootradar", "distance", 24);
-        const drops = player.dimension.getEntities({ location: player.location, maxDistance: radius, type: "minecraft:item" });
-        const count = drops.length;
-        lines.push("§6LOOT §f" + count + " предмет(ов) рядом");
+        const drops = player.dimension.getEntities({ location: player.location, maxDistance: radius, type: "minecraft:item" })
+          .map(entity => {
+            const dx = entity.location.x - player.location.x;
+            const dy = entity.location.y - player.location.y;
+            const dz = entity.location.z - player.location.z;
+            let itemName = "предмет";
+            let amount = 1;
+            try {
+              const itemComponent = entity.getComponent("minecraft:item");
+              if (itemComponent && itemComponent.itemStack) {
+                itemName = itemComponent.itemStack.typeId.replace("minecraft:", "");
+                amount = itemComponent.itemStack.amount;
+              }
+            } catch (error) { /* keep safe fallback name */ }
+            return { name: itemName, amount, distance: Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz)) };
+          }).sort((a, b) => a.distance - b.distance);
+        const nearest = drops.slice(0, setting(player, "lootradar", "maxItems", 3));
+        const details = nearest.map(item => item.name + " ×" + item.amount + " §7" + item.distance + "м");
+        lines.push("§6LOOT §f" + drops.length + " рядом" + (details.length ? " §7• §f" + details.join(" §7/ §f") : ""));
       }
       if (isOn(player, "entitycounter")) {
         const radius = setting(player, "entitycounter", "distance", 32);
