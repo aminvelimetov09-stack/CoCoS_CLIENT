@@ -132,14 +132,28 @@ public class MainActivity extends Activity {
   }
   void enableOverlay(){
     if(!Settings.canDrawOverlays(this)){
-      Intent permission=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));
-      startActivity(permission);
-      Toast.makeText(this,"Разреши отображение поверх других приложений, затем снова нажми кнопку.",Toast.LENGTH_LONG).show();
+      new AlertDialog.Builder(this)
+        .setTitle("Разрешение для CoCoS_CLIENT")
+        .setMessage("Чтобы плавающее меню отображалось поверх Minecraft, Android должен разрешить приложению показываться поверх других приложений. На следующем экране включи «Разрешить отображение поверх других приложений» для CoCoS_CLIENT.")
+        .setNegativeButton("Отмена",(d,w)->{})
+        .setPositiveButton("Продолжить",(d,w)->{
+          awaitingOverlayPermission=true;
+          Intent permission=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));
+          startActivity(permission);
+        }).show();
       return;
     }
+    startOverlayService();
+  }
+  private void startOverlayService(){
+    if(!Settings.canDrawOverlays(this)) return;
     Intent service=new Intent(this,ClientOverlayService.class);
-    if(Build.VERSION.SDK_INT>=26) startForegroundService(service); else startService(service);
-    Toast.makeText(this,"Плавающее меню запущено. Открой Minecraft.",Toast.LENGTH_LONG).show();
+    try {
+      if(Build.VERSION.SDK_INT>=26) startForegroundService(service); else startService(service);
+      Toast.makeText(this,"Плавающее меню запущено. Открой Minecraft.",Toast.LENGTH_LONG).show();
+    } catch(Exception e) {
+      Toast.makeText(this,"Не удалось запустить меню: "+e.getMessage(),Toast.LENGTH_LONG).show();
+    }
   }
   void showKeys(){
     page("ACCESS KEY SYSTEM");
