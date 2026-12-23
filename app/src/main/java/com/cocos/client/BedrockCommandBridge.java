@@ -59,6 +59,44 @@ public final class BedrockCommandBridge {
 
   private BedrockCommandBridge() {}
 
+  /** Copies a supported gameplay-pack setting command for the player to paste in world chat. */
+  public static boolean copySetting(Context context, String module, String option, int value) {
+    String id = null, key = null;
+    int min = 1, max = 1, step = 1;
+    String name = module == null ? "" : module.trim();
+    String label = option == null ? "" : option.trim();
+    if ("KillAura".equalsIgnoreCase(name) && "Радиус атаки".equals(label)) {
+      id="killaura"; key="range"; min=2; max=6;
+    } else if ("TriggerBot".equalsIgnoreCase(name)) {
+      id="triggerbot";
+      if ("Дистанция".equals(label)) { key="range"; min=3; max=6; }
+      else if ("Задержка".equals(label)) { key="delay"; min=6; max=20; step=2; }
+    } else if ("Speed".equalsIgnoreCase(name) && "Множитель скорости".equals(label)) {
+      id="speed"; key="level"; min=1; max=3;
+    } else if ("High Jump".equalsIgnoreCase(name) && "Высота прыжка".equals(label)) {
+      id="highjump"; key="level"; min=1; max=3;
+    } else if ("Elytra Target".equalsIgnoreCase(name) && "Дистанция".equals(label)) {
+      id="elytratarget"; key="distance"; min=16; max=128; step=16;
+    } else if ("Health ESP".equalsIgnoreCase(name) && "Дистанция отображения".equals(label)) {
+      id="healthesp"; key="distance"; min=4; max=48; step=4;
+    }
+    if (id == null || key == null) {
+      Toast.makeText(context, "Этот параметр пока не связан с игровым пакетом.", Toast.LENGTH_LONG).show();
+      return false;
+    }
+    int bounded = Math.max(min, Math.min(max, value));
+    bounded = min + Math.round((bounded - min) / (float) step) * step;
+    String command = "!cocos set " + id + " " + key + " " + bounded;
+    ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+    if (clipboard == null) {
+      Toast.makeText(context, "Не удалось открыть буфер обмена.", Toast.LENGTH_LONG).show();
+      return false;
+    }
+    clipboard.setPrimaryClip(ClipData.newPlainText("CoCoS Bedrock setting", command));
+    Toast.makeText(context, "Настройка скопирована: " + command + ". Вставь её в чат мира Minecraft.", Toast.LENGTH_LONG).show();
+    return true;
+  }
+
   public static boolean copyToggle(Context context, String module, boolean enabled) {
     String key = module == null ? "" : module.trim().toLowerCase(Locale.ROOT);
     String id = IDS.get(key);
