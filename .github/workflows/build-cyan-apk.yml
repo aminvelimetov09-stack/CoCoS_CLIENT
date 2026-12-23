@@ -31,3 +31,5 @@ jobs:
           name: CoCoS_CLIENT-Gameplay-Pack
           path: addon/CoCoS_CLIENT-Gameplay-Pack.mcpack
           if-no-files-found: error
+
+# Rebuild after Bedrock 1.21.80 gameplay updates
