@@ -89,6 +89,10 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,54); bp.setMargins(0,18,0,8);
     actions.addView(play,bp);
     play.setOnClickListener(v->{
+      if(!prefs.getBoolean("key_verified",false)){
+        Toast.makeText(this,"Сначала активируй CoCoS_CLIENT действительным ключом.",Toast.LENGTH_LONG).show();
+        showKeys(); return;
+      }
       Intent i=getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
       if(i==null)Toast.makeText(this,"Установленный Minecraft Bedrock не найден",Toast.LENGTH_LONG).show();
       else startActivity(i);
@@ -106,15 +110,15 @@ public class MainActivity extends Activity {
   void showKeys(){
     page("ACCESS KEY SYSTEM");
     LinearLayout panel=column(); panel.setPadding(18,14,18,14); panel.setBackground(shape(PANEL,LINE));
-    panel.addView(text("🔒  Ключ система",23,CYAN));
-    panel.addView(text("Сервер проверки ключей пока не подключён. Ввод ключа не активирует клиент.",14,TEXT));
+    panel.addView(text("🔒  CoCoS CLIENT — активация",23,CYAN));
+    panel.addView(text("Без подтверждённого ключа кнопка «Играть» заблокирована.",14,TEXT));
     EditText input=new EditText(this); input.setSingleLine(true); input.setTextColor(TEXT);
-    input.setHintTextColor(MUTED); input.setHint("Проверка временно недоступна"); input.setEnabled(false); input.setBackground(shape(PANEL2,LINE));
+    input.setHintTextColor(MUTED); input.setHint("Введи ключ доступа"); input.setBackground(shape(PANEL2,LINE));
     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,52);ip.setMargins(0,16,0,10);panel.addView(input,ip);
-    TextView activate=button("СЕРВЕР КЛЮЧЕЙ НЕ ПОДКЛЮЧЁН",false);
+    TextView activate=button("ПРОВЕРИТЬ КЛЮЧ",true);
     panel.addView(activate,new LinearLayout.LayoutParams(-1,48));
-    activate.setOnClickListener(v->Toast.makeText(this,"Активация станет доступна после подключения сервера.",Toast.LENGTH_LONG).show());
-    panel.addView(text("Статус: серверная проверка ещё не настроена",12,MUTED));
+    panel.addView(text("Сервер проверки ключей ещё не подключён. Поэтому приложение пока не может подтвердить ключ и не откроет Minecraft.",12,MUTED));
+    activate.setOnClickListener(v->Toast.makeText(this,"Проверка ключа пока недоступна: сервер активации ещё не настроен.",Toast.LENGTH_LONG).show());
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.setMargins(0,10,0,10);root.addView(panel,pp);
     TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
   }
