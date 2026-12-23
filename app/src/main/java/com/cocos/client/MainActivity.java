@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
       awaitingOverlayPermission=false;
       if(Settings.canDrawOverlays(this)){
         Toast.makeText(this,"Разрешение отображения поверх приложений выдано.",Toast.LENGTH_SHORT).show();
-        startOverlayService();
+        if(requireClientAccess()) startOverlayService();
       } else {
         Toast.makeText(this,"Разрешение не выдано. Включи его для CoCoS_CLIENT в настройках Android.",Toast.LENGTH_LONG).show();
       }
@@ -279,7 +279,8 @@ public class MainActivity extends Activity {
     return false;
   }
   void enableOverlay(){
-    if(!requireClientAccess()) return;
+    // Android overlay permission is a system-level grant. It can be requested
+    // before key activation, but the overlay itself remains key-gated.
     if(!Settings.canDrawOverlays(this)){
       new AlertDialog.Builder(this)
         .setTitle("Разрешение для CoCoS_CLIENT")
@@ -292,6 +293,7 @@ public class MainActivity extends Activity {
         }).show();
       return;
     }
+    if(!requireClientAccess()) return;
     startOverlayService();
   }
   private void startOverlayService(){
