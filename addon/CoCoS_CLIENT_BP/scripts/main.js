@@ -5,6 +5,7 @@ const PREFIX = "§b[CoCoS]§r ";
 const FEATURES = {
   hud: { label: "HUD", kind: "hud", settings: [{ key: "enabled", label: "Показывать координаты", type: "toggle", default: true }] },
   healthhud: { label: "Health HUD", kind: "healthhud", settings: [{ key: "showMax", label: "Показывать максимальное здоровье", type: "toggle", default: true }] },
+  dimensionhud: { label: "Dimension HUD", kind: "dimensionhud", settings: [{ key: "showId", label: "Показывать техническое имя измерения", type: "toggle", default: false }] },
   radar: { label: "Radar", kind: "radar", settings: [{ key: "distance", label: "Радиус радара", type: "slider", min: 4, max: 64, step: 4, default: 16 }] },
   nightvision: { label: "Night Vision", kind: "effect", id: "night_vision", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
   speed: { label: "Speed", kind: "effect", id: "speed", settings: [{ key: "level", label: "Уровень скорости", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
@@ -339,6 +340,12 @@ system.runInterval(() => {
           } else nextHealthAlert.delete(player.id);
         } catch (error) { console.warn("[CoCoS Low Health Alert] " + error); }
       } else nextHealthAlert.delete(player.id);
+      if (isOn(player, "dimensionhud")) {
+        const dimensionNames = { "minecraft:overworld": "Обычный мир", "minecraft:nether": "Незер", "minecraft:the_end": "Энд" };
+        const dimensionId = player.dimension.id;
+        const dimensionName = dimensionNames[dimensionId] || dimensionId;
+        lines.push("§5DIMENSION §f" + dimensionName + (setting(player, "dimensionhud", "showId", false) ? " §7(" + dimensionId + ")" : ""));
+      }
       if (isOn(player, "healthhud")) {
         try {
           const health = player.getComponent("minecraft:health");
