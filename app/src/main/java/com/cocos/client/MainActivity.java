@@ -252,7 +252,10 @@ public class MainActivity extends Activity {
       TextView label=text("◇  "+n,13,TEXT);item.addView(label,new LinearLayout.LayoutParams(0,-1,1));
       Switch sw=new Switch(this);sw.setButtonTintList(null);sw.setChecked(prefs.getBoolean("module_"+n,false));
       sw.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean("module_"+n,on).apply());item.addView(sw);
-      item.setOnClickListener(v->showModuleSettings(n));
+      TextView arrow=text("›",25,CYAN);arrow.setGravity(Gravity.CENTER);
+      item.addView(arrow,new LinearLayout.LayoutParams(34,-1));
+      arrow.setOnClickListener(v->showModuleSettings(n));
+      label.setOnClickListener(v->showModuleSettings(n));
     }
     content.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
     LinearLayout details=column();details.setPadding(12,10,12,10);details.setBackground(shape(PANEL,LINE));
