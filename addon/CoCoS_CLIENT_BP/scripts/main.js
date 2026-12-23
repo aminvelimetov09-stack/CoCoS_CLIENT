@@ -7,7 +7,7 @@ const FEATURES = {
   healthhud: { label: "Health HUD", kind: "healthhud", settings: [{ key: "showMax", label: "Показывать максимальное здоровье", type: "toggle", default: true }] },
   dimensionhud: { label: "Dimension HUD", kind: "dimensionhud", settings: [{ key: "showId", label: "Показывать техническое имя измерения", type: "toggle", default: false }] },
   positionhud: { label: "Position HUD", kind: "positionhud", settings: [{ key: "decimals", label: "Показывать координаты с десятыми", type: "toggle", default: true }] },
-  radar: { label: "Radar", kind: "radar", settings: [{ key: "distance", label: "Радиус радара", type: "slider", min: 4, max: 64, step: 4, default: 16 }] },
+  radar: { label: "Radar", kind: "radar", settings: [{ key: "distance", label: "Радиус радара", type: "slider", min: 4, max: 64, step: 4, default: 16 }, { key: "maxTargets", label: "Максимум целей на HUD", type: "slider", min: 1, max: 8, step: 1, default: 3 }] },
   nightvision: { label: "Night Vision", kind: "effect", id: "night_vision", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
   speed: { label: "Speed", kind: "effect", id: "speed", settings: [{ key: "level", label: "Уровень скорости", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
   highjump: { label: "High Jump", kind: "effect", id: "jump_boost", settings: [{ key: "level", label: "Высота прыжка", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
@@ -523,7 +523,7 @@ system.runInterval(() => {
         const rows = nearby.filter(e => e.id !== player.id && e.typeId !== "minecraft:item" && e.typeId !== "minecraft:xp_orb")
           .map(e => ({ name: e.nameTag || e.typeId.replace("minecraft:", ""), distance: Math.round(Math.sqrt(
             Math.pow(e.location.x - p.x, 2) + Math.pow(e.location.y - p.y, 2) + Math.pow(e.location.z - p.z, 2)
-          )) })).sort((a, b) => a.distance - b.distance).slice(0, 3);
+          )) })).sort((a, b) => a.distance - b.distance).slice(0, setting(player, "radar", "maxTargets", 3));
         lines.push("§bRADAR §f" + (rows.length ? rows.map(r => r.name + " §b" + r.distance + "m").join(" §7• §f") : "нет целей"));
       }
       if (isOn(player, "elytratarget")) {
