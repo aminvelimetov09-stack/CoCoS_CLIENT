@@ -400,11 +400,14 @@ public class MainActivity extends Activity {
     panel.addView(heading);
     TextView status=text("Состояние: "+(enabledSwitch.isChecked()?"ВКЛ":"ВЫКЛ"),12,MUTED);
     panel.addView(status);
+    final boolean[] revertingSwitch={false};
     enabledSwitch.setOnCheckedChangeListener((v,on)->{
+      if(revertingSwitch[0]) return;
       boolean sent=BedrockCommandBridge.copyToggle(this,module,on);
       if(!sent){
-        enabledSwitch.setOnCheckedChangeListener(null);
+        revertingSwitch[0]=true;
         enabledSwitch.setChecked(false);
+        revertingSwitch[0]=false;
         prefs.edit().putBoolean("module_"+module,false).apply();
         status.setText("Состояние: ВЫКЛ • нет связи");
         return;
