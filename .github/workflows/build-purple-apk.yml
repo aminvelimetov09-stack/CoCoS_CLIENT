@@ -189,12 +189,50 @@ jobs:
                 CosmicBackdrop(pulse)
                 if(splash) {
                   Column(Modifier.fillMaxSize().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                    Box(Modifier.weight(1f),contentAlignment=Alignment.Center) {
+                    Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
                       Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                        Text("♛",fontSize=76.sp,color=Color(0xFFE3B8FF),fontWeight=FontWeight.Black)
-                        Text("K",fontSize=178.sp,color=Color(0xFFC16BFF),fontWeight=FontWeight.Black,lineHeight=160.sp)
-                        Text("CoCoS_CLIENT",fontSize=25.sp,color=Color.White,fontWeight=FontWeight.Black,letterSpacing=1.5.sp)
-                        Text("0.5",fontSize=19.sp,color=Color(0xFFD5A5FF),fontWeight=FontWeight.Bold)
+                        Canvas(Modifier.size(width=230.dp,height=250.dp)) {
+                          val p=reveal.coerceIn(0f,1f)
+                          val glow=Color(0xFFB85CFF)
+                          val white=Color(0xFFF0D8FF)
+                          val x=size.width*.5f
+                          val top=size.height*.23f
+                          val bottom=size.height*.83f
+                          val stroke=size.width*.055f
+                          // The K is drawn in three continuous energy strokes, not shown as a static glyph.
+                          val vertical=p.coerceIn(0f,.34f)/.34f
+                          if(vertical>0f) drawLine(glow,Offset(x,top),Offset(x,top+(bottom-top)*vertical),strokeWidth=stroke*2.2f,cap=StrokeCap.Round)
+                          val upper=((p-.34f)/.33f).coerceIn(0f,1f)
+                          if(upper>0f) drawLine(glow,Offset(x,bottom*.0f+size.height*.53f),Offset(x+(size.width*.34f)*upper,top-(size.height*.06f)*upper),strokeWidth=stroke*2.2f,cap=StrokeCap.Round)
+                          val lower=((p-.67f)/.25f).coerceIn(0f,1f)
+                          if(lower>0f) drawLine(glow,Offset(x,size.height*.53f),Offset(x+size.width*.34f*lower,bottom*lower+size.height*.53f*(1f-lower)),strokeWidth=stroke*2.2f,cap=StrokeCap.Round)
+                          // Crown is revealed only after the K is complete.
+                          val cp=((p-.77f)/.15f).coerceIn(0f,1f)
+                          if(cp>0f) {
+                            val crown=Path().apply {
+                              moveTo(size.width*.31f,size.height*.20f)
+                              lineTo(size.width*.25f,size.height*.08f)
+                              lineTo(size.width*.41f,size.height*.15f)
+                              lineTo(size.width*.50f,size.height*.035f)
+                              lineTo(size.width*.59f,size.height*.15f)
+                              lineTo(size.width*.75f,size.height*.08f)
+                              lineTo(size.width*.69f,size.height*.20f)
+                              close()
+                            }
+                            drawPath(crown,glow.copy(alpha=cp))
+                            drawLine(white,Offset(size.width*.31f,size.height*.20f),Offset(size.width*.69f,size.height*.20f),strokeWidth=stroke*.75f,alpha=cp)
+                          }
+                          if(p>.12f) {
+                            val dot=Offset(x+(sin(p*44f)*size.width*.43f),size.height*(.53f+cos(p*37f)*.39f))
+                            drawCircle(Color(0xFFEEDBFF).copy(alpha=.7f),radius=3.dp.toPx(),center=dot)
+                          }
+                        }
+                        androidx.compose.animation.AnimatedVisibility(visible=reveal>=.88f) {
+                          Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                            Text("CoCoS_CLIENT",fontSize=25.sp,color=Color.White,fontWeight=FontWeight.Black,letterSpacing=1.5.sp)
+                            Text("0.5",fontSize=19.sp,color=Color(0xFFD5A5FF),fontWeight=FontWeight.Bold)
+                          }
+                        }
                       }
                     }
                     Box(Modifier.fillMaxWidth(.82f).height(5.dp).clip(RoundedCornerShape(50)).background(Color(0xFF321344))) {
