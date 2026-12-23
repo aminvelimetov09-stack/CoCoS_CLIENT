@@ -109,13 +109,38 @@ jobs:
             }
           }
           @Composable fun CosmicBackdrop(progress: Float) {
-            val stars = remember { List(115) { i -> Offset(((i*73+19)%997)/997f, ((i*137+43)%991)/991f) } }
+            val stars = remember { List(190) { i -> Offset(((i*173+41)%997)/997f, ((i*293+67)%991)/991f) } }
             Canvas(Modifier.fillMaxSize()) {
-              stars.forEachIndexed { i,p ->
-                val twinkle = .35f + .65f * abs(sin(progress*6f+i*.71f))
-                drawCircle(Color(0xFFDFC5FF).copy(alpha=twinkle*.8f), radius=if(i%9==0) 2.1f else 1f, center=Offset(p.x*size.width,p.y*size.height))
+              val w=size.width; val h=size.height
+              val nebulae=listOf(
+                Triple(Offset(w*.16f,h*.19f),w*.66f,Color(0x665D1D9A)),
+                Triple(Offset(w*.91f,h*.42f),w*.72f,Color(0x554A1B87)),
+                Triple(Offset(w*.38f,h*.77f),w*.82f,Color(0x443B176B)),
+                Triple(Offset(w*.74f,h*.88f),w*.58f,Color(0x553D167A))
+              )
+              nebulae.forEach { (center,radius,tint) ->
+                drawCircle(Brush.radialGradient(listOf(tint,Color(0x222E1550),Color.Transparent),center=center,radius=radius),radius=radius,center=center)
               }
-              drawCircle(Brush.radialGradient(listOf(Color(0x665D18A0),Color.Transparent),center=Offset(size.width*.5f,size.height*.43f),radius=size.width*.72f),radius=size.width*.72f,center=Offset(size.width*.5f,size.height*.43f))
+              stars.forEachIndexed { i,p ->
+                val twinkle = .24f + .76f * abs(sin(progress*8f+i*.67f))
+                val point=Offset(p.x*w,p.y*h)
+                if(i%17==0) {
+                  drawCircle(Color(0xFFEDD9FF).copy(alpha=twinkle*.18f),radius=5.5f,center=point)
+                  drawCircle(Color(0xFFF5E8FF).copy(alpha=twinkle),radius=1.7f,center=point)
+                } else drawCircle(Color(0xFFE4CBFF).copy(alpha=twinkle*.82f),radius=if(i%5==0) 1.35f else .72f,center=point)
+              }
+              val planet=Offset(w*.91f,h*.79f)
+              val pr=w*.205f
+              val ring=Path().apply { addOval(androidx.compose.ui.geometry.Rect(planet.x-pr*1.75f,planet.y-pr*.40f,planet.x+pr*1.75f,planet.y+pr*.40f)) }
+              drawPath(ring,Color(0x668F58C5),style=Stroke(width=2.2f))
+              drawCircle(Brush.radialGradient(listOf(Color(0xFFB58BDB),Color(0xFF61368E),Color(0xFF21132F),Color(0xFF090611)),center=Offset(planet.x-pr*.38f,planet.y-pr*.45f),radius=pr*1.85f),radius=pr,center=planet)
+              drawCircle(Color(0x33E6C8FF),radius=pr*.98f,center=planet,style=Stroke(width=1.2f))
+              drawPath(ring,Color(0x779C6BCB),style=Stroke(width=1.1f))
+              val cometT=(progress*.75f)%1f
+              val comet=Offset(w*(.08f+cometT*.72f),h*(.12f+cometT*.19f))
+              val tail=Path().apply { moveTo(comet.x-w*.10f,comet.y-h*.025f); quadraticTo(comet.x-w*.045f,comet.y-h*.012f,comet.x,comet.y) }
+              drawPath(tail,Brush.linearGradient(listOf(Color.Transparent,Color(0xFFDDBBFF))),style=Stroke(width=2f,cap=StrokeCap.Round))
+              drawCircle(Color.White.copy(alpha=.8f),radius=2f,center=comet)
             }
           }
           @Composable fun Client(unlocked: Boolean, save: () -> Unit) {
@@ -130,7 +155,7 @@ jobs:
             fun tap() { if(sound) try { ToneGenerator(AudioManager.STREAM_MUSIC,55).apply { startTone(ToneGenerator.TONE_PROP_BEEP,75); release() } } catch (_:Exception){} }
             LaunchedEffect(splash) { if(splash) { reveal=0f; val start=System.currentTimeMillis(); while(reveal<1f) { reveal=((System.currentTimeMillis()-start)/10000f).coerceIn(0f,1f); delay(16) }; delay(850); splash=false } }
             MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFBE83FF),background=Color(0xFF070410),surface=Color(0xFF1A1028))) {
-              Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF19082F),Color(0xFF070410),Color(0xFF10071F))))) {
+              Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10051F),Color(0xFF05030C),Color(0xFF120822))))) {
                 CosmicBackdrop(pulse)
                 if(splash) Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                   Canvas(Modifier.size(224.dp)) {
