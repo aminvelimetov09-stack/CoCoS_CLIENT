@@ -216,9 +216,9 @@ jobs:
                       drawPath(part,Color(0xFFDCB1FF),style=Stroke(width=w*.041f,cap=StrokeCap.Round,join=StrokeJoin.Round))
                       drawPath(part,Color.White.copy(alpha=.78f),style=Stroke(width=w*.010f,cap=StrokeCap.Round,join=StrokeJoin.Round))
                       if(eased>0f && eased<1f) {
-                        val tip=FloatArray(2)
-                        if(pm.getPosition(pm.length*eased,tip)) {
-                          val point=Offset(tip[0],tip[1])
+                        val tip=pm.getPosition(pm.length*eased)
+                        if(tip.isSpecified) {
+                          val point=tip
                           drawCircle(Color(0xFFB86BFF).copy(alpha=.28f),radius=w*.060f,center=point)
                           drawCircle(Color.White.copy(alpha=.95f),radius=w*.012f,center=point)
                         }
