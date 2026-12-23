@@ -106,6 +106,7 @@ function equipBestArmor(player) {
   ];
   for (const slot of slots) {
     const current = equippable.getEquipment(slot.equipment);
+    if (current && !setting(player, "autoarmor", "replace", true)) continue;
     const currentType = current ? current.typeId : "";
     const currentRank = slot.rank.findIndex(material => currentType.endsWith(material + slot.suffix));
     let bestIndex = -1;
