@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
   String compatibilityText(){
     String v=minecraftVersion();
     if(v==null) return "Minecraft не установлен";
-    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|[^0-9])(1\\\\.21|1\\\\.26|26)(?:\\\\.|[^0-9])").matcher(v);
+    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|[^0-9])(1\\.21|1\\.26|26)(?:\\.|[^0-9])").matcher(v);
     if(m.find()) return "Minecraft "+v+" • лаунчер распознал версию";
     return "Minecraft "+v+" • совместимость не подтверждена";
   }
