@@ -95,15 +95,9 @@ public class ClientOverlayService extends Service {
       row.addView(text,new LinearLayout.LayoutParams(0,38,1));
       Switch toggle=new Switch(this);
       toggle.setChecked(getSharedPreferences("cocos_overlay",0).getBoolean(name,false));
-      final boolean[] resetting={false};
       toggle.setOnCheckedChangeListener((button,on)->{
-        if(resetting[0]) return;
-        BedrockCommandBridge.copyToggle(this,name,on);
-        // The Android overlay only copies a command; it cannot read Minecraft's actual state.
-        getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,false).apply();
-        resetting[0]=true;
-        toggle.setChecked(false);
-        resetting[0]=false;
+        boolean sent=BedrockCommandBridge.copyToggle(this,name,on);
+        getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,sent&&on).apply();
       });
       row.addView(toggle);modules.addView(row);
       View line=new View(this);line.setBackgroundColor(Color.rgb(24,86,145));modules.addView(line,new LinearLayout.LayoutParams(-1,1));
