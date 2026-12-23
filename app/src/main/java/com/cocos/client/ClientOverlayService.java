@@ -15,7 +15,14 @@ public class ClientOverlayService extends Service {
   private WindowManager wm;
   private View overlay;
   private boolean expanded=false;
-  private final int bg=Color.rgb(5,13,27), panel=Color.rgb(8,24,44), cyan=Color.rgb(0,190,255), white=Color.rgb(230,245,255);
+  private int bg=Color.rgb(5,13,27), panel=Color.rgb(8,24,44), cyan=Color.rgb(0,190,255), white=Color.rgb(230,245,255);
+  private void applyTheme(){
+    String theme=getSharedPreferences("cocos_settings",0).getString("ui_theme","cyan");
+    if("green".equals(theme)){bg=Color.rgb(3,18,12);panel=Color.rgb(7,38,24);cyan=Color.rgb(55,235,125);white=Color.rgb(225,255,237);}
+    else if("white".equals(theme)){bg=Color.rgb(235,241,247);panel=Color.rgb(255,255,255);cyan=Color.rgb(20,105,170);white=Color.rgb(24,37,51);}
+    else if("black".equals(theme)){bg=Color.rgb(0,0,0);panel=Color.rgb(15,15,15);cyan=Color.rgb(235,235,235);white=Color.rgb(250,250,250);}
+    else {bg=Color.rgb(5,13,27);panel=Color.rgb(8,24,44);cyan=Color.rgb(0,190,255);white=Color.rgb(230,245,255);}
+  }
   @Override public void onCreate(){
     super.onCreate();
     startClientForeground();
@@ -50,6 +57,7 @@ public class ClientOverlayService extends Service {
     t.setGravity(Gravity.CENTER);return t;
   }
   private void showOverlay(){
+    applyTheme();
     LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(10,7,10,8);root.setBackground(shape(bg));
     LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
     TextView title=label("♛ K  CoCoS_CLIENT",16);title.setTextColor(cyan);title.setTypeface(null,Typeface.BOLD);
