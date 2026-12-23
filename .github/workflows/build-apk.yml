@@ -261,21 +261,77 @@ jobs:
            private var window:android.view.WindowManager?=null
            private var bubble:android.widget.ImageView?=null
            private var menu:android.view.View?=null
+           private val lime=0xFF8DFF70.toInt()
+           private val dark=0xF2081B11.toInt()
+           private val tabs=listOf("Combat","Movement","Render","Player","World")
+           private val modules=mapOf(
+            "Combat" to listOf("KillAura","Aim Assist","Auto Clicker","Target HUD"),
+            "Movement" to listOf("Sprint","Elytra Helper","Speed Display","Coordinates"),
+            "Render" to listOf("Player ESP","Tracers","Name Tags","Full Bright"),
+            "Player" to listOf("Health HUD","Armor HUD","Inventory HUD","CPS Counter"),
+            "World" to listOf("World Info","Time Display","Waypoints","Direction HUD")
+           )
+           private val enabled=mutableSetOf<String>()
+           private var selectedTab="Combat"
            override fun onBind(intent:android.content.Intent?)=null
            override fun onStartCommand(intent:android.content.Intent?,flags:Int,startId:Int):Int{showBubble();return START_STICKY}
-           private fun params(w:Int,h:Int)=android.view.WindowManager.LayoutParams(w,h,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.TOP or android.view.Gravity.START;x=24;y=220}
-           private fun showBubble(){if(bubble!=null)return;window=getSystemService(WINDOW_SERVICE) as android.view.WindowManager
-            bubble=android.widget.ImageView(this).apply{setImageResource(R.drawable.cocos_ghost);setPadding(10,10,10,10);background=android.graphics.drawable.GradientDrawable().apply{shape=android.graphics.drawable.GradientDrawable.OVAL;setColor(0xDD092315.toInt());setStroke(4,0xFF54F477.toInt())};setOnClickListener{toggleMenu()}}
-            window?.addView(bubble,params(76,76))
-            bubble?.setOnTouchListener(object:android.view.View.OnTouchListener{var sx=0;var sy=0;var tx=0f;var ty=0f;override fun onTouch(v:android.view.View,e:android.view.MotionEvent):Boolean{val p=v.layoutParams as android.view.WindowManager.LayoutParams;when(e.action){android.view.MotionEvent.ACTION_DOWN->{sx=p.x;sy=p.y;tx=e.rawX;ty=e.rawY;return true};android.view.MotionEvent.ACTION_MOVE->{p.x=sx+(e.rawX-tx).toInt();p.y=sy+(e.rawY-ty).toInt();window?.updateViewLayout(v,p);return true};android.view.MotionEvent.ACTION_UP->{if(kotlin.math.abs(e.rawX-tx)<12&&kotlin.math.abs(e.rawY-ty)<12)toggleMenu();return true}};return false}})
+           private fun dp(v:Int)= (v*resources.displayMetrics.density).toInt()
+           private fun bubbleParams()=android.view.WindowManager.LayoutParams(dp(62),dp(62),android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.TOP or android.view.Gravity.START;x=dp(14);y=dp(180)}
+           private fun showBubble(){
+            if(bubble!=null)return
+            window=getSystemService(WINDOW_SERVICE) as android.view.WindowManager
+            bubble=android.widget.ImageView(this).apply{
+             setImageResource(R.drawable.cocos_ghost)
+             setPadding(dp(7),dp(7),dp(7),dp(7))
+             background=android.graphics.drawable.GradientDrawable().apply{shape=android.graphics.drawable.GradientDrawable.OVAL;setColor(0xEE092315.toInt());setStroke(dp(2),0xFF54F477.toInt())}
+             contentDescription="Открыть меню CoCoS"
+            }
+            window?.addView(bubble,bubbleParams())
+            bubble?.setOnTouchListener(object:android.view.View.OnTouchListener{
+             var sx=0;var sy=0;var tx=0f;var ty=0f;var moved=false
+             override fun onTouch(v:android.view.View,e:android.view.MotionEvent):Boolean{
+              val p=v.layoutParams as android.view.WindowManager.LayoutParams
+              when(e.action){
+               android.view.MotionEvent.ACTION_DOWN->{sx=p.x;sy=p.y;tx=e.rawX;ty=e.rawY;moved=false;return true}
+               android.view.MotionEvent.ACTION_MOVE->{if(kotlin.math.abs(e.rawX-tx)>dp(5)||kotlin.math.abs(e.rawY-ty)>dp(5))moved=true;p.x=sx+(e.rawX-tx).toInt();p.y=sy+(e.rawY-ty).toInt();window?.updateViewLayout(v,p);return true}
+               android.view.MotionEvent.ACTION_UP->{if(!moved)toggleMenu();return true}
+              }
+              return true
+             }
+            })
            }
-           private fun toggleMenu(){if(menu!=null){window?.removeView(menu);menu=null;return}
-            val box=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(24,20,24,20);background=android.graphics.drawable.GradientDrawable().apply{setColor(0xEE071B12.toInt());cornerRadius=28f;setStroke(3,0xFF38F078.toInt())}}
-            val title=android.widget.TextView(this).apply{text="🥥 CoCoS_CLIENT";textSize=20f;setTextColor(0xFF8DFF70.toInt());setTypeface(null,android.graphics.Typeface.BOLD);setPadding(0,0,0,14)}
-            box.addView(title)
-            listOf("CoCoS overlay активен","HUD / координаты — макет","ESP / игровые модули не подключены","Закрыть меню").forEachIndexed{index,label->val row=android.widget.TextView(this).apply{text=label;textSize=14f;setTextColor(if(index==3)0xFF8DFF70.toInt() else android.graphics.Color.WHITE);setPadding(8,12,8,12);if(index==3)setOnClickListener{toggleMenu()}};box.addView(row)}
-            menu=box;window?.addView(menu,android.view.WindowManager.LayoutParams(620,android.view.WindowManager.LayoutParams.WRAP_CONTENT,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.CENTER})
+           private fun text(value:String,size:Float,color:Int,bold:Boolean=false)=android.widget.TextView(this).apply{text=value;textSize=size;setTextColor(color);if(bold)setTypeface(null,android.graphics.Typeface.BOLD);setPadding(dp(8),dp(7),dp(8),dp(7))}
+           private fun toggleMenu(){
+            if(menu!=null){try{window?.removeView(menu)}catch(_:Exception){};menu=null;return}
+            val root=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;setPadding(dp(14),dp(12),dp(14),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(dark);cornerRadius=dp(20).toFloat();setStroke(dp(2),0xFF38F078.toInt())}}
+            val header=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
+            header.addView(text("🥥  CoCoS 0.5",20f,lime,true),android.widget.LinearLayout.LayoutParams(0,dp(44),1f))
+            val close=text("✕",19f,android.graphics.Color.WHITE,true).apply{gravity=android.view.Gravity.CENTER;setOnClickListener{toggleMenu()}}
+            header.addView(close,android.widget.LinearLayout.LayoutParams(dp(40),dp(40)))
+            root.addView(header)
+            root.addView(text("JUNGLE EDITION  •  BEDROCK",9f,0xFFB6D9BE.toInt(),true))
+            val tabRow=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL}
+            tabs.forEach{tab->
+             val b=android.widget.TextView(this).apply{text=tab.take(4).uppercase();textSize=9f;gravity=android.view.Gravity.CENTER;setTextColor(if(selectedTab==tab)0xFF062111.toInt() else android.graphics.Color.WHITE);setPadding(dp(5),dp(10),dp(5),dp(10));background=android.graphics.drawable.GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(if(selectedTab==tab)lime else 0xFF173524.toInt())};setOnClickListener{selectedTab=tab;refreshMenu()}}
+             tabRow.addView(b,android.widget.LinearLayout.LayoutParams(0,dp(38),1f).apply{setMargins(dp(2),dp(5),dp(2),dp(5))})
+            }
+            root.addView(tabRow)
+            val list=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;tag="module_list"}
+            modules[selectedTab].orEmpty().forEach{module->
+             val row=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(8),dp(2),dp(5),dp(2));background=android.graphics.drawable.GradientDrawable().apply{cornerRadius=dp(10).toFloat();setColor(0xFF11291C.toInt())}}
+             row.addView(text(module,13f,android.graphics.Color.WHITE),android.widget.LinearLayout.LayoutParams(0,dp(42),1f))
+             val sw=android.widget.Switch(this).apply{isChecked=enabled.contains(module);buttonTintList=android.content.res.ColorStateList.valueOf(lime);setOnCheckedChangeListener{_,checked->if(checked)enabled.add(module)else enabled.remove(module)}}
+             row.addView(sw)
+             list.addView(row,android.widget.LinearLayout.LayoutParams(-1,dp(46)).apply{setMargins(0,dp(3),0,dp(3))})
+            }
+            val scroll=android.widget.ScrollView(this).apply{addView(list)}
+            root.addView(scroll,android.widget.LinearLayout.LayoutParams(-1,dp(280)))
+            root.addView(text("Переключатели — визуальный макет меню",9f,0xFF9CBBA5.toInt()))
+            menu=root
+            val p=android.view.WindowManager.LayoutParams(dp(330),android.view.WindowManager.LayoutParams.WRAP_CONTENT,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.CENTER}
+            try{window?.addView(menu,p)}catch(_:Exception){menu=null}
            }
+           private fun refreshMenu(){if(menu!=null){toggleMenu();toggleMenu()}}
            override fun onDestroy(){try{bubble?.let{window?.removeView(it)};menu?.let{window?.removeView(it)}}catch(_:Exception){};bubble=null;menu=null;super.onDestroy()}
           }
           @Composable private fun JungleButton(label:String,onClick:()->Unit){Box(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF5CE477),Color(0xFFB4F56C))),RoundedCornerShape(14.dp)).clickable{onClick()}.padding(vertical=16.dp),contentAlignment=Alignment.Center){Text(label,color=Color(0xFF062111),fontWeight=FontWeight.Black,fontSize=13.sp,letterSpacing=1.sp)}}
