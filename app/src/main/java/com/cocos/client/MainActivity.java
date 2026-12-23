@@ -393,8 +393,9 @@ public class MainActivity extends Activity {
       for(String[] group:names) for(String module:group){
         if(prefs.getInt("bind_"+module,-1)==keyCode){
           boolean enabled=!prefs.getBoolean("module_"+module,false);
-          boolean sent=BedrockCommandBridge.copyToggle(this,module,enabled);
-          prefs.edit().putBoolean("module_"+module,(sent&&enabled)).apply();
+          BedrockCommandBridge.copyToggle(this,module,enabled);
+          // A copied command is pending manual execution, not an acknowledged game state.
+          prefs.edit().putBoolean("module_"+module,false).apply();
           showMenu();
           return true;
         }
