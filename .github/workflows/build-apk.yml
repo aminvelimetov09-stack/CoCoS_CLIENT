@@ -39,7 +39,7 @@ jobs:
           android {
               namespace = "com.cocos.client"
               compileSdk = 35
-              defaultConfig { applicationId = "com.cocos.client"; minSdk = 23; targetSdk = 35; versionCode = 1; versionName = "1.0" }
+              defaultConfig { applicationId = "com.cocos.client"; minSdk = 23; targetSdk = 35; versionCode = 2; versionName = "0.5.1" }
               compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
               kotlinOptions { jvmTarget = "17" }
               buildFeatures { compose = true }
@@ -102,112 +102,12 @@ jobs:
           class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);val prefs=getSharedPreferences("cocos",0);setContent{Screen(prefs.getBoolean("ok",false),{prefs.edit().putBoolean("ok",true).apply()})}}}
           @Composable fun Screen(unlocked:Boolean,onUnlock:()->Unit){
            val context=LocalContext.current
-           fun launchMinecraft(){val i=context.packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe");if(i!=null)context.startActivity(i)else Toast.makeText(context,"Minecraft Bedrock не найден. Установи игру.",Toast.LENGTH_LONG).show()}
-          var page by remember{mutableStateOf("home")}
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main, master ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Create Android project files
-        shell: bash
-        run: |
-          mkdir -p app/src/main/java/com/cocos/client app/src/main/res/drawable-nodpi
-          cat > settings.gradle.kts <<'GRADLE'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
-          rootProject.name = "CoCoS_CLIENT"
-          include(":app")
-          GRADLE
-          cat > build.gradle.kts <<'GRADLE'
-          plugins {
-              id("com.android.application") version "8.7.3" apply false
-              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
-              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
-          }
-          GRADLE
-          echo 'org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
-          android.useAndroidX=true
-          kotlin.code.style=official' > gradle.properties
-          cat > app/build.gradle.kts <<'GRADLE'
-          plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-              id("org.jetbrains.kotlin.plugin.compose")
-          }
-          android {
-              namespace = "com.cocos.client"
-              compileSdk = 35
-              defaultConfig { applicationId = "com.cocos.client"; minSdk = 23; targetSdk = 35; versionCode = 1; versionName = "1.0" }
-              compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-              kotlinOptions { jvmTarget = "17" }
-              buildFeatures { compose = true }
-          }
-          dependencies {
-              implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-              implementation("androidx.activity:activity-compose:1.10.0")
-              implementation("androidx.compose.ui:ui")
-              implementation("androidx.compose.ui:ui-tooling-preview")
-              implementation("androidx.compose.material3:material3")
-              implementation("androidx.compose.foundation:foundation")
-          }
-          GRADLE
-          cat > app/src/main/AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
-            <queries><package android:name="com.mojang.minecraftpe"/></queries>
-            <application android:allowBackup="false" android:label="CoCoS_CLIENT" android:icon="@drawable/cocos_ghost" android:theme="@android:style/Theme.Material.NoActionBar">
-              <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
-              <service android:name=".CocosOverlayService" android:exported="false"/>
-            </application>
-          </manifest>
-          XML
-          cat > app/src/main/java/com/cocos/client/MainActivity.kt <<'KOTLIN'
-          package com.cocos.client
-          import android.os.Bundle
-          import androidx.activity.ComponentActivity
-          import androidx.activity.compose.setContent
-          import androidx.compose.foundation.Image
-          import androidx.compose.ui.res.painterResource
-          import androidx.compose.ui.platform.LocalContext
-          import androidx.compose.foundation.background
-          import androidx.compose.foundation.clickable
-          import androidx.compose.foundation.gestures.detectDragGestures
-          import androidx.compose.foundation.layout.*
-          import androidx.compose.foundation.lazy.LazyColumn
-          import androidx.compose.foundation.lazy.items
-          import androidx.compose.foundation.shape.RoundedCornerShape
-          import androidx.compose.material3.*
-          import androidx.compose.runtime.*
-          import androidx.compose.ui.Alignment
-          import androidx.compose.ui.Modifier
-          import androidx.compose.ui.graphics.Color
-          import androidx.compose.ui.input.pointer.pointerInput
-          import androidx.compose.ui.text.font.FontWeight
-          import androidx.compose.ui.unit.IntOffset
-          import androidx.compose.ui.unit.dp
-          import androidx.compose.ui.unit.sp
-          import android.content.Intent
-          import android.widget.Toast
-          import kotlin.math.roundToInt
-          
-          private val bg=Color(0xFF080D0A); private val panel=Color(0xFF142019); private val green=Color(0xFF38F078); private val muted=Color(0xFF9BB2A2)
-          private val validKeys=setOf(
-          "kgig82o5b3opr0r0r0fpgkffip2j4v3j","cocos7a9m2x4k8p1q6v3n5b0d9r2f8",
-          "g4k8p2m9x1v6q3n7b5d0r4f8a2c6","z9c3v7b1n5m8k2q4p6x0d3f7a1r5",
-          "m2q8x4n6b1v9k3p7d5f0a2c8r4","p6v1k9x3m7q2b5n8d4f0a6c1r9",
-          "a8n4c2v7x5m1q9k3b6d0f8p2r4","r5m9q2x6k1v8b3n7d4f0a5c9p2",
-          "v3k7n1q5m9x2b6d8f4a0c3r7p1","x6b2m8q4n9v1k5d3f7a0c6r2p8")
-          class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);val prefs=getSharedPreferences("cocos",0);setContent{Screen(prefs.getBoolean("ok",false),{prefs.edit().putBoolean("ok",true).apply()})}}}
-          @Composable fun Screen(unlocked:Boolean,onUnlock:()->Unit){
-           val context=LocalContext.current
+           var page by remember{mutableStateOf("home")}
+           var key by remember{mutableStateOf("")}
+           var notice by remember{mutableStateOf("")}
+           var tab by remember{mutableStateOf("Combat")}
+           var hudScale by remember{mutableFloatStateOf(1f)}
+           val toggles=remember{mutableStateMapOf<String,Boolean>()}
            fun launchMinecraft(){val i=context.packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe");if(i!=null)context.startActivity(i)else Toast.makeText(context,"Minecraft Bedrock не найден. Установи игру.",Toast.LENGTH_LONG).show()}
           var showOverlayDialog by remember{mutableStateOf(false)}
           fun startCocosAndMinecraft(){
@@ -216,12 +116,6 @@ jobs:
            context.startService(Intent(context,CocosOverlayService::class.java))
            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({launchMinecraft()},700)
           }
-           var page by remember{mutableStateOf("home")}
-           var key by remember{mutableStateOf("")}
-           var notice by remember{mutableStateOf("")}
-           var tab by remember{mutableStateOf("Combat")}
-           var hudScale by remember{mutableFloatStateOf(1f)}
-           val toggles=remember{mutableStateMapOf<String,Boolean>()}
            val groups=mapOf("Combat" to listOf("KillAura","AimAssist","TriggerBot","AutoClicker","ElytraTarget","Reach Display","CPS Counter","Hitbox Display","Target HUD"),"Movement" to listOf("Elytra Helper","Sprint","AutoSprint","Speedometer","Motion Tracker","Jump Boost Display","Coordinates"),"Render" to listOf("PlayerESP","BlockESP","EntityESP","Tracers","NameTags","ItemESP","StorageESP","FullBright","Zoom","Chest Highlight"),"Player" to listOf("Player Info","Health Display","Armor Display","Inventory HUD","Potion Effects","Ping Display","FPS Display","Keystrokes HUD"),"World" to listOf("World Info","Biome Display","Time Display","Weather Display","Waypoints","Direction HUD","Coordinates HUD"),"Performance" to listOf("FPS Boost","Low Graphics","Reduce Particles","HUD Optimization","Battery Saver"))
            val forest=Color(0xFF071B12);val leaf=Color(0xFF123D27);val lime=Color(0xFF8DFF70);val gold=Color(0xFFFFD36A)
            MaterialTheme(colorScheme=darkColorScheme(primary=lime,background=forest,surface=Color(0xD9123022))){ 
@@ -298,7 +192,7 @@ jobs:
               val p=v.layoutParams as android.view.WindowManager.LayoutParams
               when(e.action){
                android.view.MotionEvent.ACTION_DOWN->{sx=p.x;sy=p.y;tx=e.rawX;ty=e.rawY;moved=false;return true}
-               android.view.MotionEvent.ACTION_MOVE->{if(kotlin.math.abs(e.rawX-tx)>dp(5)||kotlin.math.abs(e.rawY-ty)>dp(5))moved=true;p.x=sx+(e.rawX-tx).toInt();p.y=sy+(e.rawY-ty).toInt();window?.updateViewLayout(v,p);return true}
+               android.view.MotionEvent.ACTION_MOVE->{if(kotlin.math.abs(e.rawX-tx)>dp(5)||kotlin.math.abs(e.rawY-ty)>dp(5))moved=true;p.x=(sx+(e.rawX-tx).toInt()).coerceIn(0,(resources.displayMetrics.widthPixels-v.width).coerceAtLeast(0));p.y=(sy+(e.rawY-ty).toInt()).coerceIn(0,(resources.displayMetrics.heightPixels-v.height).coerceAtLeast(0));window?.updateViewLayout(v,p);return true}
                android.view.MotionEvent.ACTION_UP->{if(!moved)toggleMenu();return true}
               }
               return true
@@ -333,7 +227,7 @@ jobs:
             root.addView(scroll,android.widget.LinearLayout.LayoutParams(-1,dp(280)))
             root.addView(text("Переключатели — визуальный макет меню",9f,0xFF9CBBA5.toInt()))
             menu=root
-            val p=android.view.WindowManager.LayoutParams(dp(330),android.view.WindowManager.LayoutParams.WRAP_CONTENT,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.CENTER}
+            val p=android.view.WindowManager.LayoutParams((resources.displayMetrics.widthPixels-dp(24)).coerceAtMost(dp(330)),android.view.WindowManager.LayoutParams.WRAP_CONTENT,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=android.view.Gravity.CENTER}
             try{window?.addView(menu,p)}catch(_:Exception){menu=null}
            }
            private fun refreshMenu(){if(menu!=null){toggleMenu();toggleMenu()}}
