@@ -1,28 +1,37 @@
 # CoCoS_CLIENT key service (Cloudflare Workers + D1)
 
-This is the real server-side activation service scaffold. It does not create or activate keys until deployed to an account controlled by the project owner.
+The service is owner-administered: users can activate keys, but only the owner with the server-side ADMIN_TOKEN can create or revoke them. The production API is not live until deployed to the owner's Cloudflare account.
 
 ## Deploy
 
 1. Create a Cloudflare Worker named `cocos-key-api`.
-2. Create a D1 database and execute `schema.sql` in it.
+2. Create a D1 database and execute all of `schema.sql`.
 3. Bind that database to the Worker as `DB`.
-4. Set Worker secrets:
-   - `ADMIN_TOKEN`: long random admin-only secret. Never put it in the APK.
-   - `DEVICE_PEPPER`: another independent random secret.
-5. Deploy `worker.js` and note its HTTPS URL.
+4. Set Worker secrets `ADMIN_TOKEN` and `DEVICE_PEPPER` to two independent, long random values. Never put either value in the APK or public repository.
+5. Deploy `worker.js`.
+6. Set `KeyActivationClient.API_BASE_URL` to the deployed HTTPS Worker origin (no trailing slash), then build and distribute the APK.
 
-## API
+## Owner-only API
 
-- `POST /v1/activate` JSON: `{"key":"COCOS-XXXXX-XXXXX-XXXXX-XXXXX","deviceId":"stable-random-install-id"}`
-- `POST /v1/admin/keys` with `Authorization: Bearer ADMIN_TOKEN` and JSON `{"days":30,"maxDevices":1}`. The raw key is returned once; the database stores only its SHA-256 hash.
-- Keys can be revoked by changing `access_keys.status` to `revoked`.
+Create a key (raw key is returned once; only its SHA-256 hash is stored):
 
-## Security notes
+`POST /v1/admin/keys` with `Authorization: Bearer ADMIN_TOKEN` and JSON `{"days":30,"maxDevices":1}`.
 
-- All app traffic must use HTTPS.
-- Admin token is server-only and must never be shipped in Android.
+Revoke a key:
+
+`POST /v1/admin/revoke` with the same authorization header and JSON `{"key":"COCOS-XXXXX-XXXXX-XXXXX-XXXXX"}`.
+
+Keep the admin token private. Do not paste it into chat, commit it, or put it in the Android app.
+
+## User activation
+
+`POST /v1/activate` JSON: `{"key":"COCOS-XXXXX-XXXXX-XXXXX-XXXXX","deviceId":"stable-random-install-id"}`.
+
+Activation checks key status, expiry and device limit. Device binding uses one atomic conditional insert so concurrent activation requests cannot exceed the configured device count. Activation attempts are rate-limited to 30 per IP per 10-minute window; only a peppered hash of the IP is stored.
+
+## Security and limitations
+
+- HTTPS only; the Android client intentionally fails closed while API_BASE_URL is blank.
+- The app does not store the raw access key. Therefore revocation is enforced on the next activation, not instantly against an already activated offline session. A future secure session-refresh design is needed for immediate revocation.
 - Device IDs are identifiers, not secrets. Reinstall/reset can change them; rooted or modified clients can bypass local UI checks. This is access control for the official client, not DRM.
-- Add Cloudflare rate limiting/WAF rules to `/v1/activate` before public release.
-- The Android app still needs its endpoint configured and activation response wired into the key screen. Do not mark a key as verified merely because a non-empty string was entered.
-- No production endpoint or admin credentials are included in this repository.
+- Monitor Cloudflare Worker and D1 usage and configure account-level abuse protections before a public release.
