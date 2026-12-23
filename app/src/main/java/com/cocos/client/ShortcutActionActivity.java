@@ -21,8 +21,13 @@ public class ShortcutActionActivity extends Activity {
       finish(); return;
     }
     boolean enabled=!prefs.getBoolean("module_"+module,false);
-    prefs.edit().putBoolean("module_"+module,enabled).apply();
-    Toast.makeText(getApplicationContext(),module+": "+(enabled?"ВКЛ":"ВЫКЛ"),Toast.LENGTH_SHORT).show();
+    boolean sent=BedrockCommandBridge.copyToggle(this,module,enabled);
+    if(sent){
+      prefs.edit().putBoolean("module_"+module,enabled).apply();
+      Toast.makeText(getApplicationContext(),module+": команда скопирована. Вставь её в чат мира Minecraft.",Toast.LENGTH_LONG).show();
+    } else {
+      Toast.makeText(getApplicationContext(),module+": модуль пока не подключён к игровому пакету.",Toast.LENGTH_LONG).show();
+    }
     finish();
   }
 }
