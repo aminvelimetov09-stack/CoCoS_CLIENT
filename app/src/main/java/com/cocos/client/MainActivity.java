@@ -367,13 +367,10 @@ public class MainActivity extends Activity {
       TextView shortcut=text("▣",20,CYAN); shortcut.setGravity(Gravity.CENTER); item.addView(shortcut,new LinearLayout.LayoutParams(34,-1));
       shortcut.setOnClickListener(v->createModuleShortcut(n));
       Switch sw=new Switch(this);sw.setButtonTintList(null);sw.setChecked(prefs.getBoolean("module_"+n,false));
-      final boolean[] resetting={false};
       sw.setOnCheckedChangeListener((v,on)->{
-        if(resetting[0]) return;
-        BedrockCommandBridge.copyToggle(this,n,on);
-        // Clipboard handoff is not confirmation from Minecraft; never persist a false ON state.
-        prefs.edit().putBoolean("module_"+n,false).apply();
-        resetting[0]=true; sw.setChecked(false); resetting[0]=false;
+        boolean sent=BedrockCommandBridge.copyToggle(this,n,on);
+        prefs.edit().putBoolean("module_"+n,sent&&on).apply();
+        if(!sent){sw.setOnCheckedChangeListener(null);sw.setChecked(false);sw.setOnCheckedChangeListener((v2,on2)->{boolean ok=BedrockCommandBridge.copyToggle(this,n,on2);prefs.edit().putBoolean("module_"+n,ok&&on2).apply();});}
       });item.addView(sw);
       TextView arrow=text("›",25,CYAN);arrow.setGravity(Gravity.CENTER);
       item.addView(arrow,new LinearLayout.LayoutParams(34,-1));
@@ -393,9 +390,8 @@ public class MainActivity extends Activity {
       for(String[] group:names) for(String module:group){
         if(prefs.getInt("bind_"+module,-1)==keyCode){
           boolean enabled=!prefs.getBoolean("module_"+module,false);
-          BedrockCommandBridge.copyToggle(this,module,enabled);
-          // A copied command is pending manual execution, not an acknowledged game state.
-          prefs.edit().putBoolean("module_"+module,false).apply();
+          boolean sent=BedrockCommandBridge.copyToggle(this,module,enabled);
+          prefs.edit().putBoolean("module_"+module,sent&&enabled).apply();
           showMenu();
           return true;
         }
@@ -420,11 +416,8 @@ public class MainActivity extends Activity {
     enabledSwitch.setOnCheckedChangeListener((v,on)->{
       if(revertingSwitch[0]) return;
       boolean sent=BedrockCommandBridge.copyToggle(this,module,on);
-      prefs.edit().putBoolean("module_"+module,false).apply();
-      revertingSwitch[0]=true;
-      enabledSwitch.setChecked(false);
-      revertingSwitch[0]=false;
-      status.setText(sent?"Команда скопирована • вставь её в чат мира Minecraft.":"Команда не скопирована • проверь поддержку модуля.");
+      prefs.edit().putBoolean("module_"+module,sent&&on).apply();
+      status.setText(sent?"Последняя команда: "+(on?"ВКЛ":"ВЫКЛ")+" • вставь её в чат мира; игра не подтверждает состояние.":"Команда не скопирована • проверь поддержку модуля.");
     });
     panel.addView(text("ИНДИВИДУАЛЬНЫЕ ПАРАМЕТРЫ",11,CYAN));
     String[] opts;
