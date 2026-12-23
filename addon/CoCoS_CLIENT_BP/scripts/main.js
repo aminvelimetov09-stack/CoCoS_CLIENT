@@ -75,6 +75,24 @@ const hitRhythmStates = new Map();
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
 function setOn(player, name, value) { player.setDynamicProperty("cocos_" + name, value); }
+// Persistent counters survive reconnects and world reloads through player properties.
+function readCounter(player, key) {
+  const value = player.getDynamicProperty("cocos_stat_" + key);
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+function incrementCounter(player, key, amount) {
+  const next = readCounter(player, key) + amount;
+  player.setDynamicProperty("cocos_stat_" + key, next);
+  return next;
+}
+function playerStatLastDamageTaken(player, amount) {
+  player.setDynamicProperty("cocos_stat_last_damage_taken", amount);
+  incrementCounter(player, "damage_taken_total", amount);
+}
+function playerStatDamage(player, amount) {
+  player.setDynamicProperty("cocos_stat_last_damage", amount);
+  incrementCounter(player, "damage_dealt_total", amount);
+}
 function setting(player, feature, key, fallback) {
   const value = player.getDynamicProperty(propName(feature, key));
   const spec = FEATURES[feature] && FEATURES[feature].settings.find(item => item.key === key);
@@ -312,7 +330,7 @@ function command(player, raw) {
 world.afterEvents.playerBreakBlock.subscribe(event => {
   try {
     const player = event.player;
-    if (player && isOn(player, "breakcounter")) breakCounts.set(player.id, (breakCounts.get(player.id) || 0) + 1);
+    if (player && isOn(player, "breakcounter")) incrementCounter(player, "blocks_broken", 1);
   } catch (error) { console.warn("[CoCoS Break Counter] " + error); }
 });
 
@@ -320,12 +338,12 @@ world.afterEvents.entityDie.subscribe(event => {
   try {
     const dead = event.deadEntity;
     if (dead && dead.typeId === "minecraft:player" && isOn(dead, "deathcounter")) {
-      deathCounts.set(dead.id, (deathCounts.get(dead.id) || 0) + 1);
+      incrementCounter(dead, "deaths", 1);
     }
     const attacker = event.damageSource && event.damageSource.damagingEntity;
     if (!attacker || attacker.typeId !== "minecraft:player" || !isOn(attacker, "killcounter")) return;
     if (dead && dead.id === attacker.id) return;
-    killCounts.set(attacker.id, (killCounts.get(attacker.id) || 0) + 1);
+    incrementCounter(attacker, "kills", 1);
   } catch (error) { console.warn("[CoCoS Entity Death Counters] " + error); }
 });
 
@@ -334,14 +352,12 @@ world.afterEvents.entityHurt.subscribe(event => {
     const target = event.hurtEntity;
     const amount = Number(event.damage);
     if (target && target.typeId === "minecraft:player" && isOn(target, "damagetaken") && Number.isFinite(amount) && amount > 0) {
-      lastDamageTaken.set(target.id, amount);
-      damageTakenTotals.set(target.id, (damageTakenTotals.get(target.id) || 0) + amount);
+      playerStatLastDamageTaken(target, amount);
     }
     const attacker = event.damageSource && event.damageSource.damagingEntity;
     if (!attacker || attacker.typeId !== "minecraft:player" || !target || target.id === attacker.id) return;
     if (isOn(attacker, "damagetracker") && Number.isFinite(amount) && amount > 0) {
-      lastDamage.set(attacker.id, amount);
-      damageTotals.set(attacker.id, (damageTotals.get(attacker.id) || 0) + amount);
+      playerStatDamage(attacker, amount);
     }
     if (Number.isFinite(amount) && amount > 0) {
       const now = system.currentTick;
@@ -476,19 +492,19 @@ system.runInterval(() => {
           lines.push("§dPLAYERS §f" + nearbyPlayers.length + " §7в радиусе " + radius);
         } catch (error) { console.warn("[CoCoS Player Counter] " + error); }
       }
-      if (isOn(player, "breakcounter") && setting(player, "breakcounter", "show", true)) lines.push("§6BLOCKS §f" + (breakCounts.get(player.id) || 0));
-      if (isOn(player, "killcounter") && setting(player, "killcounter", "show", true)) lines.push("§cKILLS §f" + (killCounts.get(player.id) || 0));
-      if (isOn(player, "deathcounter") && setting(player, "deathcounter", "show", true)) lines.push("§cDEATHS §f" + (deathCounts.get(player.id) || 0));
+      if (isOn(player, "breakcounter") && setting(player, "breakcounter", "show", true)) lines.push("§6BLOCKS §f" + readCounter(player, "blocks_broken"));
+      if (isOn(player, "killcounter") && setting(player, "killcounter", "show", true)) lines.push("§cKILLS §f" + readCounter(player, "kills"));
+      if (isOn(player, "deathcounter") && setting(player, "deathcounter", "show", true)) lines.push("§cDEATHS §f" + readCounter(player, "deaths"));
       if (isOn(player, "damagetaken")) {
         const parts = [];
-        if (setting(player, "damagetaken", "showLast", true) && lastDamageTaken.has(player.id)) parts.push("последний " + lastDamageTaken.get(player.id).toFixed(1));
-        if (setting(player, "damagetaken", "showTotal", true)) parts.push("всего " + (damageTakenTotals.get(player.id) || 0).toFixed(1));
+        if (setting(player, "damagetaken", "showLast", true) && player.getDynamicProperty("cocos_stat_last_damage_taken") !== undefined) parts.push("последний " + Number(player.getDynamicProperty("cocos_stat_last_damage_taken")).toFixed(1));
+        if (setting(player, "damagetaken", "showTotal", true)) parts.push("всего " + readCounter(player, "damage_taken_total").toFixed(1));
         if (parts.length) lines.push("§4TAKEN §f" + parts.join(" • "));
       }
       if (isOn(player, "damagetracker")) {
         const parts = [];
-        if (setting(player, "damagetracker", "showLast", true) && lastDamage.has(player.id)) parts.push("последний " + lastDamage.get(player.id).toFixed(1));
-        if (setting(player, "damagetracker", "showTotal", true)) parts.push("всего " + (damageTotals.get(player.id) || 0).toFixed(1));
+        if (setting(player, "damagetracker", "showLast", true) && player.getDynamicProperty("cocos_stat_last_damage") !== undefined) parts.push("последний " + Number(player.getDynamicProperty("cocos_stat_last_damage")).toFixed(1));
+        if (setting(player, "damagetracker", "showTotal", true)) parts.push("всего " + readCounter(player, "damage_dealt_total").toFixed(1));
         if (parts.length) lines.push("§cDAMAGE §f" + parts.join(" • "));
       }
       if (isOn(player, "lowhealthalert")) {
