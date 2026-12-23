@@ -124,23 +124,62 @@ jobs:
             val pulse by infinite.animateFloat(.72f,1f,infiniteRepeatable(tween(1700,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="pulse")
             var reveal by remember { mutableFloatStateOf(0f) }
             fun tap() { if(sound) try { ToneGenerator(AudioManager.STREAM_MUSIC,55).apply { startTone(ToneGenerator.TONE_PROP_BEEP,75); release() } } catch (_:Exception){} }
-            LaunchedEffect(splash) { if(splash) { reveal=0f; val start=System.currentTimeMillis(); while(reveal<1f) { reveal=((System.currentTimeMillis()-start)/2350f).coerceIn(0f,1f); delay(16) }; delay(850); splash=false } }
+            LaunchedEffect(splash) { if(splash) { reveal=0f; val start=System.currentTimeMillis(); while(reveal<1f) { reveal=((System.currentTimeMillis()-start)/6800f).coerceIn(0f,1f); delay(16) }; delay(850); splash=false } }
             MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFBE83FF),background=Color(0xFF070410),surface=Color(0xFF1A1028))) {
               Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF19082F),Color(0xFF070410),Color(0xFF10071F))))) {
                 CosmicBackdrop(pulse)
                 if(splash) Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                  Canvas(Modifier.size(208.dp)) {
+                  Canvas(Modifier.size(224.dp)) {
                     val w=size.width; val h=size.height
-                    drawCircle(Brush.radialGradient(listOf(Color(0x665D20A8),Color.Transparent)),radius=w*.49f,center=Offset(w/2,h/2))
-                    for(i in 0..2) drawCircle(Color(0xFFB66CFF).copy(alpha=.16f-i*.035f),radius=w*(.34f+i*.075f),center=Offset(w/2,h/2),style=Stroke(width=1.2f))
-                    val crown=Path().apply { moveTo(w*.31f,h*.30f); lineTo(w*.25f,h*.16f); lineTo(w*.40f,h*.25f); lineTo(w*.50f,h*.10f); lineTo(w*.60f,h*.25f); lineTo(w*.75f,h*.16f); lineTo(w*.69f,h*.30f); close() }
-                    drawPath(crown,Brush.verticalGradient(listOf(Color(0xFFE4C4FF),Color(0xFF8737D1))),alpha=(reveal*1.4f).coerceIn(0f,1f))
-                    val k=Path().apply { moveTo(w*.36f,h*.39f); lineTo(w*.36f,h*.83f); moveTo(w*.36f,h*.62f); lineTo(w*.68f,h*.39f); moveTo(w*.47f,h*.55f); lineTo(w*.70f,h*.83f) }
-                    val measure=PathMeasure().apply { setPath(k,false) }
-                    val drawn=Path()
-                    measure.getSegment(0f,measure.length*reveal,drawn,true)
-                    drawPath(drawn,Color(0xFFDCB0FF),style=Stroke(width=w*.045f,cap=StrokeCap.Round,join=StrokeJoin.Round))
-                    drawPath(drawn,Color.White.copy(alpha=.28f),style=Stroke(width=w*.012f,cap=StrokeCap.Round))
+                    val center=Offset(w/2,h/2)
+                    drawCircle(Brush.radialGradient(listOf(Color(0x886B24B8),Color(0x222D1049),Color.Transparent),center=center,radius=w*.56f),radius=w*.56f,center=center)
+                    for(i in 0..3) {
+                      val orbit=Path().apply { addOval(androidx.compose.ui.geometry.Rect(w*(.12f+i*.025f),h*(.19f+i*.025f),w*(.88f-i*.025f),h*(.81f-i*.025f))) }
+                      drawPath(orbit,Color(0xFFB66CFF).copy(alpha=.10f+i*.018f),style=Stroke(width=1.1f))
+                    }
+                    val vertical=Path().apply {
+                      moveTo(w*.355f,h*.82f)
+                      cubicTo(w*.345f,h*.70f,w*.365f,h*.55f,w*.355f,h*.405f)
+                      cubicTo(w*.35f,h*.37f,w*.365f,h*.345f,w*.37f,h*.325f)
+                    }
+                    val upper=Path().apply {
+                      moveTo(w*.37f,h*.60f)
+                      cubicTo(w*.46f,h*.55f,w*.57f,h*.43f,w*.69f,h*.315f)
+                      cubicTo(w*.72f,h*.285f,w*.745f,h*.275f,w*.765f,h*.255f)
+                    }
+                    val lower=Path().apply {
+                      moveTo(w*.465f,h*.535f)
+                      cubicTo(w*.53f,h*.61f,w*.60f,h*.72f,w*.70f,h*.825f)
+                      cubicTo(w*.725f,h*.85f,w*.745f,h*.855f,w*.765f,h*.84f)
+                    }
+                    fun stroke(path: Path, amount: Float) {
+                      val pm=PathMeasure().apply { setPath(path,false) }
+                      val part=Path()
+                      pm.getSegment(0f,pm.length*amount.coerceIn(0f,1f),part,true)
+                      drawPath(part,Color(0xFF9A4BE0).copy(alpha=.28f),style=Stroke(width=w*.095f,cap=StrokeCap.Round,join=StrokeJoin.Round))
+                      drawPath(part,Color(0xFFDCB1FF),style=Stroke(width=w*.038f,cap=StrokeCap.Round,join=StrokeJoin.Round))
+                      drawPath(part,Color.White.copy(alpha=.68f),style=Stroke(width=w*.009f,cap=StrokeCap.Round,join=StrokeJoin.Round))
+                    }
+                    fun stage(value: Float, from: Float, to: Float): Float = ((value-from)/(to-from)).coerceIn(0f,1f)
+                    stroke(vertical,stage(reveal,0f,.34f))
+                    stroke(upper,stage(reveal,.43f,.69f))
+                    stroke(lower,stage(reveal,.77f,1f))
+                    val crownAlpha=stage(reveal,.91f,1f)
+                    val crown=Path().apply {
+                      moveTo(w*.30f,h*.285f)
+                      cubicTo(w*.28f,h*.245f,w*.255f,h*.19f,w*.25f,h*.145f)
+                      cubicTo(w*.31f,h*.175f,w*.365f,h*.215f,w*.405f,h*.235f)
+                      cubicTo(w*.445f,h*.17f,w*.475f,h*.115f,w*.50f,h*.085f)
+                      cubicTo(w*.535f,h*.13f,w*.565f,h*.19f,w*.595f,h*.235f)
+                      cubicTo(w*.64f,h*.21f,w*.70f,h*.17f,w*.75f,h*.145f)
+                      cubicTo(w*.745f,h*.20f,w*.72f,h*.255f,w*.70f,h*.285f)
+                      close()
+                    }
+                    drawPath(crown,Brush.verticalGradient(listOf(Color(0xFFF0D9FF),Color(0xFF9B4DE0))),alpha=crownAlpha)
+                    if(reveal>.98f) {
+                      val glint=Offset(w*(.5f+.035f*sin(reveal*40f)),h*.08f)
+                      drawCircle(Color.White.copy(alpha=.75f),radius=w*.012f,center=glint)
+                    }
                   }
                   Spacer(Modifier.height(18.dp))
                   Text("CoCoS_CLIENT",fontSize=29.sp,fontWeight=FontWeight.Black,color=Color.White,letterSpacing=2.sp)
@@ -155,7 +194,7 @@ jobs:
                     Spacer(Modifier.height(45.dp)); Text("ДОСТУП К КЛИЕНТУ",color=Color(0xFFD0A0FF),letterSpacing=3.sp)
                     Text("Введи ключ",fontSize=27.sp,color=Color.White,fontWeight=FontWeight.Bold)
                     OutlinedTextField(key,{key=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ активации")})
-                    Button(onClick={tap(); if(key.trim().equals("ıpqoovolwkfkdklllsufi", ignoreCase=true)){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
+                    Button(onClick={tap(); if(listOf("ıpqoovolwkfkdklllsufi", "KAKOS-PURPLE-7X9Q", "COSMOS-K-4M8V-2026").any { key.trim().equals(it, ignoreCase=true) }){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
                     Text(msg,color=Color(0xFFCB91FF))
                   } else {
                     Row(verticalAlignment=Alignment.CenterVertically) {
