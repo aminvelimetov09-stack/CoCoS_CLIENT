@@ -93,6 +93,19 @@ function playerStatDamage(player, amount) {
   player.setDynamicProperty("cocos_stat_last_damage", amount);
   incrementCounter(player, "damage_dealt_total", amount);
 }
+function loadWaypoints(player) {
+  const raw = player.getDynamicProperty("cocos_waypoint_data");
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed.filter(point => point && typeof point.name === "string" && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z));
+    if (parsed && typeof parsed.name === "string" && Number.isFinite(parsed.x) && Number.isFinite(parsed.y) && Number.isFinite(parsed.z)) return [parsed];
+  } catch (error) { console.warn("[CoCoS] Invalid waypoint data"); }
+  return [];
+}
+function saveWaypoints(player, points) {
+  player.setDynamicProperty("cocos_waypoint_data", JSON.stringify(points.slice(0, 10)));
+}
 function setting(player, feature, key, fallback) {
   const value = player.getDynamicProperty(propName(feature, key));
   const spec = FEATURES[feature] && FEATURES[feature].settings.find(item => item.key === key);
@@ -274,20 +287,31 @@ function command(player, raw) {
   }
   if (args[1] === "waypoint") {
     const action = args[2];
+    const points = loadWaypoints(player);
     if (action === "set") {
-      const name = rawArgs.slice(3).join(" ") || "Метка";
+      const name = (rawArgs.slice(3).join(" ") || "Метка").slice(0, 24);
       const p = player.location;
-      player.setDynamicProperty("cocos_waypoint_data", JSON.stringify({ name, x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z), dimension: player.dimension.id }));
+      const next = points.filter(point => point.name.toLowerCase() !== name.toLowerCase());
+      if (next.length >= 10) {
+        tell(player, "Можно хранить максимум 10 точек. Удали старую командой !cocos waypoint remove <имя>.");
+        return;
+      }
+      next.push({ name, x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z), dimension: player.dimension.id });
+      saveWaypoints(player, next);
       setOn(player, "waypoints", true);
-      tell(player, "Точка «" + name + "» сохранена здесь.");
+      tell(player, "Точка «" + name + "» сохранена. Всего: " + next.length + "/10.");
     } else if (action === "clear") {
-      player.setDynamicProperty("cocos_waypoint_data", "");
-      tell(player, "Точка удалена.");
+      saveWaypoints(player, []);
+      tell(player, "Все точки удалены.");
+    } else if (action === "remove") {
+      const name = rawArgs.slice(3).join(" ").toLowerCase();
+      const next = points.filter(point => point.name.toLowerCase() !== name);
+      saveWaypoints(player, next);
+      tell(player, next.length === points.length ? "Точка не найдена." : "Точка удалена.");
     } else if (action === "list") {
-      const rawPoint = player.getDynamicProperty("cocos_waypoint_data");
-      if (!rawPoint) tell(player, "Сохранённых точек нет.");
-      else { try { const w = JSON.parse(rawPoint); tell(player, w.name + ": " + w.x + ", " + w.y + ", " + w.z + " (" + w.dimension + ")"); } catch (e) { tell(player, "Данные точки повреждены."); } }
-    } else tell(player, "Используй: !cocos waypoint set <имя> | list | clear");
+      if (!points.length) tell(player, "Сохранённых точек нет.");
+      else tell(player, points.map(w => w.name + ": " + w.x + ", " + w.y + ", " + w.z + " (" + w.dimension + ")").join(" | "));
+    } else tell(player, "Используй: !cocos waypoint set <имя> | list | remove <имя> | clear");
     return;
   }
   if (args[1] === "team") {
@@ -565,18 +589,16 @@ system.runInterval(() => {
         lines.push("§bXYZ §f" + Math.floor(p.x) + " / " + Math.floor(p.y) + " / " + Math.floor(p.z));
       }
       if (isOn(player, "waypoints") && setting(player, "waypoints", "enabled", true)) {
-        const rawPoint = player.getDynamicProperty("cocos_waypoint_data");
-        if (rawPoint) {
-          try {
-            const w = JSON.parse(rawPoint);
-            if (w.dimension === player.dimension.id) {
-              const dx = w.x - player.location.x, dz = w.z - player.location.z;
-              const distance = Math.round(Math.sqrt(dx * dx + (w.y - player.location.y) ** 2 + dz * dz));
-              const direction = Math.round((Math.atan2(-dx, dz) * 180 / Math.PI + 360) % 360);
-              lines.push("§dМетка §f" + w.name + " §7" + distance + "м • " + direction + "°");
-            } else lines.push("§dМетка §7в другом измерении");
-          } catch (e) { console.warn("[CoCoS] Invalid waypoint data"); }
-        }
+        const points = loadWaypoints(player);
+        const currentDimension = points.filter(w => w.dimension === player.dimension.id)
+          .map(w => {
+            const dx = w.x - player.location.x, dy = w.y - player.location.y, dz = w.z - player.location.z;
+            return { name: w.name, distance: Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz)),
+              direction: Math.round((Math.atan2(-dx, dz) * 180 / Math.PI + 360) % 360) };
+          }).sort((a, b) => a.distance - b.distance).slice(0, 3);
+        if (currentDimension.length) {
+          lines.push("§dМЕТКИ §f" + currentDimension.map(w => w.name + " §7" + w.distance + "м • " + w.direction + "°").join(" §8/ §f"));
+        } else if (points.length) lines.push("§dМЕТКИ §7нет точек в этом измерении");
       }
       if (isOn(player, "teams") && setting(player, "teams", "show", true)) {
         const team = ["red", "blue", "green"].find(name => player.hasTag("cocos_team_" + name));
