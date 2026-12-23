@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
     LinearLayout header=row(); header.setPadding(12,0,12,0); header.setBackground(shape(PANEL,LINE));
     TextView logo=text("♛  CoCoS_CLIENT",25,CYAN); logo.setTypeface(null,Typeface.BOLD);
     header.addView(logo,new LinearLayout.LayoutParams(0,54,1));
-    header.addView(text(subtitle+"     •     v1.0.0",12,MUTED));
+    header.addView(text(subtitle+"     •     v"+BuildConfig.VERSION_NAME,12,MUTED));
     root.addView(header,new LinearLayout.LayoutParams(-1,56));
   }
   TextView button(String label, boolean primary){
@@ -178,9 +178,9 @@ public class MainActivity extends Activity {
   String compatibilityText(){
     String v=minecraftVersion();
     if(v==null) return "Minecraft не установлен";
-    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|[^0-9])1\\.21(?:\\.|[^0-9])").matcher(v);
-    if(m.find()) return "Minecraft "+v+" • ветка 1.21 распознана, проверка в игре не выполнена";
-    return "Minecraft "+v+" • пакет рассчитан на Bedrock 1.21.80; совместимость не подтверждена";
+    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|[^0-9])1\\.21\\.80(?:[^0-9]|$)").matcher(v);
+    if(m.find()) return "Minecraft "+v+" • версия 1.21.80 обнаружена, проверка в игре не выполнена";
+    return "Minecraft "+v+" • целевая версия Bedrock 1.21.80; совместимость не подтверждена";
   }
   void showHome(){
     page("MINECRAFT BEDROCK LAUNCHER");
@@ -311,7 +311,7 @@ public class MainActivity extends Activity {
     page("ACCESS KEY SYSTEM");
     LinearLayout panel=column(); panel.setPadding(18,14,18,14); panel.setBackground(shape(PANEL,LINE));
     panel.addView(text("🔒  CoCoS CLIENT — активация",23,CYAN));
-    panel.addView(text("Без подтверждённого ключа кнопка «Играть» заблокирована.",14,TEXT));
+    panel.addView(text("Без подтверждённого ключа функции CoCoS_CLIENT недоступны. Minecraft можно запускать отдельно.",14,TEXT));
     EditText input=new EditText(this); input.setSingleLine(true); input.setTextColor(TEXT);
     input.setHintTextColor(MUTED); input.setHint("Введи ключ доступа"); input.setBackground(shape(PANEL2,LINE));
     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,52);ip.setMargins(0,16,0,10);panel.addView(input,ip);
