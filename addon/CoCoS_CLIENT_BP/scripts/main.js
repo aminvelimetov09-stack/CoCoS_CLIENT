@@ -385,6 +385,9 @@ system.runInterval(() => {
   for (const id of previousPositions.keys()) {
     if (!onlineIds.has(id)) previousPositions.delete(id);
   }
+  for (const id of recentTargets.keys()) {
+    if (!onlineIds.has(id)) recentTargets.delete(id);
+  }
 }, 40);
 
 // Elytra Target: мягкая коррекция скорости в сторону ближайшего игрока.
