@@ -437,15 +437,19 @@ public class MainActivity extends Activity {
     if(opts.length==0){
       panel.addView(text("Для этого модуля пока нет подключённых игровых параметров. Переключатель доступен только для модулей, поддерживаемых Behavior Pack.",12,MUTED));
     }
-    int[] mins=new int[opts.length], maxs=new int[opts.length], defaults=new int[opts.length];
+    int[] mins=new int[opts.length], maxs=new int[opts.length], steps=new int[opts.length], defaults=new int[opts.length];
     for(int i=0;i<opts.length;i++){
       String o=opts[i];
-      mins[i]=o.contains("CPS")?1:o.contains("угол")?30:1;
-      maxs[i]=o.contains("CPS")?30:o.contains("угол")?180:o.contains("Дистанция")?128:20;
-      defaults[i]=o.contains("CPS")?(o.startsWith("Минимум")?8:12):o.contains("угол")?90:o.contains("Дистанция")?32:5;
+      mins[i]=1; maxs[i]=1; steps[i]=1; defaults[i]=1;
+      if(module.equals("KillAura") && o.equals("Радиус атаки")) { mins[i]=2; maxs[i]=6; defaults[i]=3; }
+      else if(module.equals("TriggerBot") && o.equals("Дистанция")) { mins[i]=3; maxs[i]=6; defaults[i]=3; }
+      else if(module.equals("TriggerBot") && o.equals("Задержка")) { mins[i]=6; maxs[i]=20; steps[i]=2; defaults[i]=10; }
+      else if((module.equals("Speed") && o.equals("Множитель скорости")) || (module.equals("High Jump") && o.equals("Высота прыжка"))) { mins[i]=1; maxs[i]=3; defaults[i]=2; }
+      else if(module.equals("Elytra Target") && o.equals("Дистанция")) { mins[i]=16; maxs[i]=128; steps[i]=16; defaults[i]=64; }
+      else if(module.equals("Health ESP") && o.equals("Дистанция отображения")) { mins[i]=4; maxs[i]=48; steps[i]=4; defaults[i]=24; }
     }
     for(int i=0;i<opts.length;i++){
-      final String option=opts[i]; final int min=mins[i], max=maxs[i], def=defaults[i];
+      final String option=opts[i]; final int min=mins[i], max=maxs[i], step=steps[i], def=defaults[i];
       LinearLayout line=column(); line.setPadding(8,2,8,2);
       LinearLayout labelRow=row();
       labelRow.addView(text(option,14,TEXT),new LinearLayout.LayoutParams(0,30,1));
@@ -453,16 +457,17 @@ public class MainActivity extends Activity {
       value.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
       labelRow.addView(value,new LinearLayout.LayoutParams(48,30));
       line.addView(labelRow);
-      SeekBar seek=new SeekBar(this); seek.setMax(max-min);
-      seek.setProgress(Math.max(0,Math.min(max-min,prefs.getInt(module+"_v_"+option,def)-min)));
+      SeekBar seek=new SeekBar(this); seek.setMax((max-min)/step);
+      int saved=Math.max(min,Math.min(max,prefs.getInt(module+"_v_"+option,def)));
+      seek.setProgress(Math.max(0,Math.min((max-min)/step,Math.round((saved-min)/(float)step))));
       seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
         public void onProgressChanged(SeekBar b,int p,boolean user){
-          int n=min+p; value.setText(String.valueOf(n));
+          int n=min+p*step; value.setText(String.valueOf(n));
           if(user)prefs.edit().putInt(module+"_v_"+option,n).apply();
         }
         public void onStartTrackingTouch(SeekBar b){}
         public void onStopTrackingTouch(SeekBar b){
-          BedrockCommandBridge.copySetting(MainActivity.this,module,option,b.getProgress()+min);
+          BedrockCommandBridge.copySetting(MainActivity.this,module,option,min+b.getProgress()*step);
         }
       });
       line.addView(seek);
