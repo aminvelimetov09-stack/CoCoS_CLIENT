@@ -19,7 +19,7 @@ jobs:
           gradle-version: '8.9'
       - name: Generate Android project
         run: |
-          mkdir -p app/src/main/java/com/cocos/purple
+          mkdir -p app/src/main/java/com/cocos/purple app/src/main/res/drawable
           cat > settings.gradle.kts <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
@@ -57,9 +57,19 @@ jobs:
             implementation("androidx.compose.ui:ui-tooling-preview")
           }
           EOF
+          cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#090511" android:pathData="M0,0h108v108h-108z"/>
+            <path android:fillColor="#321052" android:pathData="M8,8h92v92h-92z"/>
+            <path android:strokeColor="#B34DFF" android:strokeWidth="2" android:fillColor="#00000000" android:pathData="M8,8h92v92h-92z"/>
+            <path android:strokeColor="#D18AFF" android:strokeWidth="6" android:strokeLineCap="square" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M34,48L34,83 M34,66L68,42 M45,58L72,84"/>
+            <path android:fillColor="#D18AFF" android:pathData="M28,35L24,18L39,28L54,13L69,28L84,18L80,35z"/>
+            <path android:fillColor="#8B25D8" android:pathData="M28,38h52v5h-52z"/>
+          </vector>
+          EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="CoCoS_CLIENT" android:allowBackup="false">
+            <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="CoCoS_CLIENT" android:icon="@drawable/ic_launcher" android:allowBackup="false">
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
               </activity>
@@ -105,17 +115,20 @@ jobs:
             MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFB66CFF),background=Color(0xFF090511),surface=Color(0xFF1A1028))) {
               Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF260C42),Color(0xFF090511),Color(0xFF160A25)))).padding(22.dp),contentAlignment=Alignment.Center) {
                 if(splash) Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                  Text("♛",fontSize=72.sp,color=Color(0xFFCB91FF).copy(alpha=glow.value))
-                  Text("CoCoS_CLIENT",fontSize=32.sp,fontWeight=FontWeight.Black,color=Color.White,textAlign=TextAlign.Center,letterSpacing=1.5.sp)
-                  Spacer(Modifier.height(14.dp)); Box(Modifier.width(190.dp).height(2.dp).background(Brush.horizontalGradient(listOf(Color.Transparent,Color(0xFFB66CFF),Color.Transparent))))
-                  Spacer(Modifier.height(12.dp)); Text("PURPLE EDITION",color=Color(0xFFB66CFF),letterSpacing=4.sp,fontSize=10.sp)
+                  var written by remember { mutableIntStateOf(0) }
+                  LaunchedEffect(Unit) { while(written < 12) { delay(115); written++ } }
+                  Text("♛",fontSize=72.sp,color=Color(0xFFCB91FF).copy(alpha=glow.value), modifier=Modifier.graphicsLayer { scaleX=0.92f+glow.value*0.08f; scaleY=0.92f+glow.value*0.08f })
+                  val brand = "CoCoS_CLIENT"
+                  Text(brand.take(written),fontSize=32.sp,fontWeight=FontWeight.Black,color=Color.White,textAlign=TextAlign.Center,letterSpacing=1.5.sp)
+                  Spacer(Modifier.height(14.dp)); Box(Modifier.width((written*16).coerceAtMost(190).dp).height(2.dp).background(Brush.horizontalGradient(listOf(Color.Transparent,Color(0xFFB66CFF),Color.Transparent))))
+                  Spacer(Modifier.height(12.dp)); Text(if(written==12) "PURPLE EDITION" else "INITIALIZING",color=Color(0xFFB66CFF),letterSpacing=4.sp,fontSize=10.sp)
                 } else Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(14.dp)) {
                   Row(verticalAlignment=Alignment.CenterVertically) { Text("CoCoS_CLIENT",Modifier.weight(1f),fontSize=24.sp,fontWeight=FontWeight.Black,color=Color.White); Text(if(sound)"♫" else "♪",color=Color(0xFFB66CFF),modifier=Modifier.clickable { sound=!sound;tap() }.padding(8.dp)) }
                   if(page=="key") {
                     Spacer(Modifier.height(45.dp)); Text("ДОСТУП К КЛИЕНТУ",color=Color(0xFFB66CFF),letterSpacing=3.sp)
                     Text("Введи ключ",fontSize=27.sp,color=Color.White,fontWeight=FontWeight.Bold)
                     OutlinedTextField(key,{key=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ активации")})
-                    Button(onClick={tap(); if(key.trim()=="COCOS-DEMO-2026"){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
+                    Button(onClick={tap(); if(key.trim() in setOf("COCOS-START-2026","COCOS-PURPLE-2026","COCOS-KING-2026","COCOS-ELITE-2026")){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
                     Text(msg,color=Color(0xFFCB91FF))
                   } else {
                     Text("ГЛАВНОЕ МЕНЮ",fontSize=26.sp,fontWeight=FontWeight.Black,color=Color.White)
