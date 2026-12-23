@@ -9,7 +9,7 @@ Target: Minecraft Bedrock 1.21.80. This is an experimental Behavior Pack using t
 3. Open the target world's settings, enable the CoCoS_CLIENT behavior pack, and activate any required Script API experiments exposed by that Minecraft build.
 4. Enter the world and use `!cocos menu` in chat.
 
-## Implemented pack functions (25 code paths; runtime-unverified)
+## Implemented pack functions (28 code paths; runtime-unverified)
 
 - HUD — player coordinates in the action bar.
 - Radar — nearby entities available to the Script API; not wall-penetrating ESP.
@@ -28,6 +28,9 @@ Target: Minecraft Bedrock 1.21.80. This is an experimental Behavior Pack using t
 - Armor Status — reads equipped armor durability and displays remaining percentage or durability values.
 - Totem Counter — counts totems in the inventory and offhand.
 - Entity Inspector — after interacting with an entity, temporarily shows its name, distance, and optional type.
+- Break Counter — counts blocks broken during the current add-on session.
+- Kill Counter — counts entities eliminated by the player during the current add-on session.
+- Damage Tracker — shows the last outgoing damage value and/or the session total when the API reports it.
 
 Each function has its own in-game settings form. Settings are stored as player dynamic properties.
 
@@ -44,9 +47,9 @@ Each function has its own in-game settings form. Settings are stored as player d
 
 ## Compatibility and verification
 
-The 25 entries above are present in the add-on source; this is not proof that all functions work in-game. Runtime verification on Minecraft Bedrock 1.21.80 on Android has not yet been completed. GitHub Actions validates JavaScript syntax and manifest JSON, builds the Android APK, and packages the `.mcpack`; CI does not launch Minecraft or test gameplay behavior.
+The 28 entries above are present in the add-on source; this is not proof that all functions work in-game. Runtime verification on Minecraft Bedrock 1.21.80 on Android has not yet been completed. GitHub Actions validates JavaScript syntax and manifest JSON, builds the Android APK, and packages the `.mcpack`; CI does not launch Minecraft or test gameplay behavior.
 
-The add-on uses `@minecraft/server` 1.18.0 and `@minecraft/server-ui` 1.2.0. API availability and behavior must still be verified in the exact target game build. In particular, Auto Armor, Elytra Target, Target HUD, Armor Status, Totem Counter, and Entity Inspector require in-game testing.
+The add-on uses `@minecraft/server` 1.18.0 and `@minecraft/server-ui` 1.2.0. API availability and behavior must still be verified in the exact target game build. In particular, Auto Armor, Elytra Target, Target HUD, Armor Status, Totem Counter, Entity Inspector, and the event-based counters require in-game testing.
 
 The official Script API does not expose native client injection, camera/input control, or custom rendering. Therefore native KillAura, Reach, HitBox modification, Chams, true X-Ray, FreeCam, and similar client-side cheat functions are not implemented by this pack. Android launcher switches are local preferences and do not activate gameplay modules.
 
