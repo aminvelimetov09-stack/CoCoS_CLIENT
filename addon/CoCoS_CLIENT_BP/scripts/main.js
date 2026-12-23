@@ -934,24 +934,35 @@ system.runInterval(() => {
       const nextTick = killauraNextAttack.get(player.id) || 0;
       if (system.currentTick < nextTick) continue;
       const range = setting(player, "killaura", "range", 3);
-      const candidates = player.dimension.getEntities({ location: player.location, maxDistance: range })
-        .filter(target => {
-          if (!target || target.id === player.id || target.isValid === false) return false;
-          if (target.typeId === "minecraft:player") return setting(player, "killaura", "players", true);
-          if (target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb") return false;
-          return setting(player, "killaura", "mobs", false);
-        })
-        .map(target => {
-          const dx = target.location.x - player.location.x;
-          const dy = target.location.y - player.location.y;
-          const dz = target.location.z - player.location.z;
-          return { target, distance: Math.sqrt(dx * dx + dy * dy + dz * dz) };
-        })
-        .filter(item => item.distance <= range)
-        .sort((a, b) => a.distance - b.distance);
-      if (!candidates.length) continue;
-      const target = candidates[0].target;
-      if (target.dimension.id !== player.dimension.id) continue;
+      // Script API cannot reproduce native client combat input. Restrict this
+      // experimental helper to the first entity actually under the crosshair.
+      if (typeof player.getEntitiesFromViewDirection !== "function") continue;
+      const hits = player.getEntitiesFromViewDirection({ maxDistance: range });
+      const hit = hits.length ? hits[0] : undefined;
+      const target = hit && hit.entity;
+      if (!target || target.id === player.id || target.isValid === false ||
+          target.dimension.id !== player.dimension.id) continue;
+      if (target.typeId === "minecraft:player") {
+        if (!setting(player, "killaura", "players", true)) continue;
+      } else if (target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb" ||
+          !setting(player, "killaura", "mobs", false)) {
+        continue;
+      }
+      // Do not apply damage through a solid block when the block raycast API
+      // is available. The ray starts at the player's eye position.
+      if (typeof player.getBlockFromViewDirection === "function") {
+        const blockHit = player.getBlockFromViewDirection({ maxDistance: range });
+        if (blockHit && blockHit.block) {
+          const head = player.getHeadLocation();
+          const point = {
+            x: blockHit.block.location.x + blockHit.faceLocation.x,
+            y: blockHit.block.location.y + blockHit.faceLocation.y,
+            z: blockHit.block.location.z + blockHit.faceLocation.z
+          };
+          const blockDistance = Math.hypot(point.x - head.x, point.y - head.y, point.z - head.z);
+          if (blockDistance + 0.15 < hit.distance) continue;
+        }
+      }
       const damage = setting(player, "killaura", "damage", 1);
       const applied = target.applyDamage(damage, { cause: "entityAttack", damagingEntity: player });
       killauraNextAttack.set(player.id, system.currentTick + setting(player, "killaura", "delay", 10));
