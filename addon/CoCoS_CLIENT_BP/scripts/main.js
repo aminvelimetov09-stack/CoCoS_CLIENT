@@ -25,6 +25,7 @@ const FEATURES = {
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
   elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
+  triggerbot: { label: "Trigger Bot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] },
@@ -50,6 +51,7 @@ const lastDamage = new Map();
 const deathCounts = new Map();
 const damageTakenTotals = new Map();
 const lastDamageTaken = new Map();
+const triggerNextAttack = new Map();
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
@@ -587,6 +589,41 @@ system.runInterval(() => {
   for (const id of damageTakenTotals.keys()) { if (!onlineIds.has(id)) damageTakenTotals.delete(id); }
   for (const id of lastDamageTaken.keys()) { if (!onlineIds.has(id)) lastDamageTaken.delete(id); }
 }, 40);
+
+// Trigger Bot: проверяет сущность непосредственно под прицелом и наносит ограниченный урон с задержкой.
+system.runInterval(() => {
+  for (const player of world.getPlayers()) {
+    if (!isOn(player, "triggerbot")) {
+      triggerNextAttack.delete(player.id);
+      continue;
+    }
+    try {
+      const nextTick = triggerNextAttack.get(player.id) || 0;
+      if (system.currentTick < nextTick) continue;
+
+      const range = setting(player, "triggerbot", "range", 3);
+      const hits = player.getEntitiesFromViewDirection({ maxDistance: range });
+      const hit = hits.find(entry => {
+        const target = entry.entity;
+        if (!target || target.id === player.id || target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb") return false;
+        if (!setting(player, "triggerbot", "players", true) && target.typeId === "minecraft:player") return false;
+        return true;
+      });
+      if (!hit) continue;
+
+      const target = hit.entity;
+      const damage = setting(player, "triggerbot", "damage", 1);
+      const applied = target.applyDamage(damage, { cause: "entityAttack", damagingEntity: player });
+      triggerNextAttack.set(player.id, system.currentTick + setting(player, "triggerbot", "delay", 10));
+      if (applied) {
+        const name = target.nameTag || target.typeId.replace("minecraft:", "");
+        player.onScreenDisplay.setActionBar("§bCoCoS §7| §cTRIGGER §f" + name + " §7-" + damage + " HP");
+      }
+    } catch (error) {
+      console.warn("[CoCoS Trigger Bot] " + error);
+    }
+  }
+}, 1);
 
 // Elytra Target: мягкая коррекция скорости в сторону ближайшего игрока.
 // Работает только во время реального планирования на элитрах; не меняет камеру.
