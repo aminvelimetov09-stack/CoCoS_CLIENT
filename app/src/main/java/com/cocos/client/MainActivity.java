@@ -1,27 +1,160 @@
 package com.cocos.client;
-import android.app.*; import android.os.Bundle; import android.content.*; import android.graphics.Color; import android.graphics.Typeface; import android.graphics.drawable.GradientDrawable; import android.view.*; import android.widget.*; import java.util.*;
+
+import android.app.*;
+import android.os.Bundle;
+import android.content.*;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.*;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.*;
+import java.util.*;
+
 public class MainActivity extends Activity {
- final int BG=Color.rgb(7,13,23), PANEL=Color.rgb(14,25,40), CYAN=Color.rgb(0,210,255), TEXT=Color.rgb(225,242,250), MUTED=Color.rgb(126,157,177);
- final String[] cats={"Combat","Movement","Visuals","Player","Misc"};
- final String[][] names={
- {"KillAura","Target Aim","Aim Assist","TriggerBot","AutoClicker","Reach","HitBox","Criticals","AntiKnockback","Velocity","AutoTotem","AutoWeapon","AutoShield","Teams","Target HUD","CPS Counter","Hit Sounds","Kill Effects"},
- {"Elytra Fly","Elytra Target","Fly","Speed","Sprint","Long Jump","High Jump","Step","Spider","NoSlow","Air Jump","Safe Walk","Jesus","Bunny Hop","Glide","Auto Sprint","Motion Control"},
- {"ESP","Player ESP","Entity ESP","Tracers","NameTags","Health ESP","Item ESP","Chams","FullBright","X-Ray","Night Vision","FreeCam","Camera Clip","Waypoints"},
- {"Auto Eat","Auto Armor","Auto Tool","Auto Respawn","Inventory Manager","Fast Place","Fast Break","Auto Fish","Chest Stealer"},
- {"AntiAFK","Auto Reconnect","Chat Translator","Spammer","Discord RPC","Client Branding","Config Manager","Module Manager"}};
- int category=0; LinearLayout root; SharedPreferences prefs;
- public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);prefs=getSharedPreferences("cocos_settings",0);showHome();}
- GradientDrawable shape(int c,int s){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(18);if(s!=0)d.setStroke(1,s);return d;}
- TextView txt(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
- void base(String title){root=new LinearLayout(this);root.setOrientation(1);root.setPadding(18,16,18,16);root.setBackgroundColor(BG);setContentView(root);TextView brand=txt("♛  CoCoS_CLIENT",25,CYAN);brand.setTypeface(null,Typeface.BOLD);root.addView(brand,new LinearLayout.LayoutParams(-1,54));root.addView(txt(title,13,MUTED));}
- void showHome(){base("BEDROCK LAUNCHER  •  CYAN EDITION");TextView s=txt("Новая версия клиента · 2.0",15,TEXT);s.setPadding(0,20,0,20);root.addView(s);
- Button launch=new Button(this);launch.setText("ЗАПУСТИТЬ MINECRAFT");launch.setTextColor(Color.BLACK);launch.setBackground(shape(CYAN,0));root.addView(launch,new LinearLayout.LayoutParams(-1,58));launch.setOnClickListener(v->{Intent i=getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");if(i==null)Toast.makeText(this,"Minecraft Bedrock не найден",Toast.LENGTH_LONG).show();else startActivity(i);});
- Button menu=new Button(this);menu.setText("ОТКРЫТЬ МЕНЮ КЛИЕНТА");menu.setTextColor(TEXT);menu.setBackground(shape(PANEL,CYAN));root.addView(menu,new LinearLayout.LayoutParams(-1,56));menu.setOnClickListener(v->showMenu());
- TextView note=txt("Переключатели и параметры сохраняются локально. Игровые эффекты пока не подключены: для них нужна совместимая интеграция с конкретной сборкой Bedrock.",12,MUTED);note.setPadding(4,22,4,0);root.addView(note);}
- void showMenu(){base("CLIENT MODULES");HorizontalScrollView hsv=new HorizontalScrollView(this);LinearLayout tabs=new LinearLayout(this);for(int n=0;n<cats.length;n++){final int ix=n;Button b=new Button(this);b.setText(cats[n]);b.setTextColor(category==n?CYAN:TEXT);b.setBackground(shape(PANEL,category==n?CYAN:0));tabs.addView(b);b.setOnClickListener(v->{category=ix;showMenu();});}hsv.addView(tabs);root.addView(hsv);
- ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
- for(String name:names[category]){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(12,4,8,4);row.setBackground(shape(PANEL,0));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,58);rp.setMargins(0,5,0,5);list.addView(row,rp);TextView label=txt(name,15,TEXT);row.addView(label,new LinearLayout.LayoutParams(0,-1,1));Switch sw=new Switch(this);sw.setChecked(prefs.getBoolean("module_"+name,false));sw.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean("module_"+name,on).apply());row.addView(sw);row.setOnClickListener(v->showSettings(name));}
- Button back=new Button(this);back.setText("← НАЗАД");back.setOnClickListener(v->showHome());root.addView(back);}
- String[] settingsFor(String n){Map<String,String[]> m=new HashMap<>();m.put("KillAura",new String[]{"Range","CPS Min","CPS Max","Rotation Mode","Target Mode","Attack Mode","FOV","Players Only","Ignore Friends","Silent Rotation"});m.put("Target Aim",new String[]{"Target Type","Aim Point","Range","FOV","Prediction","Priority"});m.put("Aim Assist",new String[]{"Strength","FOV","Range","Smoothness","Aim Point"});m.put("TriggerBot",new String[]{"Trigger Delay","CPS","Target Filter","Weapon Check","Range"});m.put("AutoClicker",new String[]{"Left/Right Click","CPS Min/Max","Randomization","Click Mode"});m.put("Reach",new String[]{"Reach Distance","Vertical Reach","Horizontal Reach","Mode"});m.put("ESP",new String[]{"Render Mode","Color","Distance","Opacity","Thickness"});m.put("Fly",new String[]{"Fly Mode","Speed","Vertical Speed","Acceleration"});m.put("Speed",new String[]{"Speed Mode","Multiplier","Ground Check","Timer"});m.put("FullBright",new String[]{"Brightness","Gamma","Mode"});m.put("Config Manager",new String[]{"Save Config","Load Config","Profiles","Import/Export"});return m.getOrDefault(n,new String[]{"Mode","Range","Speed","Delay","Filter","Color","Enabled options"});}
- void showSettings(String name){base("SETTINGS  /  "+name);root.addView(txt("Параметры сохраняются на устройстве.",12,MUTED));for(String key:settingsFor(name)){LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);r.setPadding(10,2,10,2);r.setBackground(shape(PANEL,0));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,54);p.setMargins(0,5,0,5);root.addView(r,p);r.addView(txt(key,14,TEXT),new LinearLayout.LayoutParams(0,-1,1));EditText value=new EditText(this);value.setSingleLine(true);value.setTextColor(CYAN);value.setHintTextColor(MUTED);value.setHint("значение");value.setText(prefs.getString(name+"_"+key,""));value.setEms(7);r.addView(value);value.setOnFocusChangeListener((v,f)->{if(!f)prefs.edit().putString(name+"_"+key,value.getText().toString()).apply();});}Button back=new Button(this);back.setText("← К СПИСКУ");back.setOnClickListener(v->showMenu());root.addView(back);}
+  final int BG=Color.rgb(3,9,20), PANEL=Color.rgb(7,18,35), PANEL2=Color.rgb(10,27,49),
+    CYAN=Color.rgb(0,190,255), BLUE=Color.rgb(0,105,255), TEXT=Color.rgb(230,245,255),
+    MUTED=Color.rgb(130,164,190), LINE=Color.rgb(24,86,145);
+  final String[] cats={"Combat","Movement","Visuals","Player","Misc"};
+  final String[][] names={
+    {"KillAura","Target Aim","Aim Assist","TriggerBot","AutoClicker","Reach","HitBox","Criticals","AntiKnockback","Velocity","AutoTotem","AutoWeapon","AutoShield","Teams","Target HUD","CPS Counter","Hit Sounds","Kill Effects"},
+    {"Elytra Fly","Elytra Target","Fly","Speed","Sprint","Long Jump","High Jump","Step","Spider","NoSlow","Air Jump","Safe Walk","Jesus","Bunny Hop","Glide","Auto Sprint","Motion Control"},
+    {"ESP","Player ESP","Entity ESP","Tracers","NameTags","Health ESP","Item ESP","Chams","FullBright","X-Ray","Night Vision","FreeCam","Camera Clip","Waypoints"},
+    {"Auto Eat","Auto Armor","Auto Tool","Auto Respawn","Inventory Manager","Fast Place","Fast Break","Auto Fish","Chest Stealer"},
+    {"AntiAFK","Auto Reconnect","Chat Translator","Spammer","Discord RPC","Client Branding","Config Manager","Module Manager"}};
+  int category=0;
+  LinearLayout root;
+  SharedPreferences prefs;
+
+  public void onCreate(Bundle b){
+    super.onCreate(b);
+    setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+    getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+    prefs=getSharedPreferences("cocos_settings",0);
+    showHome();
+  }
+  GradientDrawable shape(int color,int stroke){
+    GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(14);
+    if(stroke!=0)d.setStroke(1,stroke); return d;
+  }
+  TextView text(String s,int size,int color){
+    TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
+    t.setGravity(Gravity.CENTER_VERTICAL); return t;
+  }
+  LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
+  LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+  void page(String subtitle){
+    root=column(); root.setPadding(12,9,12,9); root.setBackgroundColor(BG); setContentView(root);
+    LinearLayout header=row(); header.setPadding(12,0,12,0); header.setBackground(shape(PANEL,LINE));
+    TextView logo=text("♛  CoCoS_CLIENT",25,CYAN); logo.setTypeface(null,Typeface.BOLD);
+    header.addView(logo,new LinearLayout.LayoutParams(0,54,1));
+    header.addView(text(subtitle+"     •     v1.0.0",12,MUTED));
+    root.addView(header,new LinearLayout.LayoutParams(-1,56));
+  }
+  TextView button(String label, boolean primary){
+    TextView b=text(label,15,primary?Color.WHITE:TEXT); b.setGravity(Gravity.CENTER);
+    b.setTypeface(null,Typeface.BOLD); b.setBackground(shape(primary?BLUE:PANEL2,primary?CYAN:LINE));
+    return b;
+  }
+  void showHome(){
+    page("MINECRAFT BEDROCK LAUNCHER");
+    LinearLayout body=row(); body.setPadding(10,10,10,4);
+    LinearLayout brand=column(); brand.setGravity(Gravity.CENTER); brand.setBackground(shape(PANEL,LINE));
+    TextView emblem=text("♛",56,CYAN); emblem.setGravity(Gravity.CENTER); emblem.setTypeface(null,Typeface.BOLD);
+    TextView k=text("K",104,CYAN); k.setGravity(Gravity.CENTER); k.setTypeface(null,Typeface.BOLD);
+    TextView name=text("CoCoS_CLIENT",25,CYAN); name.setGravity(Gravity.CENTER); name.setTypeface(null,Typeface.BOLD);
+    brand.addView(emblem); brand.addView(k); brand.addView(name);
+    brand.addView(text("Лучший клиент для твоей игры",12,MUTED));
+    body.addView(brand,new LinearLayout.LayoutParams(0,-1,1.05f));
+    LinearLayout actions=column(); actions.setPadding(18,10,10,10); actions.setGravity(Gravity.CENTER);
+    actions.addView(text("Minecraft Bedrock Launcher",20,TEXT));
+    actions.addView(text("Тёмная тема • Cyan Edition",12,MUTED));
+    TextView play=button("▶   ИГРАТЬ",true);
+    LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,54); bp.setMargins(0,18,0,8);
+    actions.addView(play,bp);
+    play.setOnClickListener(v->{
+      Intent i=getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
+      if(i==null)Toast.makeText(this,"Установленный Minecraft Bedrock не найден",Toast.LENGTH_LONG).show();
+      else startActivity(i);
+    });
+    TextView settings=button("⚙   НАСТРОЙКИ",false);
+    LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,48);sp.setMargins(0,5,0,5);
+    actions.addView(settings,sp); settings.setOnClickListener(v->showSettingsHome());
+    TextView keys=button("⚿   КЛЮЧИ ДОСТУПА",false);
+    actions.addView(keys,sp); keys.setOnClickListener(v->showKeys());
+    actions.addView(text("Версия клиента: 1.0.0",11,MUTED));
+    body.addView(actions,new LinearLayout.LayoutParams(0,-1,1.15f));
+    root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+    root.addView(text("CoCoS_CLIENT  •  Bedrock 1.21  •  Неофициальный лаунчер",10,MUTED));
+  }
+  void showKeys(){
+    page("ACCESS KEY SYSTEM");
+    LinearLayout panel=column(); panel.setPadding(18,14,18,14); panel.setBackground(shape(PANEL,LINE));
+    panel.addView(text("🔒  Ключ система",23,CYAN));
+    panel.addView(text("Для доступа предусмотрена активация ключа. Введи выданный тебе ключ ниже.",14,TEXT));
+    EditText input=new EditText(this); input.setSingleLine(true); input.setTextColor(TEXT);
+    input.setHintTextColor(MUTED); input.setHint("Введи ключ доступа"); input.setBackground(shape(PANEL2,LINE));
+    LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,52);ip.setMargins(0,16,0,10);panel.addView(input,ip);
+    TextView activate=button("АКТИВИРОВАТЬ КЛЮЧ",true);
+    panel.addView(activate,new LinearLayout.LayoutParams(-1,48));
+    activate.setOnClickListener(v->Toast.makeText(this,"Проверка ключей ещё не подключена к серверу. Ключ не активирован.",Toast.LENGTH_LONG).show());
+    panel.addView(text("Статус: серверная проверка ещё не настроена",12,MUTED));
+    LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.setMargins(0,10,0,10);root.addView(panel,pp);
+    TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
+  }
+  void showSettingsHome(){
+    page("LAUNCHER SETTINGS");
+    LinearLayout p=column();p.setPadding(18,16,18,16);p.setBackground(shape(PANEL,LINE));
+    p.addView(text("Настройки лаунчера",22,CYAN));
+    p.addView(text("Оформление: тёмно-синее / голубой неон",15,TEXT));
+    p.addView(text("Режим экрана: альбомный",15,TEXT));
+    p.addView(text("Версия Minecraft: Bedrock 1.21",15,TEXT));
+    root.addView(p,new LinearLayout.LayoutParams(-1,0,1));
+    TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
+  }
+  void showMenu(){
+    page("CLIENT MENU");
+    LinearLayout content=row(); content.setGravity(Gravity.TOP);
+    LinearLayout nav=column();nav.setPadding(4,4,4,4);nav.setBackground(shape(PANEL,LINE));
+    String[] symbols={"⚔","➤","◉","♟","⚙"};
+    for(int i=0;i<cats.length;i++){
+      final int ix=i;TextView tab=button(symbols[i]+"  "+cats[i],category==i);
+      LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(145,48);tp.setMargins(0,3,0,3);nav.addView(tab,tp);
+      tab.setOnClickListener(v->{category=ix;showMenu();});
+    }
+    TextView brand=text("♛ K\nCoCoS_CLIENT",17,CYAN);brand.setGravity(Gravity.CENTER);nav.addView(brand);
+    content.addView(nav,new LinearLayout.LayoutParams(150,-1));
+    LinearLayout list=column();list.setPadding(7,4,7,4);list.setBackground(shape(PANEL,LINE));
+    ScrollView scroll=new ScrollView(this);scroll.addView(list);
+    for(String n:names[category]){
+      LinearLayout item=row();item.setPadding(8,0,8,0);item.setBackground(shape(PANEL2,LINE));
+      LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,42);rp.setMargins(0,2,0,2);list.addView(item,rp);
+      TextView label=text("◇  "+n,13,TEXT);item.addView(label,new LinearLayout.LayoutParams(0,-1,1));
+      Switch sw=new Switch(this);sw.setButtonTintList(null);sw.setChecked(prefs.getBoolean("module_"+n,false));
+      sw.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean("module_"+n,on).apply());item.addView(sw);
+      item.setOnClickListener(v->showModuleSettings(n));
+    }
+    content.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
+    LinearLayout details=column();details.setPadding(12,10,12,10);details.setBackground(shape(PANEL,LINE));
+    details.addView(text("Module Settings",19,CYAN));
+    details.addView(text("Выбери модуль, чтобы открыть его параметры.",13,MUTED));
+    content.addView(details,new LinearLayout.LayoutParams(0,-1,1));
+    root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+    TextView back=button("←  НАЗАД К ЛАУНЧЕРУ",false);root.addView(back,new LinearLayout.LayoutParams(-1,38));back.setOnClickListener(v->showHome());
+  }
+  void showModuleSettings(String module){
+    page("MODULE SETTINGS  /  "+module);
+    LinearLayout p=column();p.setPadding(14,12,14,12);p.setBackground(shape(PANEL,LINE));
+    p.addView(text("⚔  "+module,22,CYAN));
+    p.addView(text("Параметры интерфейса сохраняются локально. Они пока не воздействуют на игровую механику Bedrock.",13,MUTED));
+    String[] opts=module.equals("KillAura")?new String[]{"Range","CPS Min","CPS Max","FOV","Rotation Mode","Target Mode","Silent Rotation","Ignore Friends"}:new String[]{"Mode","Range","Speed","Delay","Filter","Color","Enabled"};
+    for(String option:opts){
+      LinearLayout r=row();r.setPadding(8,2,8,2);r.addView(text(option,14,TEXT),new LinearLayout.LayoutParams(0,44,1));
+      EditText value=new EditText(this);value.setSingleLine(true);value.setTextColor(CYAN);value.setHintTextColor(MUTED);value.setHint("—");value.setText(prefs.getString(module+"_"+option,""));
+      value.setEms(8);r.addView(value);value.setOnFocusChangeListener((v,focus)->{if(!focus)prefs.edit().putString(module+"_"+option,value.getText().toString()).apply();});
+      p.addView(r);
+    }
+    root.addView(p,new LinearLayout.LayoutParams(-1,0,1));
+    TextView back=button("←  К МЕНЮ",false);root.addView(back,new LinearLayout.LayoutParams(-1,42));back.setOnClickListener(v->showMenu());
+  }
 }
