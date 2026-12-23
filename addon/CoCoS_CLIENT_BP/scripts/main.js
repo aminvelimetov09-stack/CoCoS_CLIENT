@@ -288,7 +288,9 @@ function openMenu(player) {
     else if (result.selection === keys.length + 2) {
       tell(player, keys.map(k => FEATURES[k].label + ": " + (isOn(player, k) ? "ON" : "OFF")).join(" | "));
       system.run(() => openMenu(player));
-    }
+    } else if (result.selection === keys.length + 3) openWaypointMenu(player);
+    else if (result.selection === keys.length + 4) openTeamMenu(player);
+    else if (result.selection === keys.length + 5) openStatsMenu(player);
   }).catch(error => tell(player, "Ошибка меню: " + error));
 }
 
