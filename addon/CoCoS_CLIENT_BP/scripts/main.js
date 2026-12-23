@@ -371,6 +371,53 @@ system.runInterval(() => {
   }
 }, 1);
 
+// Elytra Target steering: applies a small velocity correction toward the nearest player.
+system.runInterval(() => {
+  const activePlayers = world.getPlayers();
+  for (const player of activePlayers) {
+    if (!isOn(player, "elytratarget")) continue;
+    try {
+      if (!player.isGliding) continue;
+      const radius = setting(player, "elytratarget", "distance", 64);
+      const strength = setting(player, "elytratarget", "strength", 2);
+      const origin = player.location;
+      let target;
+      let bestDistance = radius;
+      for (const candidate of activePlayers) {
+        if (candidate.id === player.id || candidate.dimension.id !== player.dimension.id) continue;
+        const dx = candidate.location.x - origin.x;
+        const dy = candidate.location.y - origin.y;
+        const dz = candidate.location.z - origin.z;
+        const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (distance < bestDistance) { bestDistance = distance; target = candidate; }
+      }
+      if (!target || bestDistance < 5) continue;
+      const velocity = target.getVelocity();
+      const dx = target.location.x + velocity.x * 5 - origin.x;
+      const dy = target.location.y + velocity.y * 5 - origin.y;
+      const dz = target.location.z + velocity.z * 5 - origin.z;
+      const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (length < 0.001) continue;
+      const current = player.getVelocity();
+      const desired = { x: dx / length * 1.25, y: dy / length * 1.25, z: dz / length * 1.25 };
+      let impulse = {
+        x: (desired.x - current.x) * 0.08,
+        y: (desired.y - current.y) * 0.08,
+        z: (desired.z - current.z) * 0.08
+      };
+      const magnitude = Math.sqrt(impulse.x ** 2 + impulse.y ** 2 + impulse.z ** 2);
+      const limit = 0.02 * strength;
+      if (magnitude > limit) {
+        const scale = limit / magnitude;
+        impulse = { x: impulse.x * scale, y: impulse.y * scale, z: impulse.z * scale };
+      }
+      player.applyImpulse(impulse);
+    } catch (error) {
+      console.warn("[CoCoS Elytra Target] " + error);
+    }
+  }
+}, 1);
+
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn) sessionStarts.set(player.id, system.currentTick);
   if (initialSpawn) system.runTimeout(() => {
