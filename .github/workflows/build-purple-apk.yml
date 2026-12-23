@@ -216,12 +216,9 @@ jobs:
                       drawPath(part,Color(0xFFDCB1FF),style=Stroke(width=w*.041f,cap=StrokeCap.Round,join=StrokeJoin.Round))
                       drawPath(part,Color.White.copy(alpha=.78f),style=Stroke(width=w*.010f,cap=StrokeCap.Round,join=StrokeJoin.Round))
                       if(eased>0f && eased<1f) {
-                        val tip=pm.getPosition(pm.length*eased)
-                        {
-                          val point=tip
-                          drawCircle(Color(0xFFB86BFF).copy(alpha=.28f),radius=w*.060f,center=point)
-                          drawCircle(Color.White.copy(alpha=.95f),radius=w*.012f,center=point)
-                        }
+                        val point=pm.getPosition(pm.length*eased)
+                        drawCircle(Color(0xFFB86BFF).copy(alpha=.28f),radius=w*.060f,center=point)
+                        drawCircle(Color.White.copy(alpha=.95f),radius=w*.012f,center=point)
                       }
                     }
                     fun stage(value: Float, from: Float, to: Float): Float = ((value-from)/(to-from)).coerceIn(0f,1f)
