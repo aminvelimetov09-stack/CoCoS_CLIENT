@@ -425,15 +425,18 @@ public class MainActivity extends Activity {
     });
     panel.addView(text("ИНДИВИДУАЛЬНЫЕ ПАРАМЕТРЫ",11,CYAN));
     String[] opts;
-    if(module.equals("KillAura")) opts=new String[]{"Радиус атаки","Минимум CPS","Максимум CPS","Угол обзора"};
-    else if(module.equals("Reach")) opts=new String[]{"Дальность"};
-    else if(module.equals("HitBox")) opts=new String[]{"Размер хитбокса"};
-    else if(module.equals("Speed")||module.equals("Fly")||module.equals("Elytra Fly")) opts=new String[]{"Множитель скорости"};
-    else if(module.contains("ESP")||module.equals("Tracers")||module.equals("Radar")) opts=new String[]{"Дистанция отображения"};
-    else if(module.equals("Jump")||module.equals("High Jump")||module.equals("Long Jump")) opts=new String[]{"Высота прыжка"};
-    else if(module.equals("AutoClicker")) opts=new String[]{"Минимум CPS","Максимум CPS"};
-    else if(module.equals("Night Vision")||module.equals("FullBright")) opts=new String[]{"Яркость"};
-    else opts=new String[]{"Дистанция","Скорость","Задержка"};
+    // Show only controls that have a real, validated command mapping in the
+    // embedded Bedrock pack. Never display generic sliders that do nothing.
+    if(module.equals("KillAura")) opts=new String[]{"Радиус атаки"};
+    else if(module.equals("TriggerBot")) opts=new String[]{"Дистанция","Задержка"};
+    else if(module.equals("Speed")) opts=new String[]{"Множитель скорости"};
+    else if(module.equals("High Jump")) opts=new String[]{"Высота прыжка"};
+    else if(module.equals("Elytra Target")) opts=new String[]{"Дистанция"};
+    else if(module.equals("Health ESP")) opts=new String[]{"Дистанция отображения"};
+    else opts=new String[0];
+    if(opts.length==0){
+      panel.addView(text("Для этого модуля пока нет подключённых игровых параметров. Переключатель доступен только для модулей, поддерживаемых Behavior Pack.",12,MUTED));
+    }
     int[] mins=new int[opts.length], maxs=new int[opts.length], defaults=new int[opts.length];
     for(int i=0;i<opts.length;i++){
       String o=opts[i];
