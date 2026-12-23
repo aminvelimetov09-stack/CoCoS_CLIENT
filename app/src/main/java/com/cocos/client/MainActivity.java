@@ -160,18 +160,76 @@ public class MainActivity extends Activity {
     TextView back=button("←  НАЗАД К ЛАУНЧЕРУ",false);root.addView(back,new LinearLayout.LayoutParams(-1,38));back.setOnClickListener(v->showHome());
   }
   void showModuleSettings(String module){
-    page("MODULE SETTINGS  /  "+module);
-    LinearLayout p=column();p.setPadding(14,12,14,12);p.setBackground(shape(PANEL,LINE));
-    p.addView(text("⚔  "+module,22,CYAN));
-    p.addView(text("Параметры интерфейса сохраняются локально. Игровое управление для этого модуля ещё не реализовано.",13,MUTED));
-    String[] opts=module.equals("KillAura")?new String[]{"Range","CPS Min","CPS Max","FOV","Rotation Mode","Target Mode","Silent Rotation","Ignore Friends"}:new String[]{"Mode","Range","Speed","Delay","Filter","Color","Enabled"};
-    for(String option:opts){
-      LinearLayout r=row();r.setPadding(8,2,8,2);r.addView(text(option,14,TEXT),new LinearLayout.LayoutParams(0,44,1));
-      EditText value=new EditText(this);value.setSingleLine(true);value.setTextColor(CYAN);value.setHintTextColor(MUTED);value.setHint("—");value.setText(prefs.getString(module+"_"+option,""));
-      value.setEms(8);r.addView(value);value.setOnFocusChangeListener((v,focus)->{if(!focus)prefs.edit().putString(module+"_"+option,value.getText().toString()).apply();});
-      p.addView(r);
+    page("MODULE CONTROL  /  "+module.toUpperCase());
+    LinearLayout panel=column(); panel.setPadding(16,12,16,12); panel.setBackground(shape(PANEL,LINE));
+    LinearLayout heading=row();
+    TextView title=text("◈  "+module,22,CYAN); title.setTypeface(null,Typeface.BOLD);
+    heading.addView(title,new LinearLayout.LayoutParams(0,48,1));
+    Switch enabledSwitch=new Switch(this);
+    enabledSwitch.setChecked(prefs.getBoolean("module_"+module,false));
+    enabledSwitch.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean("module_"+module,on).apply());
+    heading.addView(enabledSwitch);
+    panel.addView(heading);
+    TextView status=text("Состояние: "+(enabledSwitch.isChecked()?"ВКЛ":"ВЫКЛ"),12,MUTED);
+    panel.addView(status);
+    enabledSwitch.setOnCheckedChangeListener((v,on)->{
+      prefs.edit().putBoolean("module_"+module,on).apply();
+      status.setText("Состояние: "+(on?"ВКЛ":"ВЫКЛ"));
+    });
+    panel.addView(text("ИНДИВИДУАЛЬНЫЕ ПАРАМЕТРЫ",11,CYAN));
+    String[] opts;
+    if(module.equals("KillAura")) opts=new String[]{"Радиус атаки","Минимум CPS","Максимум CPS","Угол обзора"};
+    else if(module.equals("Reach")) opts=new String[]{"Дальность"};
+    else if(module.equals("HitBox")) opts=new String[]{"Размер хитбокса"};
+    else if(module.equals("Speed")||module.equals("Fly")||module.equals("Elytra Fly")) opts=new String[]{"Множитель скорости"};
+    else if(module.contains("ESP")||module.equals("Tracers")||module.equals("Radar")) opts=new String[]{"Дистанция отображения"};
+    else if(module.equals("Jump")||module.equals("High Jump")||module.equals("Long Jump")) opts=new String[]{"Высота прыжка"};
+    else if(module.equals("AutoClicker")) opts=new String[]{"Минимум CPS","Максимум CPS"};
+    else if(module.equals("Night Vision")||module.equals("FullBright")) opts=new String[]{"Яркость"};
+    else opts=new String[]{"Дистанция","Скорость","Задержка"};
+    int[] mins=new int[opts.length], maxs=new int[opts.length], defaults=new int[opts.length];
+    for(int i=0;i<opts.length;i++){
+      String o=opts[i];
+      mins[i]=o.contains("CPS")?1:o.contains("угол")?30:1;
+      maxs[i]=o.contains("CPS")?30:o.contains("угол")?180:o.contains("Дистанция")?128:20;
+      defaults[i]=o.contains("CPS")?(o.startsWith("Минимум")?8:12):o.contains("угол")?90:o.contains("Дистанция")?32:5;
     }
-    root.addView(p,new LinearLayout.LayoutParams(-1,0,1));
-    TextView back=button("←  К МЕНЮ",false);root.addView(back,new LinearLayout.LayoutParams(-1,42));back.setOnClickListener(v->showMenu());
+    for(int i=0;i<opts.length;i++){
+      final String option=opts[i]; final int min=mins[i], max=maxs[i], def=defaults[i];
+      LinearLayout line=column(); line.setPadding(8,2,8,2);
+      LinearLayout labelRow=row();
+      labelRow.addView(text(option,14,TEXT),new LinearLayout.LayoutParams(0,30,1));
+      TextView value=text(String.valueOf(prefs.getInt(module+"_v_"+option,def)),14,CYAN);
+      value.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+      labelRow.addView(value,new LinearLayout.LayoutParams(48,30));
+      line.addView(labelRow);
+      SeekBar seek=new SeekBar(this); seek.setMax(max-min);
+      seek.setProgress(Math.max(0,Math.min(max-min,prefs.getInt(module+"_v_"+option,def)-min)));
+      seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+        public void onProgressChanged(SeekBar b,int p,boolean user){
+          int n=min+p; value.setText(String.valueOf(n));
+          if(user)prefs.edit().putInt(module+"_v_"+option,n).apply();
+        }
+        public void onStartTrackingTouch(SeekBar b){}
+        public void onStopTrackingTouch(SeekBar b){}
+      });
+      line.addView(seek);
+      panel.addView(line);
+    }
+    TextView note=text("Примечание: параметры и переключатель пока сохраняются в лаунчере. Игровое действие доступно только у модулей, отдельно реализованных в Gameplay Pack.",11,MUTED);
+    note.setPadding(8,10,8,8);panel.addView(note);
+    LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.setMargins(0,8,0,8);root.addView(panel,pp);
+    LinearLayout actions=row();
+    TextView reset=button("СБРОСИТЬ ПАРАМЕТРЫ",false);
+    TextView back=button("←  К МЕНЮ",true);
+    LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,44,1);ap.setMargins(0,0,6,0);actions.addView(reset,ap);
+    LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,44,1);bp.setMargins(6,0,0,0);actions.addView(back,bp);
+    root.addView(actions);
+    reset.setOnClickListener(v->{
+      android.content.SharedPreferences.Editor e=prefs.edit();
+      for(String o:opts)e.remove(module+"_v_"+o);
+      e.apply();showModuleSettings(module);
+    });
+    back.setOnClickListener(v->showMenu());
   }
 }
