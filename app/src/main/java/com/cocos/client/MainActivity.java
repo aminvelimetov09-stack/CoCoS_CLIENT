@@ -194,17 +194,13 @@ public class MainActivity extends Activity {
     TextView play=button("▶   ИГРАТЬ",true);
     LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,54); bp.setMargins(0,18,0,8);
     actions.addView(play,bp);
-    TextView installPack=button("⬇   УСТАНОВИТЬ GAMEPLAY PACK",false);
+    TextView installPack=button("⚡   БЫСТРАЯ НАСТРОЙКА ДЛЯ ИГРЫ",false);
     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,46);ip.setMargins(0,4,0,6);
     actions.addView(installPack,ip);
-    installPack.setOnClickListener(v->installGameplayPack());
+    installPack.setOnClickListener(v->showQuickSetup());
     play.setOnClickListener(v->{
-      if(!prefs.getBoolean("key_verified",false)){
-        Toast.makeText(this,"Сначала активируй CoCoS_CLIENT действительным ключом.",Toast.LENGTH_LONG).show();
-        showKeys(); return;
-      }
       Intent i=getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
-      if(i==null)Toast.makeText(this,"Установленный Minecraft Bedrock не найден",Toast.LENGTH_LONG).show();
+      if(i==null)Toast.makeText(this,"Сначала установи Minecraft Bedrock.",Toast.LENGTH_LONG).show();
       else startActivity(i);
     });
     TextView overlay=button("◈   ПЛАВАЮЩЕЕ МЕНЮ",false);
@@ -231,6 +227,14 @@ public class MainActivity extends Activity {
     body.addView(actions,new LinearLayout.LayoutParams(0,-1,1.15f));
     root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
     root.addView(text("CoCoS_CLIENT  •  Bedrock 1.21–1.26  •  Неофициальный лаунчер",10,MUTED));
+  }
+  void showQuickSetup(){
+    new AlertDialog.Builder(this)
+      .setTitle("Быстрый старт CoCoS")
+      .setMessage("Сделаем почти всё автоматически.\n\n1. Нажми «Импортировать» и подтверди открытие пакета в Minecraft.\n2. Один раз открой настройки нужного мира → Наборы поведения → Активируй CoCoS_CLIENT.\n3. Запусти мир и напиши в чате !cocos menu.\n\nMinecraft не разрешает стороннему лаунчеру самостоятельно включать набор в мире — это единственный обязательный ручной шаг.")
+      .setNegativeButton("Позже",(d,w)->{})
+      .setPositiveButton("Импортировать",(d,w)->installGameplayPack())
+      .show();
   }
   void addAssetToZip(ZipOutputStream zip,String assetPath,String entryName) throws IOException {
     zip.putNextEntry(new ZipEntry(entryName));
