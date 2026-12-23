@@ -271,7 +271,13 @@ public class MainActivity extends Activity {
     }
   }
   boolean hasClientAccess(){
-    return prefs!=null && prefs.getBoolean("key_verified",false);
+    if(prefs==null || !prefs.getBoolean("key_verified",false)) return false;
+    long expiresAt=prefs.getLong("key_expires_at",0L);
+    if(expiresAt>0L && System.currentTimeMillis()/1000L>=expiresAt){
+      prefs.edit().putBoolean("key_verified",false).remove("key_expires_at").apply();
+      return false;
+    }
+    return true;
   }
   boolean requireClientAccess(){
     if(hasClientAccess()) return true;
@@ -315,11 +321,34 @@ public class MainActivity extends Activity {
     EditText input=new EditText(this); input.setSingleLine(true); input.setTextColor(TEXT);
     input.setHintTextColor(MUTED); input.setHint("Введи ключ доступа"); input.setBackground(shape(PANEL2,LINE));
     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,52);ip.setMargins(0,16,0,10);panel.addView(input,ip);
-    TextView activate=button("СЕРВЕР АКТИВАЦИИ НЕ ПОДКЛЮЧЁН",false);
-    activate.setEnabled(false);
-    activate.setAlpha(0.72f);
+    TextView activate=button("ПРОВЕРИТЬ КЛЮЧ",true);
     panel.addView(activate,new LinearLayout.LayoutParams(-1,48));
-    panel.addView(text("Ключи пока не проверяются: сервер активации и защищённый API не настроены. Ввод ключа не выдаёт доступ. Мы не сохраняем ключ как подтверждённый локально.",12,MUTED));
+    TextView result=text("Подключение выполняется только к настроенному HTTPS-серверу. Без ответа сервера доступ не выдаётся.",12,MUTED);
+    panel.addView(result);
+    activate.setOnClickListener(v->{
+      String entered=input.getText().toString().trim();
+      if(entered.isEmpty()){
+        result.setText("Введи ключ доступа.");
+        return;
+      }
+      activate.setEnabled(false);
+      activate.setText("ПРОВЕРЯЕМ...");
+      result.setText("Отправляем запрос на сервер активации...");
+      KeyActivationClient.activate(MainActivity.this,entered,(ok,message,expiresAt)->runOnUiThread(()->{
+        activate.setEnabled(true);
+        activate.setText("ПРОВЕРИТЬ КЛЮЧ");
+        result.setText(message);
+        if(ok){
+          prefs.edit().putBoolean("key_verified",true).putLong("key_expires_at",expiresAt).apply();
+          input.setText("");
+          Toast.makeText(MainActivity.this,"Доступ подтверждён сервером.",Toast.LENGTH_LONG).show();
+          showHome();
+        } else {
+          prefs.edit().putBoolean("key_verified",false).remove("key_expires_at").apply();
+        }
+      }));
+    });
+    panel.addView(text("Ключ не сохраняется в приложении. При отсутствии настроенного сервера или ответа сервера активация завершается отказом.",12,MUTED));
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.setMargins(0,10,0,10);root.addView(panel,pp);
     TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
   }
