@@ -114,7 +114,7 @@ jobs:
              androidx.compose.foundation.Canvas(Modifier.fillMaxSize()){val w=this.size.width;val h=this.size.height
               drawCircle(Color(0x223DFF83),w*.55f,androidx.compose.ui.geometry.Offset(w*.12f,h*.16f))
               drawCircle(Color(0x223DFF83),w*.38f,androidx.compose.ui.geometry.Offset(w*.88f,h*.62f))
-              for(i in 0..9){val x=w*(i/9f);drawLine(Color(0x5538A85C),androidx.compose.ui.geometry.Offset(x,0f),androidx.compose.ui.geometry.Offset(x+w*.12f,h*.24f),w*.012f);drawOval(leaf,androidx.compose.ui.geometry.Offset(x-w*.035f,h*.08f+(i%3)*h*.025f),androidx.compose.ui.Size(w*.10f,h*.035f))}
+              for(i in 0..9){val x=w*(i/9f);drawLine(Color(0x5538A85C),androidx.compose.ui.geometry.Offset(x,0f),androidx.compose.ui.geometry.Offset(x+w*.12f,h*.24f),w*.012f);drawOval(leaf,androidx.compose.ui.geometry.Offset(x-w*.035f,h*.08f+(i%3)*h*.025f),androidx.compose.ui.geometry.Size(w*.10f,h*.035f))}
              }
              Column(Modifier.fillMaxSize().padding(horizontal=16.dp, vertical=12.dp)){
               Row(verticalAlignment=Alignment.CenterVertically){Image(painter=painterResource(id=R.drawable.cocos_ghost),contentDescription="Призрак-кокос",modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text("CoCoS_CLIENT",color=lime,fontSize=23.sp,fontWeight=FontWeight.Black);Text("JUNGLE EDITION  •  BEDROCK",color=Color(0xFFB8D9C0),fontSize=9.sp,letterSpacing=1.4.sp)}}
