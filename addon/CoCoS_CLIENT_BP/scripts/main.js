@@ -25,6 +25,7 @@ const FEATURES = {
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] }
+  ,totemcounter: { label: "Totem Counter", kind: "totemcounter", settings: [{ key: "showZero", label: "Показывать, если тотемов нет", type: "toggle", default: true }] }
 };
 
 const previousPositions = new Map();
@@ -320,6 +321,26 @@ system.runInterval(() => {
             } catch (error) { lines.push("§cTARGET §f" + targetInfo.name); }
           }
         } else if (targetInfo) recentTargets.delete(player.id);
+      }
+      if (isOn(player, "totemcounter")) {
+        try {
+          const inventory = player.getComponent("minecraft:inventory");
+          const container = inventory && inventory.container;
+          if (container) {
+            let totems = 0;
+            for (let slot = 0; slot < container.size; slot++) {
+              const item = container.getItem(slot);
+              if (item && item.typeId === "minecraft:totem_of_undying") {
+                totems += item.amount;
+              }
+            }
+            if (totems > 0 || setting(player, "totemcounter", "showZero", true)) {
+              lines.push("§6TOTEMS §f" + totems);
+            }
+          }
+        } catch (error) {
+          console.warn("[CoCoS Totem Counter] " + error);
+        }
       }
       if (isOn(player, "armorstatus")) {
         try {
