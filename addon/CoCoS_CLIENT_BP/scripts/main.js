@@ -21,7 +21,7 @@ const FEATURES = {
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
-  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }] }
+  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }] }
 };
 
 const previousPositions = new Map();
@@ -312,6 +312,64 @@ system.runInterval(() => {
     if (!onlineIds.has(id)) previousPositions.delete(id);
   }
 }, 40);
+
+// Elytra Target: мягкая коррекция скорости в сторону ближайшего игрока.
+// Работает только во время реального планирования на элитрах; не меняет камеру.
+system.runInterval(() => {
+  const activePlayers = world.getPlayers();
+  for (const player of activePlayers) {
+    if (!isOn(player, "elytratarget")) continue;
+    try {
+      if (!player.isGliding) continue;
+      const radius = setting(player, "elytratarget", "distance", 64);
+      const strength = setting(player, "elytratarget", "strength", 2);
+      const origin = player.location;
+      let target = undefined;
+      let bestDistance = radius;
+      for (const candidate of activePlayers) {
+        if (candidate.id === player.id || candidate.dimension.id !== player.dimension.id) continue;
+        const dx = candidate.location.x - origin.x;
+        const dy = candidate.location.y - origin.y;
+        const dz = candidate.location.z - origin.z;
+        const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          target = candidate;
+        }
+      }
+      if (!target || bestDistance < 5) continue;
+
+      // Небольшое упреждение по текущей скорости цели помогает не отставать.
+      const targetVelocity = target.getVelocity();
+      const tx = target.location.x + targetVelocity.x * 6;
+      const ty = target.location.y + targetVelocity.y * 6;
+      const tz = target.location.z + targetVelocity.z * 6;
+      const dx = tx - origin.x;
+      const dy = ty - origin.y;
+      const dz = tz - origin.z;
+      const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (length < 0.001) continue;
+
+      const current = player.getVelocity();
+      const desiredSpeed = 1.35;
+      const desiredX = dx / length * desiredSpeed;
+      const desiredY = dy / length * desiredSpeed;
+      const desiredZ = dz / length * desiredSpeed;
+      let ix = (desiredX - current.x) * 0.10;
+      let iy = (desiredY - current.y) * 0.10;
+      let iz = (desiredZ - current.z) * 0.10;
+      const impulseLength = Math.sqrt(ix * ix + iy * iy + iz * iz);
+      const maxImpulse = 0.025 * strength;
+      if (impulseLength > maxImpulse) {
+        const scale = maxImpulse / impulseLength;
+        ix *= scale; iy *= scale; iz *= scale;
+      }
+      player.applyImpulse({ x: ix, y: iy, z: iz });
+    } catch (error) {
+      console.warn("[CoCoS Elytra Target] " + error);
+    }
+  }
+}, 1);
 
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn) sessionStarts.set(player.id, system.currentTick);
