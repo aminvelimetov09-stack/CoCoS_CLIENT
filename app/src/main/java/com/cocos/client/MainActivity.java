@@ -12,6 +12,9 @@ import android.provider.Settings;
 import android.net.Uri;
 import android.os.Build;
 import android.widget.*;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
 import java.util.*;
 
 public class MainActivity extends Activity {
@@ -45,6 +48,44 @@ public class MainActivity extends Activity {
     getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
     prefs=getSharedPreferences("cocos_settings",0);
     showHome();
+    handleModuleShortcut(getIntent());
+  }
+  @Override protected void onNewIntent(Intent intent){
+    super.onNewIntent(intent);
+    setIntent(intent);
+    handleModuleShortcut(intent);
+  }
+  void handleModuleShortcut(Intent intent){
+    if(intent==null || !"com.cocos.client.ACTION_TOGGLE_MODULE".equals(intent.getAction())) return;
+    String module=intent.getStringExtra("module_name");
+    if(module==null || module.trim().isEmpty()) return;
+    boolean enabled=!prefs.getBoolean("module_"+module,false);
+    prefs.edit().putBoolean("module_"+module,enabled).apply();
+    showHome();
+    Toast.makeText(this,module+": "+(enabled?"ВКЛ":"ВЫКЛ")+" (сохранено в лаунчере)",Toast.LENGTH_LONG).show();
+    intent.setAction(null);
+  }
+  void createModuleShortcut(String module){
+    if(Build.VERSION.SDK_INT<26){
+      Toast.makeText(this,"Ярлыки функций требуют Android 8.0 или новее.",Toast.LENGTH_LONG).show();
+      return;
+    }
+    ShortcutManager manager=getSystemService(ShortcutManager.class);
+    if(manager==null || !manager.isRequestPinShortcutSupported()){
+      Toast.makeText(this,"Этот лаунчер рабочего стола не поддерживает закрепление ярлыков.",Toast.LENGTH_LONG).show();
+      return;
+    }
+    Intent launch=new Intent(this,MainActivity.class);
+    launch.setAction("com.cocos.client.ACTION_TOGGLE_MODULE");
+    launch.putExtra("module_name",module);
+    launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    ShortcutInfo shortcut=new ShortcutInfo.Builder(this,"module_"+module.replaceAll("[^A-Za-z0-9_]","_"))
+      .setShortLabel(module.length()>10?module.substring(0,10):module)
+      .setLongLabel("Переключить "+module+" — CoCoS_CLIENT")
+      .setIcon(Icon.createWithResource(this,android.R.drawable.ic_media_play))
+      .setIntent(launch).build();
+    manager.requestPinShortcut(shortcut,null);
+    Toast.makeText(this,"Запрос на создание ярлыка отправлен.",Toast.LENGTH_LONG).show();
   }
   GradientDrawable shape(int color,int stroke){
     GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(14);
@@ -278,7 +319,10 @@ public class MainActivity extends Activity {
       line.addView(seek);
       panel.addView(line);
     }
-    TextView note=text("Примечание: параметры и переключатель пока сохраняются в лаунчере. Игровое действие доступно только у модулей, отдельно реализованных в Gameplay Pack.",11,MUTED);
+    TextView shortcut=button("＋  СОЗДАТЬ ЯРЛЫК НА РАБОЧЕМ СТОЛЕ",false);
+    LinearLayout.LayoutParams sh=new LinearLayout.LayoutParams(-1,42);sh.setMargins(0,8,0,4);panel.addView(shortcut,sh);
+    shortcut.setOnClickListener(v->createModuleShortcut(module));
+    TextView note=text("Ярлык переключает сохранённый переключатель в лаунчере. Прямое включение игрового модуля через Minecraft пока не подключено; для этого нужен отдельный мост с Gameplay Pack.",11,MUTED);
     note.setPadding(8,10,8,8);panel.addView(note);
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.setMargins(0,8,0,8);root.addView(panel,pp);
     LinearLayout actions=row();
