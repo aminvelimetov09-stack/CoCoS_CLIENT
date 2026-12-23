@@ -56,6 +56,21 @@ public class MainActivity extends Activity {
     b.setTypeface(null,Typeface.BOLD); b.setBackground(shape(primary?BLUE:PANEL2,primary?CYAN:LINE));
     return b;
   }
+  String minecraftVersion(){
+    try {
+      android.content.pm.PackageInfo info=getPackageManager().getPackageInfo("com.mojang.minecraftpe",0);
+      String v=info.versionName;
+      if(v==null || v.trim().isEmpty()) v="версия не указана";
+      return v;
+    } catch(Exception e) { return null; }
+  }
+  String compatibilityText(){
+    String v=minecraftVersion();
+    if(v==null) return "Minecraft не установлен";
+    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|[^0-9])(1\\\\.21|1\\\\.26|26)(?:\\\\.|[^0-9])").matcher(v);
+    if(m.find()) return "Minecraft "+v+" • лаунчер распознал версию";
+    return "Minecraft "+v+" • совместимость не подтверждена";
+  }
   void showHome(){
     page("MINECRAFT BEDROCK LAUNCHER");
     LinearLayout body=row(); body.setPadding(10,10,10,4);
@@ -83,22 +98,22 @@ public class MainActivity extends Activity {
     actions.addView(settings,sp); settings.setOnClickListener(v->showSettingsHome());
     TextView keys=button("⚿   КЛЮЧИ ДОСТУПА",false);
     actions.addView(keys,sp); keys.setOnClickListener(v->showKeys());
-    actions.addView(text("Версия клиента: 1.0.0",11,MUTED));
+    actions.addView(text(compatibilityText(),11,MUTED));
     body.addView(actions,new LinearLayout.LayoutParams(0,-1,1.15f));
     root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-    root.addView(text("CoCoS_CLIENT  •  Bedrock 1.21  •  Неофициальный лаунчер",10,MUTED));
+    root.addView(text("CoCoS_CLIENT  •  Bedrock 1.21–1.26  •  Неофициальный лаунчер",10,MUTED));
   }
   void showKeys(){
     page("ACCESS KEY SYSTEM");
     LinearLayout panel=column(); panel.setPadding(18,14,18,14); panel.setBackground(shape(PANEL,LINE));
     panel.addView(text("🔒  Ключ система",23,CYAN));
-    panel.addView(text("Для доступа предусмотрена активация ключа. Введи выданный тебе ключ ниже.",14,TEXT));
+    panel.addView(text("Сервер проверки ключей пока не подключён. Ввод ключа не активирует клиент.",14,TEXT));
     EditText input=new EditText(this); input.setSingleLine(true); input.setTextColor(TEXT);
-    input.setHintTextColor(MUTED); input.setHint("Введи ключ доступа"); input.setBackground(shape(PANEL2,LINE));
+    input.setHintTextColor(MUTED); input.setHint("Проверка временно недоступна"); input.setEnabled(false); input.setBackground(shape(PANEL2,LINE));
     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,52);ip.setMargins(0,16,0,10);panel.addView(input,ip);
-    TextView activate=button("АКТИВИРОВАТЬ КЛЮЧ",true);
+    TextView activate=button("СЕРВЕР КЛЮЧЕЙ НЕ ПОДКЛЮЧЁН",false);
     panel.addView(activate,new LinearLayout.LayoutParams(-1,48));
-    activate.setOnClickListener(v->Toast.makeText(this,"Проверка ключей ещё не подключена к серверу. Ключ не активирован.",Toast.LENGTH_LONG).show());
+    activate.setOnClickListener(v->Toast.makeText(this,"Активация станет доступна после подключения сервера.",Toast.LENGTH_LONG).show());
     panel.addView(text("Статус: серверная проверка ещё не настроена",12,MUTED));
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.setMargins(0,10,0,10);root.addView(panel,pp);
     TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
@@ -109,7 +124,8 @@ public class MainActivity extends Activity {
     p.addView(text("Настройки лаунчера",22,CYAN));
     p.addView(text("Оформление: тёмно-синее / голубой неон",15,TEXT));
     p.addView(text("Режим экрана: альбомный",15,TEXT));
-    p.addView(text("Версия Minecraft: Bedrock 1.21",15,TEXT));
+    p.addView(text("Обнаружение Minecraft: "+compatibilityText(),15,TEXT));
+    p.addView(text("Распознавание версии не означает, что игровые модули уже поддерживаются.",12,MUTED));
     root.addView(p,new LinearLayout.LayoutParams(-1,0,1));
     TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
   }
@@ -147,7 +163,7 @@ public class MainActivity extends Activity {
     page("MODULE SETTINGS  /  "+module);
     LinearLayout p=column();p.setPadding(14,12,14,12);p.setBackground(shape(PANEL,LINE));
     p.addView(text("⚔  "+module,22,CYAN));
-    p.addView(text("Параметры интерфейса сохраняются локально. Они пока не воздействуют на игровую механику Bedrock.",13,MUTED));
+    p.addView(text("Параметры интерфейса сохраняются локально. Игровое управление для этого модуля ещё не реализовано.",13,MUTED));
     String[] opts=module.equals("KillAura")?new String[]{"Range","CPS Min","CPS Max","FOV","Rotation Mode","Target Mode","Silent Rotation","Ignore Friends"}:new String[]{"Mode","Range","Speed","Delay","Filter","Color","Enabled"};
     for(String option:opts){
       LinearLayout r=row();r.setPadding(8,2,8,2);r.addView(text(option,14,TEXT),new LinearLayout.LayoutParams(0,44,1));
