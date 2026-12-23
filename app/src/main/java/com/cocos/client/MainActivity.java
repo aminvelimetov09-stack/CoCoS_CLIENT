@@ -83,6 +83,12 @@ public class MainActivity extends Activity {
     if(intent==null || !"com.cocos.client.ACTION_TOGGLE_MODULE".equals(intent.getAction())) return;
     String module=intent.getStringExtra("module_name");
     if(module==null || module.trim().isEmpty()) return;
+    if(!hasClientAccess()){
+      intent.setAction(null);
+      showKeys();
+      Toast.makeText(this,"Сначала активируй ключ, чтобы использовать функции клиента.",Toast.LENGTH_LONG).show();
+      return;
+    }
     boolean enabled=!prefs.getBoolean("module_"+module,false);
     prefs.edit().putBoolean("module_"+module,enabled).apply();
     showHome();
@@ -160,7 +166,7 @@ public class MainActivity extends Activity {
     TextView name=text("CoCoS_CLIENT",25,CYAN); name.setGravity(Gravity.CENTER); name.setTypeface(null,Typeface.BOLD);
     brand.addView(emblem); brand.addView(k); brand.addView(name);
     brand.addView(text("Лучший клиент для твоей игры",12,MUTED));
-    TextView openMenu=text("ОТКРЫТЬ МЕНЮ КЛИЕНТА  →",12,CYAN);openMenu.setGravity(Gravity.CENTER);brand.addView(openMenu,new LinearLayout.LayoutParams(-1,42));brand.setOnClickListener(v->showMenu());openMenu.setOnClickListener(v->showMenu());
+    TextView openMenu=text(hasClientAccess()?"ОТКРЫТЬ МЕНЮ КЛИЕНТА  →":"🔒  АКТИВИРУЙ КЛЮЧ ДЛЯ ДОСТУПА",12,CYAN);openMenu.setGravity(Gravity.CENTER);brand.addView(openMenu,new LinearLayout.LayoutParams(-1,42));brand.setOnClickListener(v->showMenu());openMenu.setOnClickListener(v->showMenu());
     body.addView(brand,new LinearLayout.LayoutParams(0,-1,1.05f));
     LinearLayout actions=column(); actions.setPadding(18,10,10,10); actions.setGravity(Gravity.CENTER);
     actions.addView(text("Minecraft Bedrock Launcher",20,TEXT));
@@ -186,7 +192,7 @@ public class MainActivity extends Activity {
     actions.addView(settings,sp); settings.setOnClickListener(v->showSettingsHome());
     TextView keys=button("⚿   КЛЮЧИ ДОСТУПА",false);
     actions.addView(keys,sp); keys.setOnClickListener(v->showKeys());
-    actions.addView(text(compatibilityText(),11,MUTED));
+    actions.addView(text(hasClientAccess()?"Доступ к функциям: активирован на этом устройстве":"Доступ к функциям: требуется ключ активации",11,MUTED));\n    actions.addView(text(compatibilityText(),11,MUTED));
     LinearLayout progressCard=column(); progressCard.setPadding(10,7,10,7);
     progressCard.setBackground(shape(PANEL2,LINE));
     LinearLayout progressHead=row();
