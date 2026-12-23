@@ -2,7 +2,6 @@ package com.cocos.client;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.provider.Settings;
 import org.json.JSONObject;
 import java.io.*;
 import java.net.HttpURLConnection;
