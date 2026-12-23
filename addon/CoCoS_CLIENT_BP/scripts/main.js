@@ -36,7 +36,10 @@ const FEATURES = {
   killcounter: { label: "Kill Counter", kind: "killcounter", settings: [{ key: "show", label: "Показывать число устранений", type: "toggle", default: true }] },
   damagetracker: { label: "Damage Tracker", kind: "damagetracker", settings: [{ key: "showLast", label: "Показывать последний урон", type: "toggle", default: true }, { key: "showTotal", label: "Показывать сумму урона", type: "toggle", default: true }] },
   deathcounter: { label: "Death Counter", kind: "deathcounter", settings: [{ key: "show", label: "Показывать число смертей", type: "toggle", default: true }] },
-  damagetaken: { label: "Damage Taken", kind: "damagetaken", settings: [{ key: "showLast", label: "Показывать последний полученный урон", type: "toggle", default: true }, { key: "showTotal", label: "Показывать сумму полученного урона", type: "toggle", default: true }] }
+  damagetaken: { label: "Damage Taken", kind: "damagetaken", settings: [{ key: "showLast", label: "Показывать последний полученный урон", type: "toggle", default: true }, { key: "showTotal", label: "Показывать сумму полученного урона", type: "toggle", default: true }] },
+  inventoryhud: { label: "Inventory HUD", kind: "inventoryhud", settings: [{ key: "showSlots", label: "Показывать занятые слоты", type: "toggle", default: true }] },
+  blockinspector: { label: "Block Inspector", kind: "blockinspector", settings: [{ key: "distance", label: "Дальность проверки блока", type: "slider", min: 3, max: 12, step: 1, default: 6 }] },
+  playercounter: { label: "Player Counter", kind: "playercounter", settings: [{ key: "distance", label: "Радиус подсчёта игроков", type: "slider", min: 8, max: 128, step: 8, default: 64 }] }
 };
 
 const previousPositions = new Map();
@@ -315,6 +318,46 @@ system.runInterval(() => {
     try {
       if (!sessionStarts.has(player.id)) sessionStarts.set(player.id, system.currentTick);
       const lines = [];
+      if (isOn(player, "inventoryhud")) {
+        try {
+          const inventory = player.getComponent("minecraft:inventory");
+          const container = inventory && inventory.container;
+          if (container) {
+            let occupied = 0, total = 0;
+            for (let slot = 0; slot < container.size; slot++) {
+              const item = container.getItem(slot);
+              if (item) { occupied++; total += item.amount; }
+            }
+            const showSlots = setting(player, "inventoryhud", "showSlots", true);
+            lines.push("§6INV §f" + total + " предметов" + (showSlots ? " §7• " + occupied + "/" + container.size + " слотов" : ""));
+          }
+        } catch (error) { console.warn("[CoCoS Inventory HUD] " + error); }
+      }
+      if (isOn(player, "blockinspector")) {
+        try {
+          if (typeof player.getBlockFromViewDirection === "function") {
+            const hit = player.getBlockFromViewDirection({ maxDistance: setting(player, "blockinspector", "distance", 6) });
+            if (hit && hit.block) {
+              const b = hit.block.location;
+              const type = hit.block.typeId.replace("minecraft:", "");
+              lines.push("§eBLOCK §f" + type + " §7" + b.x + " " + b.y + " " + b.z);
+            } else lines.push("§eBLOCK §7нет блока перед вами");
+          }
+        } catch (error) { console.warn("[CoCoS Block Inspector] " + error); }
+      }
+      if (isOn(player, "playercounter")) {
+        try {
+          const radius = setting(player, "playercounter", "distance", 64);
+          const nearbyPlayers = world.getPlayers().filter(other => {
+            if (other.id === player.id || other.dimension.id !== player.dimension.id) return false;
+            const dx = other.location.x - player.location.x;
+            const dy = other.location.y - player.location.y;
+            const dz = other.location.z - player.location.z;
+            return dx * dx + dy * dy + dz * dz <= radius * radius;
+          });
+          lines.push("§dPLAYERS §f" + nearbyPlayers.length + " §7в радиусе " + radius);
+        } catch (error) { console.warn("[CoCoS Player Counter] " + error); }
+      }
       if (isOn(player, "breakcounter") && setting(player, "breakcounter", "show", true)) lines.push("§6BLOCKS §f" + (breakCounts.get(player.id) || 0));
       if (isOn(player, "killcounter") && setting(player, "killcounter", "show", true)) lines.push("§cKILLS §f" + (killCounts.get(player.id) || 0));
       if (isOn(player, "deathcounter") && setting(player, "deathcounter", "show", true)) lines.push("§cDEATHS §f" + (deathCounts.get(player.id) || 0));
