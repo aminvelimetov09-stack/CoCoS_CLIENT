@@ -1,0 +1,92 @@
+package com.cocos.client;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.IBinder;
+import android.view.*;
+import android.widget.*;
+
+public class ClientOverlayService extends Service {
+  private WindowManager wm;
+  private View overlay;
+  private boolean expanded=false;
+  private final int bg=Color.rgb(5,13,27), panel=Color.rgb(8,24,44), cyan=Color.rgb(0,190,255), white=Color.rgb(230,245,255);
+  @Override public void onCreate(){
+    super.onCreate();
+    startClientForeground();
+    wm=(WindowManager)getSystemService(WINDOW_SERVICE);
+    showOverlay();
+  }
+  private void startClientForeground(){
+    String channel="cocos_overlay";
+    if(Build.VERSION.SDK_INT>=26){
+      NotificationChannel ch=new NotificationChannel(channel,"CoCoS floating menu",NotificationManager.IMPORTANCE_LOW);
+      ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);
+    }
+    Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,channel):new Notification.Builder(this);
+    b.setSmallIcon(android.R.drawable.ic_menu_view).setContentTitle("CoCoS_CLIENT")
+      .setContentText("Плавающее меню активно").setOngoing(true);
+    Notification n=b.build();
+    if(Build.VERSION.SDK_INT>=34){
+      startForeground(4401,n,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+    } else startForeground(4401,n);
+  }
+  private GradientDrawable shape(int color){
+    GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(18);
+    d.setStroke(2,cyan); return d;
+  }
+  private TextView label(String value,int size){
+    TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(white);
+    t.setGravity(Gravity.CENTER);return t;
+  }
+  private void showOverlay(){
+    LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(10,7,10,8);root.setBackground(shape(bg));
+    LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
+    TextView title=label("♛ K  CoCoS_CLIENT",16);title.setTextColor(cyan);title.setTypeface(null,Typeface.BOLD);
+    header.addView(title,new LinearLayout.LayoutParams(0,42,1));
+    TextView close=label("×",23);header.addView(close,new LinearLayout.LayoutParams(38,42));
+    root.addView(header);
+    TextView hint=label("NATIVE OVERLAY • BEDROCK BRIDGE NOT CONNECTED",9);hint.setTextColor(cyan);root.addView(hint);
+    LinearLayout modules=new LinearLayout(this);modules.setOrientation(1);
+    String[] names={"HUD","Radar","Night Vision","Speed","High Jump","Waypoints"};
+    for(String name:names){
+      LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+      TextView text=label(name,13);text.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
+      row.addView(text,new LinearLayout.LayoutParams(0,38,1));
+      Switch toggle=new Switch(this);toggle.setOnCheckedChangeListener((button,on)->{
+        getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,on).apply();
+      });
+      toggle.setChecked(getSharedPreferences("cocos_overlay",0).getBoolean(name,false));
+      row.addView(toggle);modules.addView(row);
+      View line=new View(this);line.setBackgroundColor(Color.rgb(24,86,145));modules.addView(line,new LinearLayout.LayoutParams(-1,1));
+    }
+    root.addView(modules);
+    TextView stop=label("ЗАКРЫТЬ ПЛАВАЮЩЕЕ МЕНЮ",11);stop.setTextColor(cyan);root.addView(stop,new LinearLayout.LayoutParams(-1,40));
+    close.setOnClickListener(v->stopSelf());stop.setOnClickListener(v->stopSelf());
+    header.setOnTouchListener(new View.OnTouchListener(){
+      int startX,startY;float downX,downY;
+      public boolean onTouch(View v,MotionEvent e){
+        if(e.getAction()==MotionEvent.ACTION_DOWN){startX=params.x;startY=params.y;downX=e.getRawX();downY=e.getRawY();return true;}
+        if(e.getAction()==MotionEvent.ACTION_MOVE){params.x=startX+(int)(e.getRawX()-downX);params.y=startY+(int)(e.getRawY()-downY);wm.updateViewLayout(overlay,params);return true;}
+        return true;
+      }
+    });
+    overlay=root;
+    params=new WindowManager.LayoutParams(
+      WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,
+      Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,
+      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+      PixelFormat.TRANSLUCENT);
+    params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=18;params.y=110;
+    wm.addView(overlay,params);
+  }
+  private WindowManager.LayoutParams params;
+  @Override public int onStartCommand(Intent intent,int flags,int startId){return START_STICKY;}
+  @Override public void onDestroy(){if(overlay!=null&&wm!=null){try{wm.removeView(overlay);}catch(Exception ignored){}overlay=null;}super.onDestroy();}
+  @Override public IBinder onBind(Intent intent){return null;}
+}
