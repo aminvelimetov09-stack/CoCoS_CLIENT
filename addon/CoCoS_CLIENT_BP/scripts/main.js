@@ -27,7 +27,10 @@ const FEATURES = {
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] },
   totemcounter: { label: "Totem Counter", kind: "totemcounter", settings: [{ key: "showZero", label: "Показывать, если тотемов нет", type: "toggle", default: true }] },
   entityinspector: { label: "Entity Inspector", kind: "entityinspector", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }, { key: "showType", label: "Показывать тип сущности", type: "toggle", default: true }] },
-  lowhealthalert: { label: "Low Health Alert", kind: "lowhealthalert", settings: [{ key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 4, max: 16, step: 2, default: 8 }, { key: "cooldown", label: "Интервал предупреждений (сек)", type: "slider", min: 2, max: 10, step: 1, default: 4 }] }
+  lowhealthalert: { label: "Low Health Alert", kind: "lowhealthalert", settings: [{ key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 4, max: 16, step: 2, default: 8 }, { key: "cooldown", label: "Интервал предупреждений (сек)", type: "slider", min: 2, max: 10, step: 1, default: 4 }] },
+  breakcounter: { label: "Break Counter", kind: "breakcounter", settings: [{ key: "show", label: "Показывать число блоков", type: "toggle", default: true }] },
+  killcounter: { label: "Kill Counter", kind: "killcounter", settings: [{ key: "show", label: "Показывать число устранений", type: "toggle", default: true }] },
+  damagetracker: { label: "Damage Tracker", kind: "damagetracker", settings: [{ key: "showLast", label: "Показывать последний урон", type: "toggle", default: true }, { key: "showTotal", label: "Показывать сумму урона", type: "toggle", default: true }] }
 };
 
 const previousPositions = new Map();
@@ -35,6 +38,10 @@ const sessionStarts = new Map();
 const recentTargets = new Map();
 const recentInspections = new Map();
 const nextHealthAlert = new Map();
+const breakCounts = new Map();
+const killCounts = new Map();
+const damageTotals = new Map();
+const lastDamage = new Map();
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
@@ -212,12 +219,36 @@ function command(player, raw) {
   tell(player, cfg.label + ": " + (on ? "ON" : "OFF"));
 }
 
+world.afterEvents.playerBreakBlock.subscribe(event => {
+  try {
+    const player = event.player;
+    if (player && isOn(player, "breakcounter")) breakCounts.set(player.id, (breakCounts.get(player.id) || 0) + 1);
+  } catch (error) { console.warn("[CoCoS Break Counter] " + error); }
+});
+
+world.afterEvents.entityDie.subscribe(event => {
+  try {
+    const attacker = event.damageSource && event.damageSource.damagingEntity;
+    if (!attacker || attacker.typeId !== "minecraft:player" || !isOn(attacker, "killcounter")) return;
+    if (event.deadEntity && event.deadEntity.id === attacker.id) return;
+    killCounts.set(attacker.id, (killCounts.get(attacker.id) || 0) + 1);
+  } catch (error) { console.warn("[CoCoS Kill Counter] " + error); }
+});
+
 world.afterEvents.entityHurt.subscribe(event => {
   try {
     const attacker = event.damageSource && event.damageSource.damagingEntity;
     if (!attacker || attacker.typeId !== "minecraft:player" || !isOn(attacker, "targethud")) return;
     const target = event.hurtEntity;
     if (!target || target.id === attacker.id) return;
+    if (isOn(attacker, "damagetracker")) {
+      const amount = Number(event.damage);
+      if (Number.isFinite(amount) && amount > 0) {
+        lastDamage.set(attacker.id, amount);
+        damageTotals.set(attacker.id, (damageTotals.get(attacker.id) || 0) + amount);
+      }
+    }
+    if (!isOn(attacker, "targethud")) return;
     recentTargets.set(attacker.id, {
       entity: target,
       name: target.nameTag || target.typeId.replace("minecraft:", ""),
@@ -268,6 +299,14 @@ system.runInterval(() => {
     try {
       if (!sessionStarts.has(player.id)) sessionStarts.set(player.id, system.currentTick);
       const lines = [];
+      if (isOn(player, "breakcounter") && setting(player, "breakcounter", "show", true)) lines.push("§6BLOCKS §f" + (breakCounts.get(player.id) || 0));
+      if (isOn(player, "killcounter") && setting(player, "killcounter", "show", true)) lines.push("§cKILLS §f" + (killCounts.get(player.id) || 0));
+      if (isOn(player, "damagetracker")) {
+        const parts = [];
+        if (setting(player, "damagetracker", "showLast", true) && lastDamage.has(player.id)) parts.push("последний " + lastDamage.get(player.id).toFixed(1));
+        if (setting(player, "damagetracker", "showTotal", true)) parts.push("всего " + (damageTotals.get(player.id) || 0).toFixed(1));
+        if (parts.length) lines.push("§cDAMAGE §f" + parts.join(" • "));
+      }
       if (isOn(player, "lowhealthalert")) {
         try {
           const health = player.getComponent("minecraft:health");
@@ -495,6 +534,10 @@ system.runInterval(() => {
   for (const id of nextHealthAlert.keys()) {
     if (!onlineIds.has(id)) nextHealthAlert.delete(id);
   }
+  for (const id of breakCounts.keys()) { if (!onlineIds.has(id)) breakCounts.delete(id); }
+  for (const id of killCounts.keys()) { if (!onlineIds.has(id)) killCounts.delete(id); }
+  for (const id of damageTotals.keys()) { if (!onlineIds.has(id)) damageTotals.delete(id); }
+  for (const id of lastDamage.keys()) { if (!onlineIds.has(id)) lastDamage.delete(id); }
 }, 40);
 
 // Elytra Target: мягкая коррекция скорости в сторону ближайшего игрока.
