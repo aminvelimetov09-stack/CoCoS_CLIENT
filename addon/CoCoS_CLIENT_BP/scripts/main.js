@@ -42,7 +42,10 @@ const FEATURES = {
   damagetaken: { label: "Damage Taken", kind: "damagetaken", settings: [{ key: "showLast", label: "Показывать последний полученный урон", type: "toggle", default: true }, { key: "showTotal", label: "Показывать сумму полученного урона", type: "toggle", default: true }] },
   inventoryhud: { label: "Inventory HUD", kind: "inventoryhud", settings: [{ key: "showSlots", label: "Показывать занятые слоты", type: "toggle", default: true }] },
   blockinspector: { label: "Block Inspector", kind: "blockinspector", settings: [{ key: "distance", label: "Дальность проверки блока", type: "slider", min: 3, max: 12, step: 1, default: 6 }] },
-  playercounter: { label: "Player Counter", kind: "playercounter", settings: [{ key: "distance", label: "Радиус подсчёта игроков", type: "slider", min: 8, max: 128, step: 8, default: 64 }] }
+  playercounter: { label: "Player Counter", kind: "playercounter", settings: [{ key: "distance", label: "Радиус подсчёта игроков", type: "slider", min: 8, max: 128, step: 8, default: 64 }] },
+  combocounter: { label: "Combo Counter", kind: "combocounter", settings: [{ key: "window", label: "Окно между попаданиями (тики)", type: "slider", min: 10, max: 60, step: 5, default: 30 }, { key: "showBest", label: "Показывать лучший комбо", type: "toggle", default: true }] },
+  targetstreak: { label: "Target Streak", kind: "targetstreak", settings: [{ key: "window", label: "Окно серии (тики)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
+  hitrhythm: { label: "Hit Rhythm", kind: "hitrhythm", settings: [{ key: "showAverage", label: "Показывать средний интервал", type: "toggle", default: true }] }
 };
 
 const previousPositions = new Map();
@@ -61,6 +64,9 @@ const triggerNextAttack = new Map();
 const killauraNextAttack = new Map();
 const clickTpNextUse = new Map();
 const crystalAuraNextHit = new Map();
+const comboStates = new Map();
+const targetStreakStates = new Map();
+const hitRhythmStates = new Map();
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
@@ -272,6 +278,35 @@ world.afterEvents.entityHurt.subscribe(event => {
     if (isOn(attacker, "damagetracker") && Number.isFinite(amount) && amount > 0) {
       lastDamage.set(attacker.id, amount);
       damageTotals.set(attacker.id, (damageTotals.get(attacker.id) || 0) + amount);
+    }
+    if (Number.isFinite(amount) && amount > 0) {
+      const now = system.currentTick;
+      if (isOn(attacker, "combocounter")) {
+        const previous = comboStates.get(attacker.id);
+        const windowTicks = setting(attacker, "combocounter", "window", 30);
+        const count = previous && now - previous.lastTick <= windowTicks ? previous.count + 1 : 1;
+        const best = Math.max(previous ? previous.best : 0, count);
+        comboStates.set(attacker.id, { count, best, lastTick: now });
+        const bestText = setting(attacker, "combocounter", "showBest", true) ? " §7• рекорд " + best : "";
+        attacker.onScreenDisplay.setActionBar("§bCoCoS §7| §dCOMBO x" + count + bestText);
+      }
+      if (isOn(attacker, "targetstreak")) {
+        const previous = targetStreakStates.get(attacker.id);
+        const windowTicks = setting(attacker, "targetstreak", "window", 30);
+        const count = previous && previous.targetId === target.id && now - previous.lastTick <= windowTicks ? previous.count + 1 : 1;
+        targetStreakStates.set(attacker.id, { targetId: target.id, count, lastTick: now });
+        attacker.onScreenDisplay.setActionBar("§bCoCoS §7| §cTARGET STREAK x" + count + " §7→ §f" + (target.nameTag || target.typeId.replace("minecraft:", "")));
+      }
+      if (isOn(attacker, "hitrhythm")) {
+        const previous = hitRhythmStates.get(attacker.id);
+        const gap = previous ? now - previous.lastTick : 0;
+        const samples = previous ? Math.min(previous.samples + 1, 8) : 1;
+        const total = previous ? previous.total + gap : 0;
+        hitRhythmStates.set(attacker.id, { lastTick: now, samples, total });
+        if (setting(attacker, "hitrhythm", "showAverage", true) && samples > 1) {
+          attacker.onScreenDisplay.setActionBar("§bCoCoS §7| §eHIT RHYTHM §f" + (total / (samples - 1) / 20).toFixed(2) + "с между ударами");
+        }
+      }
     }
     if (!isOn(attacker, "targethud")) return;
     recentTargets.set(attacker.id, {
@@ -637,6 +672,9 @@ system.runInterval(() => {
   for (const id of deathCounts.keys()) { if (!onlineIds.has(id)) deathCounts.delete(id); }
   for (const id of damageTakenTotals.keys()) { if (!onlineIds.has(id)) damageTakenTotals.delete(id); }
   for (const id of lastDamageTaken.keys()) { if (!onlineIds.has(id)) lastDamageTaken.delete(id); }
+  for (const id of comboStates.keys()) { if (!onlineIds.has(id)) comboStates.delete(id); }
+  for (const id of targetStreakStates.keys()) { if (!onlineIds.has(id)) targetStreakStates.delete(id); }
+  for (const id of hitRhythmStates.keys()) { if (!onlineIds.has(id)) hitRhythmStates.delete(id); }
 }, 40);
 
 
