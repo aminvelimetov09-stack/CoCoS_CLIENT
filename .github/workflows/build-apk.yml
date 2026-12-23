@@ -55,7 +55,7 @@ jobs:
           }
           GRADLE
           cat > app/src/main/AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">\n            <queries><package android:name="com.mojang.minecraftpe"/></queries>
             <application android:allowBackup="false" android:label="CoCoS_CLIENT" android:icon="@drawable/cocos_ghost" android:theme="@android:style/Theme.Material.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
             </application>
@@ -67,7 +67,7 @@ jobs:
           import androidx.activity.ComponentActivity
           import androidx.activity.compose.setContent
           import androidx.compose.foundation.Image
-          import androidx.compose.ui.res.painterResource
+          import androidx.compose.ui.res.painterResource\n          import androidx.compose.ui.platform.LocalContext
           import androidx.compose.foundation.background
           import androidx.compose.foundation.clickable
           import androidx.compose.foundation.gestures.detectDragGestures
@@ -98,7 +98,7 @@ jobs:
           "v3k7n1q5m9x2b6d8f4a0c3r7p1","x6b2m8q4n9v1k5d3f7a0c6r2p8")
           class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);val prefs=getSharedPreferences("cocos",0);setContent{Screen(prefs.getBoolean("ok",false),{prefs.edit().putBoolean("ok",true).apply()})}}}
           @Composable fun Screen(unlocked:Boolean,onUnlock:()->Unit){
-           var page by remember { mutableStateOf(if(unlocked) "home" else "home") }; var key by remember { mutableStateOf("") }; var notice by remember { mutableStateOf("") }
+           val context=LocalContext.current\n           fun launchMinecraft(){ val intent=context.packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe"); if(intent!=null) context.startActivity(intent) else Toast.makeText(context,"Minecraft Bedrock не найден. Установи игру и попробуй снова.",Toast.LENGTH_LONG).show() }\n           var page by remember { mutableStateOf(if(unlocked) "home" else "home") }; var key by remember { mutableStateOf("") }; var notice by remember { mutableStateOf("") }
            var size by remember { mutableFloatStateOf(1f) }; var x by remember { mutableIntStateOf(0) }; var y by remember { mutableIntStateOf(0) }
            var tab by remember { mutableStateOf("Combat") }; val toggles= remember { mutableStateMapOf<String,Boolean>() }
            val groups=mapOf("Combat" to listOf("KillAura","AimAssist","TriggerBot","AutoClicker","ElytraTarget","Reach Display","CPS Counter","Hitbox Display","Target HUD"),"Movement" to listOf("Elytra Helper","Sprint","AutoSprint","Speedometer","Motion Tracker","Jump Boost Display","Coordinates"),"Render" to listOf("PlayerESP","BlockESP","EntityESP","Tracers","NameTags","ItemESP","StorageESP","FullBright","Zoom","Chest Highlight"),"Player" to listOf("Player Info","Health Display","Armor Display","Inventory HUD","Potion Effects","Ping Display","FPS Display","Keystrokes HUD"),"World" to listOf("World Info","Biome Display","Time Display","Weather Display","Waypoints","Direction HUD","Coordinates HUD"),"Performance" to listOf("FPS Boost","Low Graphics","Reduce Particles","HUD Optimization","Battery Saver"))
