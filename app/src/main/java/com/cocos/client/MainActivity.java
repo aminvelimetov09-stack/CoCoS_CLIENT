@@ -16,6 +16,10 @@ import android.provider.Settings;
 import android.net.Uri;
 import android.os.Build;
 import android.widget.*;
+import androidx.core.content.FileProvider;
+import java.io.*;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
@@ -190,6 +194,10 @@ public class MainActivity extends Activity {
     TextView play=button("▶   ИГРАТЬ",true);
     LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,54); bp.setMargins(0,18,0,8);
     actions.addView(play,bp);
+    TextView installPack=button("⬇   УСТАНОВИТЬ GAMEPLAY PACK",false);
+    LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,46);ip.setMargins(0,4,0,6);
+    actions.addView(installPack,ip);
+    installPack.setOnClickListener(v->installGameplayPack());
     play.setOnClickListener(v->{
       if(!prefs.getBoolean("key_verified",false)){
         Toast.makeText(this,"Сначала активируй CoCoS_CLIENT действительным ключом.",Toast.LENGTH_LONG).show();
@@ -223,6 +231,34 @@ public class MainActivity extends Activity {
     body.addView(actions,new LinearLayout.LayoutParams(0,-1,1.15f));
     root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
     root.addView(text("CoCoS_CLIENT  •  Bedrock 1.21–1.26  •  Неофициальный лаунчер",10,MUTED));
+  }
+  void addAssetToZip(ZipOutputStream zip,String assetPath,String entryName) throws IOException {
+    zip.putNextEntry(new ZipEntry(entryName));
+    try(InputStream in=getAssets().open(assetPath)){
+      byte[] buffer=new byte[8192]; int read;
+      while((read=in.read(buffer))!=-1) zip.write(buffer,0,read);
+    }
+    zip.closeEntry();
+  }
+  void installGameplayPack(){
+    try {
+      File pack=new File(getCacheDir(),"CoCoS_CLIENT-Gameplay-Pack.mcpack");
+      try(ZipOutputStream zip=new ZipOutputStream(new FileOutputStream(pack))){
+        addAssetToZip(zip,"cocos_pack/manifest.json","manifest.json");
+        addAssetToZip(zip,"cocos_pack/scripts/main.js","scripts/main.js");
+      }
+      Uri uri=FileProvider.getUriForFile(this,getPackageName()+".fileprovider",pack);
+      Intent intent=new Intent(Intent.ACTION_VIEW);
+      intent.setDataAndType(uri,"application/zip");
+      intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      if(getPackageManager().resolveActivity(intent,0)==null){
+        Toast.makeText(this,"Minecraft не открыл файл автоматически. Установи Minecraft Bedrock и попробуй снова.",Toast.LENGTH_LONG).show();
+        return;
+      }
+      startActivity(intent);
+    } catch(Exception e) {
+      Toast.makeText(this,"Не удалось подготовить Gameplay Pack: "+e.getMessage(),Toast.LENGTH_LONG).show();
+    }
   }
   boolean hasClientAccess(){
     return prefs!=null && prefs.getBoolean("key_verified",false);
