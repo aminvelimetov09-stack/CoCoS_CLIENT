@@ -208,7 +208,8 @@ public class MainActivity extends Activity {
     actions.addView(settings,sp); settings.setOnClickListener(v->showSettingsHome());
     TextView keys=button("⚿   КЛЮЧИ ДОСТУПА",false);
     actions.addView(keys,sp); keys.setOnClickListener(v->showKeys());
-    actions.addView(text(hasClientAccess()?"Доступ к функциям: активирован на этом устройстве":"Доступ к функциям: требуется ключ активации",11,MUTED));\n    actions.addView(text(compatibilityText(),11,MUTED));
+    actions.addView(text(hasClientAccess()?"Доступ к функциям: активирован на этом устройстве":"Доступ к функциям: требуется ключ активации",11,MUTED));
+    actions.addView(text(compatibilityText(),11,MUTED));
     LinearLayout progressCard=column(); progressCard.setPadding(10,7,10,7);
     progressCard.setBackground(shape(PANEL2,LINE));
     LinearLayout progressHead=row();
