@@ -85,11 +85,31 @@ function setting(player, feature, key, fallback) {
   return spec.min + Math.round((bounded - spec.min) / spec.step) * spec.step;
 }
 function tell(player, message) { player.sendMessage(PREFIX + message); }
+function themeColor(player) {
+  const theme = player.getDynamicProperty("cocos_theme");
+  return theme === "green" ? "§a" : theme === "white" ? "§f" : theme === "black" ? "§8" : "§b";
+}
+function openThemeSettings(player) {
+  const color = themeColor(player);
+  const form = new ActionFormData().title(color + "CoCoS • Цвет меню")
+    .body("Выбери оформление игрового меню. Настройка сохраняется для твоего игрока.");
+  form.button("§b💙 Cyan — оригинальная");
+  form.button("§a💚 Green — зелёная");
+  form.button("§f🤍 White — светлая");
+  form.button("§8🖤 Black — чёрная");
+  form.show(player).then(result => {
+    if (result.canceled || result.selection === undefined) return;
+    const themes = ["cyan", "green", "white", "black"];
+    player.setDynamicProperty("cocos_theme", themes[result.selection]);
+    tell(player, "Цветовая тема сохранена. Открой меню заново, чтобы увидеть оформление.");
+    system.run(() => openMenu(player));
+  }).catch(error => tell(player, "Не удалось открыть выбор темы: " + error));
+}
 
 function openSettings(player, feature) {
   const cfg = FEATURES[feature];
   if (!cfg) return;
-  const form = new ModalFormData().title("CoCoS • " + cfg.label);
+  const form = new ModalFormData().title(themeColor(player) + "CoCoS • " + cfg.label);
   for (const s of cfg.settings) {
     const current = setting(player, feature, s.key, s.default);
     if (s.type === "toggle") form.toggle(s.label, current);
@@ -103,21 +123,25 @@ function openSettings(player, feature) {
 }
 
 function openSettingsList(player) {
-  const form = new ActionFormData().title("CoCoS • Настройки").body("Выбери функцию для настройки:");
-  for (const key of Object.keys(FEATURES)) form.button(FEATURES[key].label);
+  const keys = Object.keys(FEATURES);
+  const form = new ActionFormData().title(themeColor(player) + "CoCoS • Настройки").body("Выбери функцию для настройки:");
+  for (const key of keys) form.button(FEATURES[key].label);
+  form.button("🎨 Цвет игрового меню");
   form.show(player).then(result => {
     if (result.canceled || result.selection === undefined) return;
-    const key = Object.keys(FEATURES)[result.selection];
-    if (key) openSettings(player, key);
+    if (result.selection < keys.length) openSettings(player, keys[result.selection]);
+    else if (result.selection === keys.length) openThemeSettings(player);
   }).catch(error => tell(player, "Ошибка меню: " + error));
 }
 
 function openMenu(player) {
   const keys = Object.keys(FEATURES);
-  const form = new ActionFormData().title("♛ CoCoS_CLIENT").body("Игровые функции • нажми для включения или выключения");
-  for (const key of keys) form.button((isOn(player, key) ? "§a[ON] §r" : "§7[OFF] §r") + FEATURES[key].label);
-  form.button("⚙ Настройки функций");
-  form.button("Статус всех функций");
+  const color = themeColor(player);
+  const form = new ActionFormData().title(color + "♛ CoCoS_CLIENT").body(color + "Игровые функции • нажми для включения или выключения");
+  for (const key of keys) form.button((isOn(player, key) ? "§a[ON] §r" : "§7[OFF] §r") + color + FEATURES[key].label);
+  form.button(color + "⚙ Настройки функций");
+  form.button(color + "🎨 Цвет меню");
+  form.button(color + "Статус всех функций");
   form.show(player).then(result => {
     if (result.canceled || result.selection === undefined) return;
     if (result.selection < keys.length) {
@@ -130,7 +154,8 @@ function openMenu(player) {
       tell(player, FEATURES[key].label + ": " + (next ? "ON" : "OFF"));
       system.run(() => openMenu(player));
     } else if (result.selection === keys.length) openSettingsList(player);
-    else if (result.selection === keys.length + 1) {
+    else if (result.selection === keys.length + 1) openThemeSettings(player);
+    else if (result.selection === keys.length + 2) {
       tell(player, keys.map(k => FEATURES[k].label + ": " + (isOn(player, k) ? "ON" : "OFF")).join(" | "));
       system.run(() => openMenu(player));
     }
