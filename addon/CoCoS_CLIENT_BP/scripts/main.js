@@ -1,102 +1,138 @@
 import { world, system } from "@minecraft/server";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 
 const PREFIX = "§b[CoCoS]§r ";
 const FEATURES = {
-  hud: { kind: "hud", label: "HUD" },
-  radar: { kind: "radar", label: "Radar" },
-  nightvision: { kind: "effect", id: "night_vision", amplifier: 0, label: "Night Vision" },
-  speed: { kind: "effect", id: "speed", amplifier: 1, label: "Speed" },
-  highjump: { kind: "effect", id: "jump_boost", amplifier: 1, label: "High Jump" },
-  fastbreak: { kind: "effect", id: "haste", amplifier: 1, label: "Fast Break" },
-  strength: { kind: "effect", id: "strength", amplifier: 0, label: "Strength" },
-  resistance: { kind: "effect", id: "resistance", amplifier: 0, label: "Resistance" },
-  waterbreathing: { kind: "effect", id: "water_breathing", amplifier: 0, label: "Water Breathing" },
-  slowfall: { kind: "effect", id: "slow_falling", amplifier: 0, label: "Slow Falling" }
+  hud: { label: "HUD", kind: "hud", settings: [{ key: "enabled", label: "Показывать координаты", type: "toggle", default: true }] },
+  radar: { label: "Radar", kind: "radar", settings: [{ key: "distance", label: "Радиус радара", type: "slider", min: 4, max: 64, step: 4, default: 16 }] },
+  nightvision: { label: "Night Vision", kind: "effect", id: "night_vision", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
+  speed: { label: "Speed", kind: "effect", id: "speed", settings: [{ key: "level", label: "Уровень скорости", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
+  highjump: { label: "High Jump", kind: "effect", id: "jump_boost", settings: [{ key: "level", label: "Высота прыжка", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
+  fastbreak: { label: "Fast Break", kind: "effect", id: "haste", settings: [{ key: "level", label: "Уровень копания", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
+  strength: { label: "Strength", kind: "effect", id: "strength", settings: [{ key: "level", label: "Уровень силы", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
+  resistance: { label: "Resistance", kind: "effect", id: "resistance", settings: [{ key: "level", label: "Уровень сопротивления", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
+  waterbreathing: { label: "Water Breathing", kind: "effect", id: "water_breathing", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
+  slowfall: { label: "Slow Falling", kind: "effect", id: "slow_falling", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] }
 };
 
-function isOn(player, name) {
-  return player.getDynamicProperty("cocos_" + name) === true;
+function propName(feature, key) { return "cocos_" + feature + "_" + key; }
+function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
+function setOn(player, name, value) { player.setDynamicProperty("cocos_" + name, value); }
+function setting(player, feature, key, fallback) {
+  const value = player.getDynamicProperty(propName(feature, key));
+  return value === undefined ? fallback : value;
 }
-function setOn(player, name, value) {
-  player.setDynamicProperty("cocos_" + name, value);
+function tell(player, message) { player.sendMessage(PREFIX + message); }
+
+function openSettings(player, feature) {
+  const cfg = FEATURES[feature];
+  if (!cfg) return;
+  const form = new ModalFormData().title("CoCoS • " + cfg.label);
+  for (const s of cfg.settings) {
+    const current = setting(player, feature, s.key, s.default);
+    if (s.type === "toggle") form.toggle(s.label, current);
+    else form.slider(s.label, s.min, s.max, s.step, current);
+  }
+  form.show(player).then(result => {
+    if (result.canceled || !result.formValues) return;
+    cfg.settings.forEach((s, i) => player.setDynamicProperty(propName(feature, s.key), result.formValues[i]));
+    tell(player, "Настройки " + cfg.label + " сохранены.");
+  }).catch(error => tell(player, "Не удалось открыть настройки: " + error));
 }
-function tell(player, message) {
-  player.sendMessage(PREFIX + message);
+
+function openSettingsList(player) {
+  const form = new ActionFormData().title("CoCoS • Настройки").body("Выбери функцию для настройки:");
+  for (const key of Object.keys(FEATURES)) form.button(FEATURES[key].label);
+  form.show(player).then(result => {
+    if (result.canceled || result.selection === undefined) return;
+    const key = Object.keys(FEATURES)[result.selection];
+    if (key) openSettings(player, key);
+  }).catch(error => tell(player, "Ошибка меню: " + error));
 }
-function help(player) {
-  tell(player, "Команды: !cocos list | !cocos status | !cocos <функция> on/off");
-  tell(player, "Функции: " + Object.keys(FEATURES).join(", "));
+
+function openMenu(player) {
+  const keys = Object.keys(FEATURES);
+  const form = new ActionFormData().title("♛ CoCoS_CLIENT").body("Игровые функции • нажми для включения или выключения");
+  for (const key of keys) form.button((isOn(player, key) ? "§a[ON] §r" : "§7[OFF] §r") + FEATURES[key].label);
+  form.button("⚙ Настройки функций");
+  form.button("Статус всех функций");
+  form.show(player).then(result => {
+    if (result.canceled || result.selection === undefined) return;
+    if (result.selection < keys.length) {
+      const key = keys[result.selection];
+      const next = !isOn(player, key);
+      setOn(player, key, next);
+      if (!next && FEATURES[key].kind === "effect") {
+        try { player.removeEffect(FEATURES[key].id); } catch (e) {}
+      }
+      tell(player, FEATURES[key].label + ": " + (next ? "ON" : "OFF"));
+      system.run(() => openMenu(player));
+    } else if (result.selection === keys.length) openSettingsList(player);
+    else if (result.selection === keys.length + 1) {
+      tell(player, keys.map(k => FEATURES[k].label + ": " + (isOn(player, k) ? "ON" : "OFF")).join(" | "));
+      system.run(() => openMenu(player));
+    }
+  }).catch(error => tell(player, "Ошибка меню: " + error));
 }
+
 function command(player, raw) {
   const args = raw.trim().toLowerCase().split(/\s+/);
   if (args[0] !== "!cocos") return;
-  const feature = args[1] || "help";
-  if (feature === "help" || feature === "list") { help(player); return; }
-  if (feature === "status") {
+  if (!args[1] || args[1] === "menu" || args[1] === "help" || args[1] === "list") { openMenu(player); return; }
+  if (args[1] === "status") {
     tell(player, Object.keys(FEATURES).map(k => FEATURES[k].label + ": " + (isOn(player, k) ? "ON" : "OFF")).join(" | "));
     return;
   }
-  const config = FEATURES[feature];
-  if (!config) { tell(player, "Неизвестная функция. Напиши !cocos list"); return; }
-  const value = args[2];
-  if (value !== "on" && value !== "off") {
-    tell(player, "Использование: !cocos " + feature + " on/off");
+  const cfg = FEATURES[args[1]];
+  if (!cfg || (args[2] !== "on" && args[2] !== "off")) {
+    tell(player, "Напиши !cocos menu или !cocos status");
     return;
   }
-  const on = value === "on";
-  setOn(player, feature, on);
-  if (config.kind === "effect" && !on) {
-    try { player.removeEffect(config.id); } catch (e) {}
-  }
-  tell(player, config.label + ": " + (on ? "ON" : "OFF"));
+  const on = args[2] === "on";
+  setOn(player, args[1], on);
+  if (!on && cfg.kind === "effect") { try { player.removeEffect(cfg.id); } catch (e) {} }
+  tell(player, cfg.label + ": " + (on ? "ON" : "OFF"));
 }
 
-world.beforeEvents.chatSend.subscribe((event) => {
+world.beforeEvents.chatSend.subscribe(event => {
   if (!/^!cocos(?:\s|$)/i.test(event.message)) return;
   event.cancel = true;
-  const player = event.sender;
-  const message = event.message;
-  system.run(() => {
-    try { command(player, message); }
-    catch (e) { try { tell(player, "Ошибка: " + e); } catch (_) {} }
-  });
+  const player = event.sender, message = event.message;
+  system.run(() => { try { command(player, message); } catch (error) { try { tell(player, "Ошибка: " + error); } catch (_) {} } });
 });
 
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
     try {
       const lines = [];
-      if (isOn(player, "hud")) {
+      if (isOn(player, "hud") && setting(player, "hud", "enabled", true)) {
         const p = player.location;
         lines.push("§bXYZ §f" + Math.floor(p.x) + " / " + Math.floor(p.y) + " / " + Math.floor(p.z));
       }
       if (isOn(player, "radar")) {
-        const p = player.location;
-        const nearby = player.dimension.getEntities({ location: p, maxDistance: 16 });
+        const p = player.location, radius = setting(player, "radar", "distance", 16);
+        const nearby = player.dimension.getEntities({ location: p, maxDistance: radius });
         const rows = nearby.filter(e => e.id !== player.id && e.typeId !== "minecraft:item" && e.typeId !== "minecraft:xp_orb")
           .map(e => ({ name: e.nameTag || e.typeId.replace("minecraft:", ""), distance: Math.round(Math.sqrt(
             Math.pow(e.location.x - p.x, 2) + Math.pow(e.location.y - p.y, 2) + Math.pow(e.location.z - p.z, 2)
-          )) }))
-          .sort((a, b) => a.distance - b.distance).slice(0, 3);
+          )) })).sort((a, b) => a.distance - b.distance).slice(0, 3);
         lines.push("§bRADAR §f" + (rows.length ? rows.map(r => r.name + " §b" + r.distance + "m").join(" §7• §f") : "нет целей"));
       }
       if (lines.length) player.onScreenDisplay.setActionBar("§bCoCoS §7| §f" + lines.join(" §7| §f"));
-      for (const name of Object.keys(FEATURES)) {
-        const config = FEATURES[name];
-        if (config.kind !== "effect" || !isOn(player, name)) continue;
-        const active = player.getEffect(config.id);
-        if (!active || active.duration < 100) {
-          player.addEffect(config.id, 240, { amplifier: config.amplifier, showParticles: false });
-        }
+      for (const key of Object.keys(FEATURES)) {
+        const cfg = FEATURES[key];
+        if (cfg.kind !== "effect" || !isOn(player, key)) continue;
+        const amplifier = Math.max(0, setting(player, key, "level", key === "speed" || key === "highjump" || key === "fastbreak" ? 2 : 1) - 1);
+        const particles = setting(player, key, "particles", false);
+        const active = player.getEffect(cfg.id);
+        if (!active || active.duration < 100) player.addEffect(cfg.id, 240, { amplifier, showParticles: particles });
       }
-    } catch (e) {
-      console.warn("[CoCoS_CLIENT] " + e);
-    }
+    } catch (error) { console.warn("[CoCoS_CLIENT] " + error); }
   }
 }, 40);
 
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn) system.runTimeout(() => {
-    try { tell(player, "Gameplay Pack загружен. Напиши !cocos list"); } catch (e) {}
+    try { tell(player, "Gameplay Pack загружен. Напиши !cocos menu для игрового меню."); } catch (e) {}
   }, 40);
 });
