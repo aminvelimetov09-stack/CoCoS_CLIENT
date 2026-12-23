@@ -28,6 +28,16 @@ public class MainActivity extends Activity {
   int category=0;
   LinearLayout root;
   SharedPreferences prefs;
+  private boolean awaitingOverlayPermission=false;
+
+  @Override protected void onResume(){
+    super.onResume();
+    if(awaitingOverlayPermission){
+      awaitingOverlayPermission=false;
+      if(Settings.canDrawOverlays(this)) startOverlayService();
+      else Toast.makeText(this,"Разрешение не выдано. Плавающее меню не запущено.",Toast.LENGTH_LONG).show();
+    }
+  }
 
   public void onCreate(Bundle b){
     super.onCreate(b);
