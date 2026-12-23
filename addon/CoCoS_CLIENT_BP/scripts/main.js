@@ -167,6 +167,37 @@ function openSettingsList(player) {
   }).catch(error => tell(player, "Ошибка меню: " + error));
 }
 
+function openWaypointMenu(player) {
+  const points = loadWaypoints(player);
+  const form = new ActionFormData().title(themeColor(player) + "CoCoS • Метки")
+    .body("Сохранено точек: " + points.length + "/10. Нажми на существующую точку, чтобы удалить её.");
+  for (const point of points) form.button("§d" + point.name + " §7(" + point.x + ", " + point.y + ", " + point.z + ")");
+  form.button("§a+ Сохранить точку здесь");
+  form.button("§cУдалить все точки");
+  form.show(player).then(result => {
+    if (result.canceled || result.selection === undefined) return;
+    if (result.selection < points.length) {
+      const selected = points[result.selection];
+      saveWaypoints(player, points.filter((_, index) => index !== result.selection));
+      tell(player, "Точка «" + selected.name + "» удалена.");
+      system.run(() => openWaypointMenu(player));
+    } else if (result.selection === points.length) {
+      if (points.length >= 10) { tell(player, "Достигнут лимит 10 точек."); return; }
+      const location = player.location;
+      const name = "Метка " + (points.length + 1);
+      points.push({ name, x: Math.floor(location.x), y: Math.floor(location.y), z: Math.floor(location.z), dimension: player.dimension.id });
+      saveWaypoints(player, points);
+      setOn(player, "waypoints", true);
+      tell(player, "Сохранена точка «" + name + "».");
+      system.run(() => openWaypointMenu(player));
+    } else if (result.selection === points.length + 1) {
+      saveWaypoints(player, []);
+      tell(player, "Все точки удалены.");
+      system.run(() => openWaypointMenu(player));
+    }
+  }).catch(error => tell(player, "Ошибка меню меток: " + error));
+}
+
 function openMenu(player) {
   const keys = Object.keys(FEATURES);
   const color = themeColor(player);
@@ -175,6 +206,7 @@ function openMenu(player) {
   form.button(color + "⚙ Настройки функций");
   form.button(color + "🎨 Цвет меню");
   form.button(color + "Статус всех функций");
+  form.button(color + "📍 Метки и точки");
   form.show(player).then(result => {
     if (result.canceled || result.selection === undefined) return;
     if (result.selection < keys.length) {
