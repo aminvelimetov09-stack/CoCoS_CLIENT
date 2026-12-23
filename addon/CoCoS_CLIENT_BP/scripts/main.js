@@ -12,7 +12,10 @@ const FEATURES = {
   strength: { label: "Strength", kind: "effect", id: "strength", settings: [{ key: "level", label: "Уровень силы", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
   resistance: { label: "Resistance", kind: "effect", id: "resistance", settings: [{ key: "level", label: "Уровень сопротивления", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
   waterbreathing: { label: "Water Breathing", kind: "effect", id: "water_breathing", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
-  slowfall: { label: "Slow Falling", kind: "effect", id: "slow_falling", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] }
+  slowfall: { label: "Slow Falling", kind: "effect", id: "slow_falling", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
+  healthesp: { label: "Health ESP", kind: "healthesp", settings: [{ key: "distance", label: "Радиус отображения", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
+  waypoints: { label: "Waypoints", kind: "waypoints", settings: [{ key: "enabled", label: "Показывать направление к точке", type: "toggle", default: true }] },
+  teams: { label: "Teams", kind: "teams", settings: [{ key: "show", label: "Показывать свою команду", type: "toggle", default: true }] }
 };
 
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
@@ -79,6 +82,35 @@ function command(player, raw) {
   const args = raw.trim().toLowerCase().split(/\s+/);
   if (args[0] !== "!cocos") return;
   if (!args[1] || args[1] === "menu" || args[1] === "help" || args[1] === "list") { openMenu(player); return; }
+  if (args[1] === "waypoint") {
+    const action = args[2];
+    if (action === "set") {
+      const name = args.slice(3).join(" ") || "Метка";
+      const p = player.location;
+      player.setDynamicProperty("cocos_waypoint_data", JSON.stringify({ name, x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z), dimension: player.dimension.id }));
+      setOn(player, "waypoints", true);
+      tell(player, "Точка «" + name + "» сохранена здесь.");
+    } else if (action === "clear") {
+      player.setDynamicProperty("cocos_waypoint_data", "");
+      tell(player, "Точка удалена.");
+    } else if (action === "list") {
+      const rawPoint = player.getDynamicProperty("cocos_waypoint_data");
+      if (!rawPoint) tell(player, "Сохранённых точек нет.");
+      else { try { const w = JSON.parse(rawPoint); tell(player, w.name + ": " + w.x + ", " + w.y + ", " + w.z + " (" + w.dimension + ")"); } catch (e) { tell(player, "Данные точки повреждены."); } }
+    } else tell(player, "Используй: !cocos waypoint set <имя> | list | clear");
+    return;
+  }
+  if (args[1] === "team") {
+    const team = args[2];
+    for (const tag of ["cocos_team_red", "cocos_team_blue", "cocos_team_green"]) { try { player.removeTag(tag); } catch (e) {} }
+    if (["red", "blue", "green"].includes(team)) {
+      player.addTag("cocos_team_" + team);
+      setOn(player, "teams", true);
+      tell(player, "Команда установлена: " + team);
+    } else if (team === "clear") { tell(player, "Команда очищена."); }
+    else tell(player, "Используй: !cocos team red|blue|green|clear");
+    return;
+  }
   if (args[1] === "status") {
     tell(player, Object.keys(FEATURES).map(k => FEATURES[k].label + ": " + (isOn(player, k) ? "ON" : "OFF")).join(" | "));
     return;
@@ -109,7 +141,7 @@ function command(player, raw) {
   }
   const cfg = FEATURES[args[1]];
   if (!cfg || (args[2] !== "on" && args[2] !== "off")) {
-    tell(player, "Команды: !cocos menu | !cocos status | !cocos <функция> on/off | !cocos set <функция> <параметр> <значение>");
+    tell(player, "Команды: !cocos menu | !cocos status | !cocos <функция> on/off | !cocos set <функция> <параметр> <значение> | !cocos waypoint set/list/clear | !cocos team red/blue/green/clear");
     return;
   }
   const on = args[2] === "on";
@@ -132,6 +164,33 @@ system.runInterval(() => {
       if (isOn(player, "hud") && setting(player, "hud", "enabled", true)) {
         const p = player.location;
         lines.push("§bXYZ §f" + Math.floor(p.x) + " / " + Math.floor(p.y) + " / " + Math.floor(p.z));
+      }
+      if (isOn(player, "waypoints") && setting(player, "waypoints", "enabled", true)) {
+        const rawPoint = player.getDynamicProperty("cocos_waypoint_data");
+        if (rawPoint) {
+          try {
+            const w = JSON.parse(rawPoint);
+            if (w.dimension === player.dimension.id) {
+              const dx = w.x - player.location.x, dz = w.z - player.location.z;
+              const distance = Math.round(Math.sqrt(dx * dx + (w.y - player.location.y) ** 2 + dz * dz));
+              const direction = Math.round((Math.atan2(-dx, dz) * 180 / Math.PI + 360) % 360);
+              lines.push("§dМетка §f" + w.name + " §7" + distance + "м • " + direction + "°");
+            } else lines.push("§dМетка §7в другом измерении");
+          } catch (e) { console.warn("[CoCoS] Invalid waypoint data"); }
+        }
+      }
+      if (isOn(player, "healthesp")) {
+        const radius = setting(player, "healthesp", "distance", 24);
+        const p = player.location;
+        const targets = player.dimension.getEntities({ location: p, maxDistance: radius })
+          .filter(e => e.id !== player.id && e.typeId !== "minecraft:item" && e.typeId !== "minecraft:xp_orb")
+          .map(e => {
+            try {
+              const health = e.getComponent("minecraft:health");
+              return health ? { name: e.nameTag || e.typeId.replace("minecraft:", ""), hp: Math.ceil(health.currentValue), max: Math.ceil(health.effectiveMax) } : null;
+            } catch (err) { return null; }
+          }).filter(Boolean).slice(0, 2);
+        if (targets.length) lines.push("§cHP §f" + targets.map(t => t.name + " " + t.hp + "/" + t.max).join(" §7• §f"));
       }
       if (isOn(player, "radar")) {
         const p = player.location, radius = setting(player, "radar", "distance", 16);
