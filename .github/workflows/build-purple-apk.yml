@@ -1,0 +1,136 @@
+name: Build CoCoS_CLIENT Purple APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: new-purple-client
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Generate Android project
+        run: |
+          mkdir -p app/src/main/java/com/cocos/purple
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = "CoCoS_CLIENT_Purple"
+          include(":app")
+          EOF
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+            id("com.android.application") version "8.7.3" apply false
+            id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+            id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+          }
+          EOF
+          echo 'org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8' > gradle.properties
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+            id("com.android.application")
+            id("org.jetbrains.kotlin.android")
+            id("org.jetbrains.kotlin.plugin.compose")
+          }
+          android {
+            namespace = "com.cocos.purple"
+            compileSdk = 35
+            defaultConfig { applicationId = "com.cocos.client.purple"; minSdk = 23; targetSdk = 35; versionCode = 1; versionName = "Purple 1.0" }
+            compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+            kotlinOptions { jvmTarget = "17" }
+            buildFeatures { compose = true }
+          }
+          dependencies {
+            implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+            implementation("androidx.activity:activity-compose:1.10.0")
+            implementation("androidx.compose.ui:ui")
+            implementation("androidx.compose.foundation:foundation")
+            implementation("androidx.compose.material3:material3")
+            implementation("androidx.compose.ui:ui-tooling-preview")
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="CoCoS_CLIENT" android:allowBackup="false">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/cocos/purple/MainActivity.kt <<'EOF'
+          package com.cocos.purple
+          import android.os.Bundle
+          import android.media.AudioManager
+          import android.media.ToneGenerator
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.animation.core.*
+          import androidx.compose.foundation.*
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.*
+          import androidx.compose.ui.draw.*
+          import androidx.compose.ui.graphics.*
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.style.TextAlign
+          import androidx.compose.ui.unit.*
+          import kotlinx.coroutines.delay
+          
+          class MainActivity : ComponentActivity() {
+            override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState)
+              val prefs = getSharedPreferences("cocos-purple", MODE_PRIVATE)
+              setContent { Client(prefs.getBoolean("ok", false)) { prefs.edit().putBoolean("ok", true).apply() } }
+            }
+          }
+          @Composable fun Client(unlocked: Boolean, save: () -> Unit) {
+            var splash by remember { mutableStateOf(true) }; var key by remember { mutableStateOf("") }
+            var page by remember { mutableStateOf(if (unlocked) "menu" else "key") }
+            var sound by remember { mutableStateOf(true) }; var msg by remember { mutableStateOf("") }
+            var tab by remember { mutableStateOf("Combat") }
+            val enabled = remember { mutableStateMapOf<String,Boolean>() }
+            val glow = rememberInfiniteTransition(label="glow").animateFloat(.45f,1f,infiniteRepeatable(tween(900),RepeatMode.Reverse),label="glow")
+            fun tap() { if(sound) try { ToneGenerator(AudioManager.STREAM_MUSIC,55).apply { startTone(ToneGenerator.TONE_PROP_BEEP,75); release() } } catch (_:Exception){} }
+            LaunchedEffect(Unit) { delay(3600); splash=false }
+            MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFB66CFF),background=Color(0xFF090511),surface=Color(0xFF1A1028))) {
+              Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF260C42),Color(0xFF090511),Color(0xFF160A25)))).padding(22.dp),contentAlignment=Alignment.Center) {
+                if(splash) Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                  Text("♛",fontSize=72.sp,color=Color(0xFFCB91FF).copy(alpha=glow.value))
+                  Text("CoCoS_CLIENT",fontSize=32.sp,fontWeight=FontWeight.Black,color=Color.White,textAlign=TextAlign.Center,letterSpacing=1.5.sp)
+                  Spacer(Modifier.height(14.dp)); Box(Modifier.width(190.dp).height(2.dp).background(Brush.horizontalGradient(listOf(Color.Transparent,Color(0xFFB66CFF),Color.Transparent))))
+                  Spacer(Modifier.height(12.dp)); Text("PURPLE EDITION",color=Color(0xFFB66CFF),letterSpacing=4.sp,fontSize=10.sp)
+                } else Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                  Row(verticalAlignment=Alignment.CenterVertically) { Text("CoCoS_CLIENT",Modifier.weight(1f),fontSize=24.sp,fontWeight=FontWeight.Black,color=Color.White); Text(if(sound)"♫" else "♪",color=Color(0xFFB66CFF),modifier=Modifier.clickable { sound=!sound;tap() }.padding(8.dp)) }
+                  if(page=="key") {
+                    Spacer(Modifier.height(45.dp)); Text("ДОСТУП К КЛИЕНТУ",color=Color(0xFFB66CFF),letterSpacing=3.sp)
+                    Text("Введи ключ",fontSize=27.sp,color=Color.White,fontWeight=FontWeight.Bold)
+                    OutlinedTextField(key,{key=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Ключ активации")})
+                    Button(onClick={tap(); if(key.trim()=="COCOS-DEMO-2026"){save();page="menu";msg="Ключ принят"}else msg="Неверный ключ"},Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) { Text("АКТИВИРОВАТЬ") }
+                    Text(msg,color=Color(0xFFCB91FF))
+                  } else {
+                    Text("ГЛАВНОЕ МЕНЮ",fontSize=26.sp,fontWeight=FontWeight.Black,color=Color.White)
+                    Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("Combat","Movement","Render","Player","World").forEach { t -> Text(t,Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(if(tab==t) Color(0xFF8F35D8) else Color(0xFF21152F)).clickable { tab=t;tap() }.padding(vertical=10.dp),fontSize=9.sp,color=Color.White,textAlign=TextAlign.Center) } }
+                    val modules=mapOf("Combat" to listOf("KillAura","Aim Assist","Auto Clicker","Elytra Target"),"Movement" to listOf("Sprint","Elytra Helper","Speed Display"),"Render" to listOf("Player ESP","Tracers","Name Tags","Full Bright"),"Player" to listOf("Health HUD","Armor HUD","CPS Counter"),"World" to listOf("World Info","Waypoints","Direction HUD"))
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) { modules[tab].orEmpty().forEach { item -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF21152F)).padding(12.dp),verticalAlignment=Alignment.CenterVertically) { Text(item,Modifier.weight(1f),color=Color.White); Switch(enabled[item]?:false,{enabled[item]=it;tap()}) } } }
+                    Text("Переключатели — интерфейсный прототип, игровые функции требуют отдельной интеграции.",fontSize=10.sp,color=Color.LightGray)
+                  }
+                  Spacer(Modifier.height(8.dp)); Text("CoCoS_CLIENT • PURPLE",Modifier.align(Alignment.CenterHorizontally),fontSize=9.sp,color=Color(0xFF9B78B5))
+                }
+              }
+            }
+          }
+          EOF
+      - name: Build APK
+        run: gradle :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CoCoS_CLIENT-Purple-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
