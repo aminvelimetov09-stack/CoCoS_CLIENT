@@ -5,6 +5,9 @@ import android.content.*;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.IBinder;
@@ -21,6 +24,7 @@ public class ClientOverlayService extends Service {
     if("green".equals(theme)){bg=Color.rgb(3,18,12);panel=Color.rgb(7,38,24);cyan=Color.rgb(55,235,125);white=Color.rgb(225,255,237);}
     else if("white".equals(theme)){bg=Color.rgb(235,241,247);panel=Color.rgb(255,255,255);cyan=Color.rgb(20,105,170);white=Color.rgb(24,37,51);}
     else if("black".equals(theme)){bg=Color.rgb(0,0,0);panel=Color.rgb(15,15,15);cyan=Color.rgb(235,235,235);white=Color.rgb(250,250,250);}
+    else if("rainbow".equals(theme)){bg=Color.rgb(16,8,28);panel=Color.rgb(28,15,43);cyan=Color.rgb(255,90,190);white=Color.rgb(250,240,255);}
     else {bg=Color.rgb(5,13,27);panel=Color.rgb(8,24,44);cyan=Color.rgb(0,190,255);white=Color.rgb(230,245,255);}
   }
   @Override public void onCreate(){
@@ -56,11 +60,18 @@ public class ClientOverlayService extends Service {
     TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(white);
     t.setGravity(Gravity.CENTER);return t;
   }
+  private CharSequence rainbowText(String value){
+    int[] colors={Color.RED,0xFFFF9800,Color.YELLOW,0xFF39D353,Color.CYAN,0xFF477BFF,0xFFCF55FF};
+    SpannableString text=new SpannableString(value);
+    for(int i=0;i<value.length();i++) text.setSpan(new ForegroundColorSpan(colors[i%colors.length]),i,i+1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    return text;
+  }
   private void showOverlay(){
     applyTheme();
     LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(10,7,10,8);root.setBackground(shape(bg));
     LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
     TextView title=label("♛ K  CoCoS_CLIENT",16);title.setTextColor(cyan);title.setTypeface(null,Typeface.BOLD);
+    if("rainbow".equals(getSharedPreferences("cocos_settings",0).getString("ui_theme","cyan"))) title.setText(rainbowText("♛ K  CoCoS_CLIENT"));
     header.addView(title,new LinearLayout.LayoutParams(0,42,1));
     TextView close=label("×",23);header.addView(close,new LinearLayout.LayoutParams(38,42));
     root.addView(header);
