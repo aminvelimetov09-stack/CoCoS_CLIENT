@@ -18,7 +18,7 @@ const FEATURES = {
   slowfall: { label: "Slow Falling", kind: "effect", id: "slow_falling", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
   healthesp: { label: "Health ESP", kind: "healthesp", settings: [{ key: "distance", label: "Радиус отображения", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
   waypoints: { label: "Waypoints", kind: "waypoints", settings: [{ key: "enabled", label: "Показывать направление к точке", type: "toggle", default: true }] },
-  teams: { label: "Teams", kind: "teams", settings: [{ key: "show", label: "Показывать свою команду", type: "toggle", default: true }] },
+  teams: { label: "Teams", kind: "teams", settings: [{ key: "show", label: "Показывать свою команду", type: "toggle", default: true }, { key: "ignoreTeammates", label: "Не выбирать союзников в боевых функциях", type: "toggle", default: false }] },
   compass: { label: "Compass HUD", kind: "compass", settings: [{ key: "showDegrees", label: "Показывать градусы", type: "toggle", default: true }] },
   speedometer: { label: "Speedometer", kind: "speedometer", settings: [{ key: "unit", label: "Единицы скорости (1=блок/с, 2=км/ч)", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
@@ -75,6 +75,15 @@ const hitRhythmStates = new Map();
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
 function setOn(player, name, value) { player.setDynamicProperty("cocos_" + name, value); }
+function areTeammates(first, second) {
+  if (!first || !second || first.typeId !== "minecraft:player" || second.typeId !== "minecraft:player") return false;
+  const firstTeam = ["red", "blue", "green"].find(team => first.hasTag("cocos_team_" + team));
+  const secondTeam = ["red", "blue", "green"].find(team => second.hasTag("cocos_team_" + team));
+  return !!firstTeam && firstTeam === secondTeam;
+}
+function shouldIgnoreTeammate(player, target) {
+  return isOn(player, "teams") && setting(player, "teams", "ignoreTeammates", false) && areTeammates(player, target);
+}
 // Persistent counters survive reconnects and world reloads through player properties.
 function readCounter(player, key) {
   const value = player.getDynamicProperty("cocos_stat_" + key);
@@ -955,6 +964,7 @@ system.runInterval(() => {
       const target = hit.entity;
       if (target.id === player.id || target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb") continue;
       if (!setting(player, "triggerbot", "players", true) && target.typeId === "minecraft:player") continue;
+      if (shouldIgnoreTeammate(player, target)) continue;
       if (target.dimension.id !== player.dimension.id || target.isValid === false) continue;
 
       // Если луч до блока короче луча до сущности, цель закрыта стеной.
@@ -1049,7 +1059,7 @@ system.runInterval(() => {
       if (!target || target.id === player.id || target.isValid === false ||
           target.dimension.id !== player.dimension.id) continue;
       if (target.typeId === "minecraft:player") {
-        if (!setting(player, "killaura", "players", true)) continue;
+        if (!setting(player, "killaura", "players", true) || shouldIgnoreTeammate(player, target)) continue;
       } else if (target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb" ||
           !setting(player, "killaura", "mobs", false)) {
         continue;
