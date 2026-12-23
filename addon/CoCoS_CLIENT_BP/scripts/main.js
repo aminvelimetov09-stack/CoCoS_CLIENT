@@ -20,7 +20,8 @@ const FEATURES = {
   speedometer: { label: "Speedometer", kind: "speedometer", settings: [{ key: "unit", label: "Единицы скорости (1=блок/с, 2=км/ч)", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }] },
-  entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] }
+  entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
+  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }] }
 };
 
 const previousPositions = new Map();
@@ -266,6 +267,32 @@ system.runInterval(() => {
             Math.pow(e.location.x - p.x, 2) + Math.pow(e.location.y - p.y, 2) + Math.pow(e.location.z - p.z, 2)
           )) })).sort((a, b) => a.distance - b.distance).slice(0, 3);
         lines.push("§bRADAR §f" + (rows.length ? rows.map(r => r.name + " §b" + r.distance + "m").join(" §7• §f") : "нет целей"));
+      }
+      if (isOn(player, "elytratarget")) {
+        const radius = setting(player, "elytratarget", "distance", 64);
+        const candidates = players.filter(target =>
+          target.id !== player.id &&
+          target.dimension.id === player.dimension.id
+        ).map(target => {
+          const dx = target.location.x - player.location.x;
+          const dy = target.location.y - player.location.y;
+          const dz = target.location.z - player.location.z;
+          return {
+            name: target.name,
+            distance: Math.sqrt(dx * dx + dy * dy + dz * dz),
+            height: Math.round(dy),
+            bearing: Math.round((Math.atan2(-dx, dz) * 180 / Math.PI + 360) % 360)
+          };
+        }).filter(target => target.distance <= radius)
+          .sort((a, b) => a.distance - b.distance);
+        if (candidates.length) {
+          const target = candidates[0];
+          lines.push("§bELYTRA §f" + target.name + " §7" +
+            Math.round(target.distance) + "м • курс " + target.bearing + "° • ΔY " +
+            (target.height > 0 ? "+" : "") + target.height);
+        } else {
+          lines.push("§bELYTRA §7нет игроков в радиусе " + radius + "м");
+        }
       }
       if (lines.length) player.onScreenDisplay.setActionBar("§bCoCoS §7| §f" + lines.join(" §7| §f"));
       for (const key of Object.keys(FEATURES)) {
