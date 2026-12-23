@@ -1,57 +1,43 @@
 # CoCoS_CLIENT Gameplay Pack
 
-Target: Minecraft Bedrock 1.21.80. This is an experimental Behavior Pack using the official Bedrock Script API; it is not a native client injector.
+Target: Minecraft Bedrock 1.21.80 on Android. This is an experimental Behavior Pack using the official Bedrock Script API. It is not a native client injector.
 
-## Install
+## Easiest installation
 
-1. Download the `CoCoS_CLIENT-Gameplay-Pack` artifact from the successful **Build CoCoS_CLIENT Cyan APK** GitHub Actions run.
-2. Import the `.mcpack` file into Minecraft.
-3. Open the target world's settings, enable the CoCoS_CLIENT behavior pack, and activate any required Script API experiments exposed by that Minecraft build.
-4. Enter the world and use `!cocos menu` in chat.
+1. Install and open the CoCoS_CLIENT Android APK.
+2. On the home screen, tap **УСТАНОВИТЬ GAMEPLAY PACK**. The app creates a `.mcpack` from its bundled copy and asks Android to open it with Minecraft. If Android does not offer Minecraft, use the manual method below.
+3. In Minecraft, open the target world's settings and enable **CoCoS_CLIENT Gameplay Pack** under Behavior Packs.
+4. Enable any Script API experiment required by the exact Minecraft build, if the world settings show one.
+5. Enter the world and type `!cocos menu` in chat.
 
-## Implemented pack functions (30 code paths; runtime-unverified)
+The pack cannot be silently enabled in a world by an Android app; Minecraft requires the world owner to enable it.
 
-- HUD — player coordinates in the action bar.
-- Radar — nearby entities available to the Script API; not wall-penetrating ESP.
-- Night Vision, Speed, High Jump, Fast Break (Haste), Strength, Resistance, Water Breathing, Slow Falling — vanilla status effects.
-- Health ESP — available nearby entity health values in the action bar; not an overlay through walls.
-- Waypoints — one personal saved point with distance and heading in the action bar.
-- Teams — personal red/blue/green player tag; no server-wide team synchronization.
-- Compass HUD — heading and optional degrees.
-- Speedometer — estimated movement speed from position changes and elapsed game ticks.
-- Session Timer — elapsed time since the player first appeared during the current add-on session.
-- Loot Radar — count of accessible dropped-item entities nearby.
-- Entity Counter — count of accessible nearby entities.
-- Elytra Target — experimental velocity correction toward the nearest player while gliding; no camera control, obstacle avoidance, or guaranteed pursuit.
-- Auto Armor — attempts to equip a higher-ranked armor material from inventory; does not compare durability or enchantments.
-- Target HUD — temporarily shows the name and available health of the last entity the player damaged.
-- Armor Status — reads equipped armor durability and displays remaining percentage or durability values.
-- Totem Counter — counts totems in the inventory and offhand.
-- Entity Inspector — after interacting with an entity, temporarily shows its name, distance, and optional type.
-- Break Counter — counts blocks broken during the current add-on session.
-- Kill Counter — counts entities eliminated by the player during the current add-on session.
-- Damage Tracker — shows the last outgoing damage value and/or the session total when the API reports it.
-- Death Counter — counts player deaths during the current add-on session.
-- Damage Taken — tracks the last and cumulative damage received by the player when reported by the API.
+## In-game controls
 
-Each function has its own in-game settings form. Settings are stored as player dynamic properties.
+- `!cocos menu` — open the main menu with feature toggles, per-feature settings, themes, waypoint manager, team selector, and stats.
+- `!cocos status` — show current module states.
+- `!cocos <feature> on` / `!cocos <feature> off` — toggle a feature, e.g. `!cocos speed on`.
+- `!cocos set radar distance 32` — change a numeric setting.
+- `!cocos set nightvision particles on` — change a toggle setting.
+- `!cocos waypoint set <name>`, `!cocos waypoint list`, `!cocos waypoint remove <name>`, `!cocos waypoint clear` — manage up to 10 personal saved points.
+- `!cocos team red|blue|green|clear` — assign or clear your personal team.
+- `!cocos stats` / `!cocos stats reset` — show or reset personal counters.
 
-## Chat commands
+## Gameplay modules in source
 
-- `!cocos menu` — open the in-game menu.
-- `!cocos status` — show module states.
-- `!cocos speed on` / `!cocos speed off` — toggle a module.
-- `!cocos set radar distance 32` — change a supported setting.
-- `!cocos set speed level 3` — change an effect level.
-- `!cocos set nightvision particles on` — toggle effect particles.
-- `!cocos waypoint set <name>`, `!cocos waypoint list`, `!cocos waypoint clear` — manage the personal waypoint.
-- `!cocos team red|blue|green|clear` — assign or clear the personal team tag.
+The pack defines 47 feature modules. These include HUD/position/health/dimension displays, radar, vanilla status effects (Night Vision, Speed, High Jump, Haste, Strength, Resistance, Water Breathing, Slow Falling), health and target information, waypoints, personal teams, compass, speedometer, session timer, loot radar, entity/player counters, Elytra Target, Trigger Bot, experimental Crystal Aura and KillAura, Click TP, Auto Armor, Auto Totem, armor/totem/inventory status, entity inspection, low-health alerts, block/kill/death/damage counters, combo tracking, Target Streak, Hit Rhythm, Target Look, Immortality, and Damage Boost.
+
+Presence in source is not proof of successful gameplay operation. Some combat-oriented modules use limited Script API actions and do not reproduce native Minecraft player input or native PvP mechanics:
+- Trigger Bot and KillAura apply Script API damage to a selected entity; they are not native attack input and may behave differently from a real player hit.
+- Crystal Aura can only inspect/hit an existing End Crystal; it does not place crystals or perform crystal-combo logic.
+- Click TP uses a supported block-interaction event; it is not arbitrary click-to-teleport from a desktop client.
+- Elytra Target applies a small velocity correction while gliding; it does not steer the camera or guarantee obstacle avoidance.
+- Damage Boost adds bonus Script API damage after a reported hit; server rules and API behavior may limit it.
 
 ## Compatibility and verification
 
-The 30 entries above are present in the add-on source; this is not proof that all functions work in-game. Runtime verification on Minecraft Bedrock 1.21.80 on Android has not yet been completed. GitHub Actions validates JavaScript syntax and manifest JSON, builds the Android APK, and packages the `.mcpack`; CI does not launch Minecraft or test gameplay behavior.
+The source validator checks JavaScript syntax, the manifest, and module/settings declarations. GitHub Actions builds the APK and packages the `.mcpack`. CI does not launch Minecraft or verify gameplay behavior. Runtime testing on Minecraft Bedrock 1.21.80 Android is still required.
 
-The add-on uses `@minecraft/server` 1.18.0 and `@minecraft/server-ui` 1.2.0. API availability and behavior must still be verified in the exact target game build. In particular, Auto Armor, Elytra Target, Target HUD, Armor Status, Totem Counter, Entity Inspector, and the event-based counters require in-game testing.
+The add-on uses `@minecraft/server` 1.18.0 and `@minecraft/server-ui` 1.2.0. API availability can differ by game version and world settings. The official Bedrock Script API does not expose native client injection, camera/input control, or arbitrary custom rendering. Therefore native Reach, HitBox modification, Chams, true X-Ray, FreeCam, and similar client-side functions are not provided.
 
-The official Script API does not expose native client injection, camera/input control, or custom rendering. Therefore native KillAura, Reach, HitBox modification, Chams, true X-Ray, FreeCam, and similar client-side cheat functions are not implemented by this pack. Android launcher switches are local preferences and do not activate gameplay modules.
-
+The Android launcher's module switches and home-screen cube shortcuts currently store local Android preferences; they do not directly toggle the in-game Behavior Pack. Use the in-game menu or chat commands after enabling the pack in the world.
