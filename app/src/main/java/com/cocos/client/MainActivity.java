@@ -35,6 +35,10 @@ public class MainActivity extends Activity {
       BG=Color.rgb(0,0,0); PANEL=Color.rgb(15,15,15); PANEL2=Color.rgb(27,27,27);
       CYAN=Color.rgb(235,235,235); BLUE=Color.rgb(65,65,65); TEXT=Color.rgb(250,250,250);
       MUTED=Color.rgb(165,165,165); LINE=Color.rgb(75,75,75);
+    } else if("rainbow".equals(theme)){
+      BG=Color.rgb(16,8,28); PANEL=Color.rgb(28,15,43); PANEL2=Color.rgb(38,20,55);
+      CYAN=Color.rgb(255,90,190); BLUE=Color.rgb(125,75,235); TEXT=Color.rgb(250,240,255);
+      MUTED=Color.rgb(190,160,205); LINE=Color.rgb(80,55,125);
     } else {
       BG=Color.rgb(3,9,20); PANEL=Color.rgb(7,18,35); PANEL2=Color.rgb(10,27,49);
       CYAN=Color.rgb(0,190,255); BLUE=Color.rgb(0,105,255); TEXT=Color.rgb(230,245,255);
@@ -249,8 +253,8 @@ public class MainActivity extends Activity {
     p.addView(text("Настройки лаунчера",22,CYAN));
     p.addView(text("Тема применяется к лаунчеру и плавающему меню.",13,MUTED));
     p.addView(text("ВЫБЕРИ ЦВЕТОВОЕ ОФОРМЛЕНИЕ",12,CYAN));
-    String[] themeIds={"cyan","green","white","black"};
-    String[] themeLabels={"💙 Cyan — оригинальная","💚 Green — зелёная","🤍 White — светлая","🖤 Black — чёрная"};
+    String[] themeIds={"cyan","green","white","black","rainbow"};
+    String[] themeLabels={"💙 Cyan — оригинальная","💚 Green — зелёная","🤍 White — светлая","🖤 Black — чёрная","🌈 Rainbow — радужная"};
     String currentTheme=prefs.getString("ui_theme","cyan");
     for(int i=0;i<themeIds.length;i++){
       final String id=themeIds[i];
