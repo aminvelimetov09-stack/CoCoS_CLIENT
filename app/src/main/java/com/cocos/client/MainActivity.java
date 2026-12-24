@@ -511,13 +511,13 @@ public class MainActivity extends Activity {
     LinearLayout heading=row();
     TextView title=text("◈  "+module,22,CYAN); title.setTypeface(null,Typeface.BOLD);
     heading.addView(title,new LinearLayout.LayoutParams(0,48,1));
+    boolean moduleSupported=BedrockCommandBridge.supportsModule(module);
     Switch enabledSwitch=new Switch(this);
-    enabledSwitch.setChecked(prefs.getBoolean("module_"+module,false));
+    enabledSwitch.setChecked(moduleSupported && prefs.getBoolean("module_"+module,false));
     heading.addView(enabledSwitch);
     panel.addView(heading);
     TextView status=text("Состояние: "+(enabledSwitch.isChecked()?"ВКЛ":"ВЫКЛ"),12,MUTED);
     panel.addView(status);
-    boolean moduleSupported=BedrockCommandBridge.supportsModule(module);
     if(!moduleSupported){
       enabledSwitch.setEnabled(false);
       enabledSwitch.setAlpha(0.35f);
