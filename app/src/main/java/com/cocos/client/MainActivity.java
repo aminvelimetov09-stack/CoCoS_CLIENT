@@ -201,7 +201,7 @@ public class MainActivity extends Activity {
     TextView b=button(label,primary);
     if(primary)b.setBackground(homeGradient(BLUE,CYAN,LINE));
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,height);lp.setMargins(0,4,0,4);
-    parent.addView(b,lp); b.setOnClickListener(v->action.run());
+    parent.addView(b,lp); b.setClickable(true); b.setFocusable(true); b.setOnClickListener(v->action.run());
   }
   void homeKeyStatus(LinearLayout panel){
     boolean active=hasClientAccess(); long expires=prefs.getLong("key_expires_at",0L);
@@ -271,6 +271,14 @@ public class MainActivity extends Activity {
     body.addView(right,new LinearLayout.LayoutParams(0,-1,1.45f));
     shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));
     root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
+  }
+  void showAbout(){
+    page("О нас");
+    LinearLayout panel=homePanel();
+    panel.addView(homeLabel("CoCoS_CLIENT",24,CYAN,true));
+    panel.addView(homeLabel("Лучший клиент для Minecraft Bedrock",15,TEXT,false));
+    homeButton(panel,"←  НАЗАД",false,48,()->showHome());
+    root.addView(panel,new LinearLayout.LayoutParams(-1,-1));
   }
   void showQuickSetup(){
     new AlertDialog.Builder(this)
