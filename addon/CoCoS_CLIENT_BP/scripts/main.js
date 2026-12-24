@@ -93,7 +93,8 @@ function readCounter(player, key) {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 function incrementCounter(player, key, amount) {
-  const next = readCounter(player, key) + amount;
+  if (!Number.isFinite(amount)) return readCounter(player, key);
+  const next = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, readCounter(player, key) + amount));
   player.setDynamicProperty("cocos_stat_" + key, next);
   return next;
 }
@@ -110,8 +111,11 @@ function loadWaypoints(player) {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return parsed.filter(point => point && typeof point.name === "string" && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z));
-    if (parsed && typeof parsed.name === "string" && Number.isFinite(parsed.x) && Number.isFinite(parsed.y) && Number.isFinite(parsed.z)) return [parsed];
+    const valid = point => point && typeof point.name === "string" && point.name.length > 0 && point.name.length <= 24 &&
+      Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z) &&
+      typeof point.dimension === "string" && point.dimension.length > 0;
+    if (Array.isArray(parsed)) return parsed.filter(valid).slice(0, 10);
+    if (valid(parsed)) return [parsed];
   } catch (error) { console.warn("[CoCoS] Invalid waypoint data"); }
   return [];
 }
