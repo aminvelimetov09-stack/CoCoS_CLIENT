@@ -211,10 +211,12 @@ public class MainActivity extends Activity {
     panel.addView(homeLabel("Срок действия:  "+duration,12,MUTED,false));
   }
   void showHome(){
-    page("");
-    root.removeAllViews(); root.setPadding(6,5,6,5);
+    applyTheme();
+    getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+    root=column();root.setPadding(6,5,6,5);root.setBackgroundColor(BG);setContentView(root);
     HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setFillViewport(true);scroll.setHorizontalScrollBarEnabled(false);
-    LinearLayout shell=column();shell.setPadding(4,2,4,2);scroll.addView(shell);
+    LinearLayout shell=column();shell.setPadding(4,2,4,2);
+    scroll.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
     LinearLayout header=row();header.setPadding(12,0,12,0);
     header.addView(homeLabel("♛",34,CYAN,true));
     LinearLayout heading=column();heading.setPadding(10,0,0,0);
