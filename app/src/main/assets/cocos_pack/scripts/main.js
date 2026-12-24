@@ -135,7 +135,7 @@ function setting(player, feature, key, fallback) {
 function tell(player, message) { player.sendMessage(PREFIX + message); }
 function themeColor(player) {
   const theme = player.getDynamicProperty("cocos_theme");
-  return theme === "green" ? "§a" : theme === "white" ? "§f" : theme === "black" ? "§8" :
+  return theme === "green" ? "§2" : theme === "white" ? "§f" : theme === "black" ? "§8" :
     theme === "transparent" ? "§7" : theme === "lime" ? "§a" : "§b";
 }
 function openThemeSettings(player) {
