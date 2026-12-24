@@ -385,7 +385,18 @@ public class MainActivity extends Activity {
       LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(145,48);tp.setMargins(0,3,0,3);nav.addView(tab,tp);
       tab.setOnClickListener(v->{category=ix;showMenu();});
     }
-    TextView brand=text("♛ K\nCoCoS_CLIENT",17,CYAN);brand.setGravity(Gravity.CENTER);nav.addView(brand);
+    LinearLayout identity=column();identity.setGravity(Gravity.CENTER);
+    LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.setMargins(2,14,2,8);nav.addView(identity,ip);
+    FrameLayout avatar=new FrameLayout(this);
+    GradientDrawable frame=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{PANEL2,PANEL});
+    frame.setShape(GradientDrawable.OVAL);frame.setStroke(2,CYAN);avatar.setBackground(frame);
+    identity.addView(avatar,new LinearLayout.LayoutParams(74,74));
+    TextView crown=text("♛",27,CYAN);crown.setGravity(Gravity.CENTER);
+    FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-1,35,Gravity.TOP);cp.topMargin=2;avatar.addView(crown,cp);
+    TextView letter=text("K",35,TEXT);letter.setTypeface(null,Typeface.BOLD);letter.setGravity(Gravity.CENTER);
+    FrameLayout.LayoutParams kp=new FrameLayout.LayoutParams(-1,43,Gravity.BOTTOM);kp.bottomMargin=3;avatar.addView(letter,kp);
+    TextView brand=text("CoCoS_CLIENT",14,CYAN);brand.setTypeface(null,Typeface.BOLD);brand.setGravity(Gravity.CENTER);
+    identity.addView(brand,new LinearLayout.LayoutParams(-1,30));
     content.addView(nav,new LinearLayout.LayoutParams(150,-1));
     LinearLayout list=column();list.setPadding(7,4,7,4);list.setBackground(shape(PANEL,LINE));
     ScrollView scroll=new ScrollView(this);scroll.addView(list);
