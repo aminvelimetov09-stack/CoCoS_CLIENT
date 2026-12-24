@@ -177,15 +177,31 @@ function openSettings(player, feature) {
   }).catch(error => tell(player, "Не удалось открыть настройки: " + error));
 }
 
-function openSettingsList(player) {
-  const keys = Object.keys(FEATURES);
-  const form = new ActionFormData().title(themeColor(player) + "CoCoS • Настройки").body("Выбери функцию для настройки:");
-  for (const key of keys) form.button(FEATURES[key].label);
+function openSettingsList(player, page = 0) {
+  const keys = Object.keys(FEATURES).filter(key => FEATURES[key].settings.length > 0);
+  const pageSize = 8;
+  const pages = Math.max(1, Math.ceil(keys.length / pageSize));
+  page = Number.isInteger(page) ? Math.max(0, Math.min(pages - 1, page)) : 0;
+  const start = page * pageSize;
+  const visible = keys.slice(start, start + pageSize);
+  const actions = visible.map(key => () => openSettings(player, key));
+  const form = new ActionFormData().title(themeColor(player) + "CoCoS • Настройки")
+    .body("Страница " + (page + 1) + "/" + pages + " • Функций с настройками: " + keys.length);
+  for (const key of visible) form.button(FEATURES[key].label);
+  if (page > 0) {
+    form.button("← Предыдущая");
+    actions.push(() => openSettingsList(player, page - 1));
+  }
+  if (page + 1 < pages) {
+    form.button("Следующая →");
+    actions.push(() => openSettingsList(player, page + 1));
+  }
   form.button("🎨 Цвет игрового меню");
+  actions.push(() => openThemeSettings(player));
   form.show(player).then(result => {
-    if (result.canceled || result.selection === undefined) return;
-    if (result.selection < keys.length) openSettings(player, keys[result.selection]);
-    else if (result.selection === keys.length) openThemeSettings(player);
+    if (result.canceled || !Number.isInteger(result.selection)) return;
+    const action = actions[result.selection];
+    if (action) action();
   }).catch(error => tell(player, "Ошибка меню: " + error));
 }
 
