@@ -72,6 +72,9 @@ const comboStates = new Map();
 const targetStreakStates = new Map();
 const hitRhythmStates = new Map();
 
+function featureConfig(name) {
+  return typeof name === "string" && Object.prototype.hasOwnProperty.call(FEATURES, name) ? FEATURES[name] : undefined;
+}
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
 function setOn(player, name, value) { player.setDynamicProperty("cocos_" + name, value); }
@@ -117,7 +120,8 @@ function saveWaypoints(player, points) {
 }
 function setting(player, feature, key, fallback) {
   const value = player.getDynamicProperty(propName(feature, key));
-  const spec = FEATURES[feature] && FEATURES[feature].settings.find(item => item.key === key);
+  const cfg = featureConfig(feature);
+  const spec = cfg && cfg.settings.find(item => item.key === key);
   if (value === undefined || !spec) return fallback;
   if (spec.type === "toggle") return typeof value === "boolean" ? value : fallback;
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
@@ -429,7 +433,7 @@ function command(player, raw) {
     return;
   }
   if (args[1] === "set") {
-    const feature = args[2], cfg = FEATURES[feature], key = args[3], rawValue = args[4];
+    const feature = args[2], cfg = featureConfig(feature), key = args[3], rawValue = args[4];
     const spec = cfg && cfg.settings.find(s => s.key === key);
     if (!spec || rawValue === undefined) {
       tell(player, "Формат: !cocos set <функция> <параметр> <значение>. Например: !cocos set radar distance 32");
@@ -452,7 +456,7 @@ function command(player, raw) {
     tell(player, cfg.label + " • " + key + " = " + value);
     return;
   }
-  const cfg = FEATURES[args[1]];
+  const cfg = featureConfig(args[1]);
   if (!cfg || (args[2] !== "on" && args[2] !== "off")) {
     tell(player, "Команды: !cocos menu | !cocos status | !cocos <функция> on/off | !cocos set <функция> <параметр> <значение> | !cocos waypoint set/list/clear | !cocos team red/blue/green/clear");
     return;
