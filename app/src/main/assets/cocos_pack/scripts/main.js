@@ -1261,15 +1261,20 @@ world.afterEvents.entityHurt.subscribe(event => {
   if (!attacker || attacker.typeId !== "minecraft:player" || !target ||
       target.id === attacker.id || target.isValid === false || !isOn(attacker, "damageboost")) return;
   const key = attacker.id + ":" + target.id;
-  if (damageBoostGuard.has(key)) return;
+  const previous = damageBoostGuard.get(key);
+  if (previous !== undefined && system.currentTick <= previous) return;
   try {
     const multiplier = setting(attacker, "damageboost", "multiplier", 2);
+    if (!Number.isFinite(multiplier) || multiplier <= 1) return;
     const baseDamage = Number(event.damage);
     if (!Number.isFinite(baseDamage) || baseDamage <= 0) return;
     const bonusDamage = baseDamage * (multiplier - 1);
-    damageBoostGuard.set(key, system.currentTick + 2);
+    const expires = system.currentTick + 2;
+    damageBoostGuard.set(key, expires);
     target.applyDamage(bonusDamage, { cause: "entityAttack", damagingEntity: attacker });
-    system.runTimeout(() => damageBoostGuard.delete(key), 3);
+    system.runTimeout(() => {
+      if (damageBoostGuard.get(key) === expires) damageBoostGuard.delete(key);
+    }, 3);
     attacker.onScreenDisplay.setActionBar("§bCoCoS §7| §cDAMAGE BOOST §f×" + multiplier);
   } catch (error) {
     damageBoostGuard.delete(key);
