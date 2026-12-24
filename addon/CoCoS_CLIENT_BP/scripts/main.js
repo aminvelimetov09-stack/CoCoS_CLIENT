@@ -516,7 +516,7 @@ world.afterEvents.entityHurt.subscribe(event => {
       if (isOn(attacker, "hitrhythm")) {
         const previous = hitRhythmStates.get(attacker.id);
         const gap = previous ? now - previous.lastTick : 0;
-        const samples = previous ? Math.min(previous.samples + 1, 8) : 1;
+        const samples = previous ? previous.samples + 1 : 1;
         const total = previous ? previous.total + gap : 0;
         hitRhythmStates.set(attacker.id, { lastTick: now, samples, total });
         if (setting(attacker, "hitrhythm", "showAverage", true) && samples > 1) {
@@ -915,7 +915,9 @@ system.runInterval(() => {
         const amplifier = Math.max(0, setting(player, key, "level", key === "speed" || key === "highjump" || key === "fastbreak" ? 2 : 1) - 1);
         const particles = setting(player, key, "particles", false);
         const active = player.getEffect(cfg.id);
-        if (!active || active.duration < 100) player.addEffect(cfg.id, 240, { amplifier, showParticles: particles });
+        if (!active || active.duration < 100 || active.amplifier !== amplifier) {
+          player.addEffect(cfg.id, 240, { amplifier, showParticles: particles });
+        }
       }
     } catch (error) { console.warn("[CoCoS_CLIENT] " + error); }
   }
