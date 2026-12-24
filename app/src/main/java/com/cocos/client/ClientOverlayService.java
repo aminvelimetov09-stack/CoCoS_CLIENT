@@ -24,6 +24,8 @@ public class ClientOverlayService extends Service {
   private void applyTheme(){
     String theme=getSharedPreferences("cocos_settings",0).getString("ui_theme","cyan");
     if("green".equals(theme)){bg=Color.rgb(3,18,12);panel=Color.rgb(7,38,24);cyan=Color.rgb(55,235,125);white=Color.rgb(225,255,237);}
+    else if("lime".equals(theme)){bg=0xE5091804;panel=0xE51E370C;cyan=Color.rgb(165,255,55);white=Color.rgb(240,255,220);}
+    else if("transparent".equals(theme)){bg=0x88050D1B;panel=0xAA08182C;cyan=Color.rgb(110,220,255);white=Color.WHITE;}
     else if("white".equals(theme)){bg=Color.rgb(235,241,247);panel=Color.rgb(255,255,255);cyan=Color.rgb(20,105,170);white=Color.rgb(24,37,51);}
     else if("black".equals(theme)){bg=Color.rgb(0,0,0);panel=Color.rgb(15,15,15);cyan=Color.rgb(235,235,235);white=Color.rgb(250,250,250);}
     else if("rainbow".equals(theme)){bg=Color.rgb(16,8,28);panel=Color.rgb(28,15,43);cyan=Color.rgb(255,90,190);white=Color.rgb(250,240,255);}
@@ -108,7 +110,7 @@ public class ClientOverlayService extends Service {
     TextView title=label("♛ K  CoCoS_CLIENT",16);title.setTextColor(cyan);title.setTypeface(null,Typeface.BOLD);
     if("rainbow".equals(getSharedPreferences("cocos_settings",0).getString("ui_theme","cyan"))) title.setText(rainbowText("♛ K  CoCoS_CLIENT"));
     header.addView(title,new LinearLayout.LayoutParams(0,42,1));
-    TextView close=label("×",23);header.addView(close,new LinearLayout.LayoutParams(38,42));
+    TextView close=label("‹",28);close.setTextColor(cyan);header.addView(close,new LinearLayout.LayoutParams(38,42));
     root.addView(header);
     TextView hint=label("COMMAND HANDOFF • PASTE INTO MINECRAFT CHAT",9);hint.setTextColor(cyan);root.addView(hint);
     LinearLayout modules=new LinearLayout(this);modules.setOrientation(1);
@@ -130,7 +132,7 @@ public class ClientOverlayService extends Service {
     moduleScroll.setFillViewport(false);
     moduleScroll.addView(modules);
     root.addView(moduleScroll,new LinearLayout.LayoutParams(-1,0,1));
-    TextView stop=label("ЗАКРЫТЬ ПЛАВАЮЩЕЕ МЕНЮ",11);stop.setTextColor(cyan);root.addView(stop,new LinearLayout.LayoutParams(-1,40));
+    TextView stop=label("←  СВЕРНУТЬ МЕНЮ",11);stop.setTextColor(cyan);root.addView(stop,new LinearLayout.LayoutParams(-1,40));
     close.setOnClickListener(v->collapseMenu());stop.setOnClickListener(v->collapseMenu());
     header.setOnTouchListener(new View.OnTouchListener(){
       int startX,startY;float downX,downY;
