@@ -17,7 +17,8 @@ import android.widget.*;
 
 public class ClientOverlayService extends Service {
   private WindowManager wm;
-  private View overlay;
+  private View overlay, bubble;
+  private WindowManager.LayoutParams bubbleParams;
   private boolean expanded=false;
   private int bg=Color.rgb(5,13,27), panel=Color.rgb(8,24,44), cyan=Color.rgb(0,190,255), white=Color.rgb(230,245,255);
   private void applyTheme(){
@@ -38,7 +39,7 @@ public class ClientOverlayService extends Service {
     startClientForeground();
     wm=(WindowManager)getSystemService(WINDOW_SERVICE);
     try {
-      showOverlay();
+      showBubble();
     } catch(RuntimeException error) {
       Toast.makeText(this,"Не удалось открыть плавающее меню: "+error.getMessage(),Toast.LENGTH_LONG).show();
       stopSelf();
@@ -77,6 +78,29 @@ public class ClientOverlayService extends Service {
     for(int i=0;i<value.length();i++) text.setSpan(new ForegroundColorSpan(colors[i%colors.length]),i,i+1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     return text;
   }
+  private void showBubble(){
+    applyTheme();
+    ImageView icon=new ImageView(this); icon.setImageResource(R.drawable.cocos_app_icon);
+    icon.setScaleType(ImageView.ScaleType.FIT_CENTER); icon.setPadding(3,3,3,3);
+    GradientDrawable circle=shape(panel);circle.setShape(GradientDrawable.OVAL);icon.setBackground(circle);
+    bubble=icon;
+    int size=(int)(54*getResources().getDisplayMetrics().density);
+    bubbleParams=new WindowManager.LayoutParams(size,size,Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+    bubbleParams.gravity=Gravity.TOP|Gravity.RIGHT;bubbleParams.x=12;bubbleParams.y=180;
+    icon.setOnTouchListener(new View.OnTouchListener(){
+      int x,y;float dx,dy;boolean moved;
+      public boolean onTouch(View v,android.view.MotionEvent e){
+        if(e.getAction()==MotionEvent.ACTION_DOWN){x=bubbleParams.x;y=bubbleParams.y;dx=e.getRawX();dy=e.getRawY();moved=false;return true;}
+        if(e.getAction()==MotionEvent.ACTION_MOVE){float mx=e.getRawX()-dx,my=e.getRawY()-dy;if(Math.abs(mx)+Math.abs(my)>12)moved=true;if(moved){bubbleParams.x=Math.max(0,x-(int)mx);bubbleParams.y=Math.max(0,y+(int)my);wm.updateViewLayout(bubble,bubbleParams);}return true;}
+        if(e.getAction()==MotionEvent.ACTION_UP){if(!moved){wm.removeView(bubble);bubble=null;showOverlay();}return true;}return false;
+      }
+    });
+    wm.addView(bubble,bubbleParams);
+  }
+  private void collapseMenu(){
+    if(overlay!=null){wm.removeView(overlay);overlay=null;}
+    showBubble();
+  }
   private void showOverlay(){
     applyTheme();
     LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(10,7,10,8);root.setBackground(shape(bg));
@@ -107,7 +131,7 @@ public class ClientOverlayService extends Service {
     moduleScroll.addView(modules);
     root.addView(moduleScroll,new LinearLayout.LayoutParams(-1,0,1));
     TextView stop=label("ЗАКРЫТЬ ПЛАВАЮЩЕЕ МЕНЮ",11);stop.setTextColor(cyan);root.addView(stop,new LinearLayout.LayoutParams(-1,40));
-    close.setOnClickListener(v->stopSelf());stop.setOnClickListener(v->stopSelf());
+    close.setOnClickListener(v->collapseMenu());stop.setOnClickListener(v->collapseMenu());
     header.setOnTouchListener(new View.OnTouchListener(){
       int startX,startY;float downX,downY;
       public boolean onTouch(View v,MotionEvent e){
@@ -132,6 +156,6 @@ public class ClientOverlayService extends Service {
     if(intent!=null && "com.cocos.client.STOP_OVERLAY".equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
     return START_STICKY;
   }
-  @Override public void onDestroy(){if(overlay!=null&&wm!=null){try{wm.removeView(overlay);}catch(Exception ignored){}overlay=null;}super.onDestroy();}
+  @Override public void onDestroy(){if(wm!=null){if(overlay!=null)try{wm.removeView(overlay);}catch(Exception ignored){}if(bubble!=null)try{wm.removeView(bubble);}catch(Exception ignored){}}overlay=null;bubble=null;super.onDestroy();}
   @Override public IBinder onBind(Intent intent){return null;}
 }
