@@ -35,6 +35,10 @@ public class MainActivity extends Activity {
       BG=Color.rgb(3,18,12); PANEL=Color.rgb(7,38,24); PANEL2=Color.rgb(10,55,33);
       CYAN=Color.rgb(55,235,125); BLUE=Color.rgb(12,135,68); TEXT=Color.rgb(225,255,237);
       MUTED=Color.rgb(135,190,153); LINE=Color.rgb(25,125,72);
+    } else if("lime".equals(theme)){
+      BG=Color.rgb(9,20,4); PANEL=Color.rgb(18,39,9); PANEL2=Color.rgb(30,55,12); CYAN=Color.rgb(165,255,55); BLUE=Color.rgb(85,155,15); TEXT=Color.rgb(240,255,220); MUTED=Color.rgb(155,190,120); LINE=Color.rgb(95,155,35);
+    } else if("transparent".equals(theme)){
+      BG=Color.argb(155,3,9,20); PANEL=Color.argb(175,7,18,35); PANEL2=Color.argb(195,10,27,49); CYAN=Color.rgb(110,220,255); BLUE=Color.rgb(0,105,255); TEXT=Color.WHITE; MUTED=Color.rgb(185,210,230); LINE=Color.argb(180,60,145,205);
     } else if("white".equals(theme)){
       BG=Color.rgb(235,241,247); PANEL=Color.rgb(255,255,255); PANEL2=Color.rgb(226,234,242);
       CYAN=Color.rgb(20,105,170); BLUE=Color.rgb(30,125,205); TEXT=Color.rgb(24,37,51);
@@ -357,10 +361,10 @@ public class MainActivity extends Activity {
     page("LAUNCHER SETTINGS");
     LinearLayout p=column();p.setPadding(18,16,18,16);p.setBackground(shape(PANEL,LINE));
     p.addView(text("Настройки лаунчера",22,CYAN));
-    p.addView(text("Тема применяется к лаунчеру и плавающему меню.",13,MUTED));
+    p.addView(text("Тема лаунчера и оверлея; игровое меню настраивается отдельно.",13,MUTED));
     p.addView(text("ВЫБЕРИ ЦВЕТОВОЕ ОФОРМЛЕНИЕ",12,CYAN));
-    String[] themeIds={"cyan","green","white","black","rainbow"};
-    String[] themeLabels={"💙 Cyan — оригинальная","💚 Green — зелёная","🤍 White — светлая","🖤 Black — чёрная","🌈 Rainbow — радужная"};
+    String[] themeIds={"black","white","transparent","cyan","green","lime"};
+    String[] themeLabels={"Чёрный","Белый","Прозрачный","Синий","Зелёный","Салатовый"};
     String currentTheme=prefs.getString("ui_theme","cyan");
     for(int i=0;i<themeIds.length;i++){
       final String id=themeIds[i];
@@ -369,7 +373,7 @@ public class MainActivity extends Activity {
       choice.setOnClickListener(v->{prefs.edit().putString("ui_theme",id).apply();showSettingsHome();});
     }
     p.addView(text("Режим экрана: альбомный",15,TEXT));
-    p.addView(text("Цветовая тема синхронизируется с плавающим меню.",12,MUTED));
+    p.addView(text("Прозрачность видна поверх фона оверлея.",12,MUTED));
     p.addView(text("Обнаружение Minecraft: "+compatibilityText(),15,TEXT));
     p.addView(text("Распознавание версии не означает, что игровые модули уже поддерживаются.",12,MUTED));
     root.addView(p,new LinearLayout.LayoutParams(-1,0,1));
@@ -382,7 +386,7 @@ public class MainActivity extends Activity {
     LinearLayout nav=column();nav.setPadding(4,4,4,4);nav.setBackground(shape(PANEL,LINE));
     String[] symbols={"⚔","➤","◉","♟","⚙"};
     for(int i=0;i<cats.length;i++){
-      final int ix=i;TextView tab=button(symbols[i]+"  "+cats[i],category==i);
+      final int ix=i;TextView tab=button(symbols[i]+"  "+cats[i]+"  ›",category==i);
       LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(145,48);tp.setMargins(0,3,0,3);nav.addView(tab,tp);
       tab.setOnClickListener(v->{category=ix;showMenu();});
     }
