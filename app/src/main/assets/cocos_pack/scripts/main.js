@@ -136,7 +136,7 @@ function tell(player, message) { player.sendMessage(PREFIX + message); }
 function themeColor(player) {
   const theme = player.getDynamicProperty("cocos_theme");
   return theme === "green" ? "§a" : theme === "white" ? "§f" : theme === "black" ? "§8" :
-    theme === "rainbow" ? "§c§lR§6A§eI§aN§bB§dO§5W§r " : "§b";
+    theme === "transparent" ? "§7" : theme === "lime" ? "§a" : "§b";
 }
 function openThemeSettings(player) {
   const color = themeColor(player);
@@ -146,10 +146,10 @@ function openThemeSettings(player) {
   form.button("§a💚 Green — зелёная");
   form.button("§f🤍 White — светлая");
   form.button("§8🖤 Black — чёрная");
-  form.button("§c§l🌈 Rainbow — радужная");
+  form.button("§7◌ Прозрачная"); form.button("§aСалатовая");
   form.show(player).then(result => {
     if (result.canceled || result.selection === undefined) return;
-    const themes = ["cyan", "green", "white", "black", "rainbow"];
+    const themes = ["cyan", "green", "white", "black", "transparent", "lime"];
     player.setDynamicProperty("cocos_theme", themes[result.selection]);
     tell(player, "Цветовая тема сохранена. Открой меню заново, чтобы увидеть оформление.");
     system.run(() => openMenu(player));
@@ -272,33 +272,35 @@ function openWaypointMenu(player) {
 function openMenu(player) {
   const keys = Object.keys(FEATURES);
   const color = themeColor(player);
-  const form = new ActionFormData().title(color + "♛ CoCoS_CLIENT").body(color + "Игровые функции • нажми для включения или выключения");
-  for (const key of keys) form.button((isOn(player, key) ? "§a[ON] §r" : "§7[OFF] §r") + color + FEATURES[key].label);
-  form.button(color + "⚙ Настройки функций");
-  form.button(color + "🎨 Цвет меню");
-  form.button(color + "Статус всех функций");
-  form.button(color + "📍 Метки и точки");
-  form.button(color + "👥 Моя команда");
-  form.button(color + "📊 Статистика");
+  const pageSize = 10;
+  const page = Math.max(0, Math.min(Math.floor(keys.length / pageSize), player.getDynamicProperty("cocos_menu_page") || 0));
+  const visible = keys.slice(page * pageSize, (page + 1) * pageSize);
+  const form = new ActionFormData().title(color + "♛ CoCoS_CLIENT").body("Наши функции • " + (page + 1) + "/" + Math.ceil(keys.length / pageSize));
+  for (const key of visible) form.button((isOn(player, key) ? "§a● " : "§7○ ") + color + FEATURES[key].label + "  ›");
+  form.button("← Назад"); form.button("Вперёд →");
+  form.button("⚙ Настройки функций"); form.button("🎨 Цвет меню");
+  form.button("Статус всех функций"); form.button("📍 Метки и точки");
+  form.button("👥 Моя команда"); form.button("📊 Статистика");
   form.show(player).then(result => {
     if (result.canceled || result.selection === undefined) return;
-    if (result.selection < keys.length) {
-      const key = keys[result.selection];
-      const next = !isOn(player, key);
-      setOn(player, key, next);
-      if (!next && FEATURES[key].kind === "effect") {
-        try { player.removeEffect(FEATURES[key].id); } catch (e) {}
-      }
+    const selected = result.selection;
+    if (selected < visible.length) {
+      const key = visible[selected], next = !isOn(player,key);
+      setOn(player,key,next);
+      if (!next && FEATURES[key].kind === "effect") { try { player.removeEffect(FEATURES[key].id); } catch(e) {} }
       tell(player, FEATURES[key].label + ": " + (next ? "ON" : "OFF"));
       system.run(() => openMenu(player));
-    } else if (result.selection === keys.length) openSettingsList(player);
-    else if (result.selection === keys.length + 1) openThemeSettings(player);
-    else if (result.selection === keys.length + 2) {
-      tell(player, keys.map(k => FEATURES[k].label + ": " + (isOn(player, k) ? "ON" : "OFF")).join(" | "));
+    } else if (selected === visible.length || selected === visible.length + 1) {
+      const delta = selected === visible.length ? -1 : 1;
+      const pages = Math.ceil(keys.length / pageSize);
+      player.setDynamicProperty("cocos_menu_page", (page + delta + pages) % pages);
       system.run(() => openMenu(player));
-    } else if (result.selection === keys.length + 3) openWaypointMenu(player);
-    else if (result.selection === keys.length + 4) openTeamMenu(player);
-    else if (result.selection === keys.length + 5) openStatsMenu(player);
+    } else if (selected === visible.length + 2) openSettingsList(player);
+    else if (selected === visible.length + 3) openThemeSettings(player);
+    else if (selected === visible.length + 4) { tell(player, keys.map(k => FEATURES[k].label + ": " + (isOn(player,k) ? "ON" : "OFF")).join(" | ")); system.run(() => openMenu(player)); }
+    else if (selected === visible.length + 5) openWaypointMenu(player);
+    else if (selected === visible.length + 6) openTeamMenu(player);
+    else if (selected === visible.length + 7) openStatsMenu(player);
   }).catch(error => tell(player, "Ошибка меню: " + error));
 }
 
