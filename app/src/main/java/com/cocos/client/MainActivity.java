@@ -464,9 +464,13 @@ public class MainActivity extends Activity {
       LinearLayout item=row();item.setPadding(8,0,8,0);item.setBackground(shape(PANEL2,LINE));
       LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,42);rp.setMargins(0,2,0,2);list.addView(item,rp);
       TextView label=text("◇  "+n,13,TEXT);item.addView(label,new LinearLayout.LayoutParams(0,-1,1));
-      TextView shortcut=text("▣",20,CYAN); shortcut.setGravity(Gravity.CENTER); item.addView(shortcut,new LinearLayout.LayoutParams(34,-1));
-      shortcut.setOnClickListener(v->createModuleShortcut(n));
-      Switch sw=new Switch(this);sw.setButtonTintList(null);sw.setChecked(prefs.getBoolean("module_"+n,false));
+      boolean supported=BedrockCommandBridge.supportsModule(n);
+      if(!supported) label.setTextColor(MUTED);
+      TextView shortcut=text(supported?"▣":"—",20,supported?CYAN:MUTED); shortcut.setGravity(Gravity.CENTER); item.addView(shortcut,new LinearLayout.LayoutParams(34,-1));
+      shortcut.setEnabled(supported);
+      shortcut.setOnClickListener(v->{if(supported)createModuleShortcut(n);});
+      Switch sw=new Switch(this);sw.setButtonTintList(null);sw.setEnabled(supported);sw.setChecked(supported && prefs.getBoolean("module_"+n,false));
+      if(!supported) sw.setAlpha(0.35f);
       sw.setOnCheckedChangeListener((v,on)->{
         boolean sent=BedrockCommandBridge.copyToggle(this,n,on);
         prefs.edit().putBoolean("module_"+n,sent&&on).apply();
@@ -512,6 +516,15 @@ public class MainActivity extends Activity {
     panel.addView(heading);
     TextView status=text("Состояние: "+(enabledSwitch.isChecked()?"ВКЛ":"ВЫКЛ"),12,MUTED);
     panel.addView(status);
+    boolean moduleSupported=BedrockCommandBridge.supportsModule(module);
+    if(!moduleSupported){
+      enabledSwitch.setEnabled(false);
+      enabledSwitch.setAlpha(0.35f);
+      status.setText("Недоступно: в текущем игровом пакете нет реализации этого модуля.");
+      panel.addView(text("Этот пункт оставлен в списке 66 функций, но пока не подключён к Bedrock. Переключатель не будет имитировать работу.",12,MUTED));
+    } else {
+      status.setText("Команда будет скопирована; после вставки в чат игру нужно проверить отдельно.");
+    }
     final boolean[] revertingSwitch={false};
     enabledSwitch.setOnCheckedChangeListener((v,on)->{
       if(revertingSwitch[0]) return;
