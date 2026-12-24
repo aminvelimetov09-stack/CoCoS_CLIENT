@@ -90,7 +90,7 @@ function shouldIgnoreTeammate(player, target) {
 // Persistent counters survive reconnects and world reloads through player properties.
 function readCounter(player, key) {
   const value = player.getDynamicProperty("cocos_stat_" + key);
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, value)) : 0;
 }
 function incrementCounter(player, key, amount) {
   if (!Number.isFinite(amount)) return readCounter(player, key);
