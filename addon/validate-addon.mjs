@@ -88,7 +88,7 @@ for (const name of overlayNames) {
 
 const launcherPath = "app/src/main/java/com/cocos/client/MainActivity.java";
 const launcher = fs.readFileSync(launcherPath, "utf8");
-const launcherRegistry = launcher.match(/final String\\[\\]\\[\\] names\\s*=\\s*\\{([\\s\\S]*?)\\};/);
+const launcherRegistry = launcher.match(/final String\[\]\[\] names\s*=\s*\{([\s\S]*?)\};/);
 if (!launcherRegistry) throw new Error("Launcher 66-module registry was not found");
 const launcherNames = [...launcherRegistry[1].matchAll(/"([^"]+)"/g)].map(m => m[1]);
 if (launcherNames.length !== 66) {
