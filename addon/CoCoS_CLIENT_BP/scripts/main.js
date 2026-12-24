@@ -77,7 +77,14 @@ function featureConfig(name) {
 }
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
-function setOn(player, name, value) { player.setDynamicProperty("cocos_" + name, value); }
+function setOn(player, name, value) {
+  player.setDynamicProperty("cocos_" + name, value);
+  if (value !== true) {
+    if (name === "hitRhythm") hitRhythmStates.delete(player.id);
+    if (name === "comboCounter") comboStates.delete(player.id);
+    if (name === "targetStreak") targetStreakStates.delete(player.id);
+  }
+}
 function areTeammates(first, second) {
   if (!first || !second || first.typeId !== "minecraft:player" || second.typeId !== "minecraft:player") return false;
   const firstTeam = ["red", "blue", "green"].find(team => first.hasTag("cocos_team_" + team));
