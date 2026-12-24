@@ -186,10 +186,11 @@ public class MainActivity extends Activity {
     page("MINECRAFT BEDROCK LAUNCHER");
     LinearLayout body=row(); body.setPadding(10,10,10,4);
     LinearLayout brand=column(); brand.setGravity(Gravity.CENTER); brand.setBackground(shape(PANEL,LINE));
-    TextView emblem=text("♛",56,CYAN); emblem.setGravity(Gravity.CENTER); emblem.setTypeface(null,Typeface.BOLD);
-    TextView k=text("K",104,CYAN); k.setGravity(Gravity.CENTER); k.setTypeface(null,Typeface.BOLD);
+    ImageView emblem=new ImageView(this);emblem.setImageResource(R.drawable.cocos_app_icon);
+    emblem.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(150,150);ep.setMargins(0,4,0,8);brand.addView(emblem,ep);
     TextView name=text("CoCoS_CLIENT",25,CYAN); name.setGravity(Gravity.CENTER); name.setTypeface(null,Typeface.BOLD);
-    brand.addView(emblem); brand.addView(k); brand.addView(name);
+    brand.addView(name);
     brand.addView(text("Лучший клиент для твоей игры",12,MUTED));
     TextView openMenu=text(hasClientAccess()?"ОТКРЫТЬ МЕНЮ КЛИЕНТА  →":"🔒  АКТИВИРУЙ КЛЮЧ ДЛЯ ДОСТУПА",12,CYAN);openMenu.setGravity(Gravity.CENTER);brand.addView(openMenu,new LinearLayout.LayoutParams(-1,42));brand.setOnClickListener(v->showMenu());openMenu.setOnClickListener(v->showMenu());
     body.addView(brand,new LinearLayout.LayoutParams(0,-1,1.05f));
@@ -387,14 +388,9 @@ public class MainActivity extends Activity {
     }
     LinearLayout identity=column();identity.setGravity(Gravity.CENTER);
     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.setMargins(2,14,2,8);nav.addView(identity,ip);
-    FrameLayout avatar=new FrameLayout(this);
-    GradientDrawable frame=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{PANEL2,PANEL});
-    frame.setShape(GradientDrawable.OVAL);frame.setStroke(2,CYAN);avatar.setBackground(frame);
-    identity.addView(avatar,new LinearLayout.LayoutParams(74,74));
-    TextView crown=text("♛",27,CYAN);crown.setGravity(Gravity.CENTER);
-    FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-1,35,Gravity.TOP);cp.topMargin=2;avatar.addView(crown,cp);
-    TextView letter=text("K",35,TEXT);letter.setTypeface(null,Typeface.BOLD);letter.setGravity(Gravity.CENTER);
-    FrameLayout.LayoutParams kp=new FrameLayout.LayoutParams(-1,43,Gravity.BOTTOM);kp.bottomMargin=3;avatar.addView(letter,kp);
+    ImageView avatar=new ImageView(this);avatar.setImageResource(R.drawable.cocos_app_icon);
+    avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    identity.addView(avatar,new LinearLayout.LayoutParams(78,78));
     TextView brand=text("CoCoS_CLIENT",14,CYAN);brand.setTypeface(null,Typeface.BOLD);brand.setGravity(Gravity.CENTER);
     identity.addView(brand,new LinearLayout.LayoutParams(-1,30));
     content.addView(nav,new LinearLayout.LayoutParams(150,-1));
