@@ -255,25 +255,44 @@ public class MainActivity extends Activity {
     }
     zip.closeEntry();
   }
+  private boolean packPreparing = false;
   void installGameplayPack(){
-    try {
-      File pack=new File(getCacheDir(),"CoCoS_CLIENT-Gameplay-Pack.mcpack");
-      try(ZipOutputStream zip=new ZipOutputStream(new FileOutputStream(pack))){
-        addAssetToZip(zip,"cocos_pack/manifest.json","manifest.json");
-        addAssetToZip(zip,"cocos_pack/scripts/main.js","scripts/main.js");
+    if(packPreparing) return;
+    packPreparing=true;
+    Toast.makeText(this,"Подготавливаем игровой пакет…",Toast.LENGTH_SHORT).show();
+    new Thread(() -> {
+      try {
+        File pack=new File(getCacheDir(),"CoCoS_CLIENT-Gameplay-Pack.mcpack");
+        try(ZipOutputStream zip=new ZipOutputStream(new FileOutputStream(pack))){
+          addAssetToZip(zip,"cocos_pack/manifest.json","manifest.json");
+          addAssetToZip(zip,"cocos_pack/scripts/main.js","scripts/main.js");
+        }
+        Uri uri=FileProvider.getUriForFile(this,getPackageName()+".fileprovider",pack);
+        Intent intent=new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(uri,"application/zip");
+        intent.setPackage("com.mojang.minecraftpe");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        runOnUiThread(() -> {
+          packPreparing=false;
+          if(isFinishing() || isDestroyed()) return;
+          try {
+            if(getPackageManager().resolveActivity(intent,0)==null){
+              Toast.makeText(this,"Minecraft не принимает импорт автоматически. Проверь установку Bedrock.",Toast.LENGTH_LONG).show();
+              return;
+            }
+            startActivity(intent);
+          } catch(ActivityNotFoundException | SecurityException e){
+            Toast.makeText(this,"Не удалось открыть Minecraft для импорта.",Toast.LENGTH_LONG).show();
+          }
+        });
+      } catch(Exception e) {
+        runOnUiThread(() -> {
+          packPreparing=false;
+          if(!isFinishing() && !isDestroyed())
+            Toast.makeText(this,"Не удалось подготовить Gameplay Pack: "+e.getMessage(),Toast.LENGTH_LONG).show();
+        });
       }
-      Uri uri=FileProvider.getUriForFile(this,getPackageName()+".fileprovider",pack);
-      Intent intent=new Intent(Intent.ACTION_VIEW);
-      intent.setDataAndType(uri,"application/zip");
-      intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-      if(getPackageManager().resolveActivity(intent,0)==null){
-        Toast.makeText(this,"Minecraft не открыл файл автоматически. Установи Minecraft Bedrock и попробуй снова.",Toast.LENGTH_LONG).show();
-        return;
-      }
-      startActivity(intent);
-    } catch(Exception e) {
-      Toast.makeText(this,"Не удалось подготовить Gameplay Pack: "+e.getMessage(),Toast.LENGTH_LONG).show();
-    }
+    }).start();
   }
   boolean hasClientAccess(){
     if(prefs==null || !prefs.getBoolean("key_verified",false)) return false;
