@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
   }
   void homeKeyStatus(LinearLayout panel){
     boolean active=hasClientAccess(); long expires=prefs.getLong("key_expires_at",0L);
-    panel.addView(homeLabel("🛡  Статус ключа",15,TEXT,true));
+    panel.addView(homeLabel("⬟  Статус ключа",15,TEXT,true));
     panel.addView(homeLabel(active?"✓  Ключ активирован!":"Ключ не активирован",19,active?Color.rgb(40,225,155):MUTED,true));
     String duration=active?(expires==0?"∞  Бессрочный":new java.text.SimpleDateFormat("dd.MM.yyyy",java.util.Locale.getDefault()).format(new Date(expires))):"—";
     panel.addView(homeLabel("Срок действия:  "+duration,12,MUTED,false));
@@ -221,7 +221,7 @@ public class MainActivity extends Activity {
     heading.addView(homeLabel("CoCoS_CLIENT",28,CYAN,true));
     heading.addView(homeLabel("Лучший клиент для Minecraft Bedrock",12,MUTED,false));
     header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-    header.addView(homeLabel("—     ×",24,MUTED,true));
+    header.addView(homeLabel("−     ×",24,MUTED,true));
     shell.addView(header,new LinearLayout.LayoutParams(-1,55));
     LinearLayout body=row();body.setGravity(Gravity.TOP);
     LinearLayout nav=homePanel();
@@ -236,7 +236,7 @@ public class MainActivity extends Activity {
     LinearLayout center=column();
     LinearLayout welcome=homePanel();
     welcome.addView(homeLabel("Добро пожаловать\nв CoCoS_CLIENT!",24,TEXT,true));
-    welcome.addView(homeLabel("Твой путь к новым возможностям\nв Minecraft Bedrock  ◆",13,MUTED,false));
+    welcome.addView(homeLabel("Твой путь к новым возможностям\nв Minecraft Bedrock  ♥",13,MUTED,false));
     LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,112);wp.setMargins(0,0,0,5);center.addView(welcome,wp);
     LinearLayout status=homePanel();homeKeyStatus(status);
     LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,84);kp.setMargins(0,0,0,5);center.addView(status,kp);
