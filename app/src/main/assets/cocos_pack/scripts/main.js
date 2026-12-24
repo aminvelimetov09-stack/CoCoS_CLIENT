@@ -142,13 +142,13 @@ function openThemeSettings(player) {
   const color = themeColor(player);
   const form = new ActionFormData().title(color + "CoCoS • Цвет меню")
     .body("Выбери оформление игрового меню. Настройка сохраняется для твоего игрока.");
-  form.button("§b💙 Cyan — оригинальная");
-  form.button("§a💚 Green — зелёная");
+  form.button("§b💙 Синяя — оригинальная");
+  form.button("§2💚 Green — зелёная");
   form.button("§f🤍 White — светлая");
   form.button("§8🖤 Black — чёрная");
   form.button("§7◌ Прозрачная"); form.button("§aСалатовая");
   form.show(player).then(result => {
-    if (result.canceled || result.selection === undefined) return;
+    if (result.canceled || !Number.isInteger(result.selection) || result.selection < 0 || result.selection >= 6) return;
     const themes = ["cyan", "green", "white", "black", "transparent", "lime"];
     player.setDynamicProperty("cocos_theme", themes[result.selection]);
     tell(player, "Цветовая тема сохранена. Открой меню заново, чтобы увидеть оформление.");
