@@ -80,9 +80,11 @@ function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) 
 function setOn(player, name, value) {
   player.setDynamicProperty("cocos_" + name, value);
   if (value !== true) {
-    if (name === "hitRhythm") hitRhythmStates.delete(player.id);
-    if (name === "comboCounter") comboStates.delete(player.id);
-    if (name === "targetStreak") targetStreakStates.delete(player.id);
+    // Feature IDs are normalized lowercase in FEATURES and command handling.
+    // Match those exact IDs so disabling a module really clears its transient state.
+    if (name === "hitrhythm") hitRhythmStates.delete(player.id);
+    if (name === "combocounter") comboStates.delete(player.id);
+    if (name === "targetstreak") targetStreakStates.delete(player.id);
   }
 }
 function areTeammates(first, second) {
