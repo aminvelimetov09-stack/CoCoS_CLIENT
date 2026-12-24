@@ -98,6 +98,11 @@ public final class BedrockCommandBridge {
     return true;
   }
 
+  public static boolean supportsModule(String module) {
+    String key = module == null ? "" : module.trim().toLowerCase(Locale.ROOT);
+    return IDS.containsKey(key);
+  }
+
   public static boolean copyToggle(Context context, String module, boolean enabled) {
     String key = module == null ? "" : module.trim().toLowerCase(Locale.ROOT);
     String id = IDS.get(key);
