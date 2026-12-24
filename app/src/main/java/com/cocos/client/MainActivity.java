@@ -186,58 +186,89 @@ public class MainActivity extends Activity {
     if(m.find()) return "Minecraft "+v+" • версия 1.21.80 обнаружена, проверка в игре не выполнена";
     return "Minecraft "+v+" • целевая версия Bedrock 1.21.80; совместимость не подтверждена";
   }
+  GradientDrawable homeGradient(int from,int to,int stroke){
+    GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{from,to});
+    d.setCornerRadius(14); if(stroke!=0)d.setStroke(1,stroke); return d;
+  }
+  LinearLayout homePanel(){
+    LinearLayout p=column(); p.setPadding(12,8,12,8);
+    p.setBackground(shape(PANEL,LINE)); return p;
+  }
+  TextView homeLabel(String value,int size,int color,boolean bold){
+    TextView t=text(value,size,color); if(bold)t.setTypeface(null,Typeface.BOLD); return t;
+  }
+  void homeButton(LinearLayout parent,String label,boolean primary,int height,Runnable action){
+    TextView b=button(label,primary);
+    if(primary)b.setBackground(homeGradient(BLUE,CYAN,LINE));
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,height);lp.setMargins(0,4,0,4);
+    parent.addView(b,lp); b.setOnClickListener(v->action.run());
+  }
+  void homeKeyStatus(LinearLayout panel){
+    boolean active=hasClientAccess(); long expires=prefs.getLong("key_expires_at",0L);
+    panel.addView(homeLabel("🛡  Статус ключа",15,TEXT,true));
+    panel.addView(homeLabel(active?"✓  Ключ активирован!":"Ключ не активирован",19,active?Color.rgb(40,225,155):MUTED,true));
+    String duration=active?(expires==0?"∞  Бессрочный":new java.text.SimpleDateFormat("dd.MM.yyyy",java.util.Locale.getDefault()).format(new Date(expires))):"—";
+    panel.addView(homeLabel("Срок действия:  "+duration,12,MUTED,false));
+  }
   void showHome(){
-    page("MINECRAFT BEDROCK LAUNCHER");
-    LinearLayout body=row(); body.setPadding(10,10,10,4);
-    LinearLayout brand=column(); brand.setGravity(Gravity.CENTER); brand.setBackground(shape(PANEL,LINE));
-    ImageView emblem=new ImageView(this);emblem.setImageResource(R.drawable.cocos_app_icon);
-    emblem.setScaleType(ImageView.ScaleType.FIT_CENTER);
-    LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(150,150);ep.setMargins(0,4,0,8);brand.addView(emblem,ep);
-    TextView name=text("CoCoS_CLIENT",25,CYAN); name.setGravity(Gravity.CENTER); name.setTypeface(null,Typeface.BOLD);
-    brand.addView(name);
-    brand.addView(text("Лучший клиент для твоей игры",12,MUTED));
-    TextView openMenu=text(hasClientAccess()?"ОТКРЫТЬ МЕНЮ КЛИЕНТА  →":"🔒  АКТИВИРУЙ КЛЮЧ ДЛЯ ДОСТУПА",12,CYAN);openMenu.setGravity(Gravity.CENTER);brand.addView(openMenu,new LinearLayout.LayoutParams(-1,42));brand.setOnClickListener(v->showMenu());openMenu.setOnClickListener(v->showMenu());
-    body.addView(brand,new LinearLayout.LayoutParams(0,-1,1.05f));
-    LinearLayout actions=column(); actions.setPadding(18,10,10,10); actions.setGravity(Gravity.CENTER);
-    actions.addView(text("Minecraft Bedrock Launcher",20,TEXT));
-    actions.addView(text("Тёмная тема • Cyan Edition",12,MUTED));
-    TextView play=button("▶   ИГРАТЬ",true);
-    LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,54); bp.setMargins(0,18,0,8);
-    actions.addView(play,bp);
-    TextView installPack=button("⚡   БЫСТРАЯ НАСТРОЙКА ДЛЯ ИГРЫ",false);
-    LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,46);ip.setMargins(0,4,0,6);
-    actions.addView(installPack,ip);
-    installPack.setOnClickListener(v->showQuickSetup());
-    play.setOnClickListener(v->{
+    page("");
+    root.removeAllViews(); root.setPadding(6,5,6,5);
+    HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setFillViewport(true);scroll.setHorizontalScrollBarEnabled(false);
+    LinearLayout shell=column();shell.setPadding(4,2,4,2);scroll.addView(shell);
+    LinearLayout header=row();header.setPadding(12,0,12,0);
+    header.addView(homeLabel("♛",34,CYAN,true));
+    LinearLayout heading=column();heading.setPadding(10,0,0,0);
+    heading.addView(homeLabel("CoCoS_CLIENT",28,CYAN,true));
+    heading.addView(homeLabel("Лучший клиент для Minecraft Bedrock",12,MUTED,false));
+    header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+    header.addView(homeLabel("—     ×",24,MUTED,true));
+    shell.addView(header,new LinearLayout.LayoutParams(-1,55));
+    LinearLayout body=row();body.setGravity(Gravity.TOP);
+    LinearLayout nav=homePanel();
+    homeButton(nav,"⌂  Главная",true,48,()->showHome());
+    homeButton(nav,"↗  Соединить\n     с Minecraft",false,48,()->showQuickSetup());
+    homeButton(nav,"⚿  Ключ доступа",false,48,()->showKeys());
+    homeButton(nav,"⚙  Настройки",false,48,()->showSettingsHome());
+    homeButton(nav,"ⓘ  О нас",false,48,()->showAbout());
+    nav.addView(homeLabel("♛  CoCoS_CLIENT",17,CYAN,true));
+    nav.addView(homeLabel("Играйте с комфортом\nи побеждайте!",12,MUTED,false));
+    LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-1,1);np.setMargins(0,0,6,0);body.addView(nav,np);
+    LinearLayout center=column();
+    LinearLayout welcome=homePanel();
+    welcome.addView(homeLabel("Добро пожаловать\nв CoCoS_CLIENT!",24,TEXT,true));
+    welcome.addView(homeLabel("Твой путь к новым возможностям\nв Minecraft Bedrock  ◆",13,MUTED,false));
+    LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,112);wp.setMargins(0,0,0,5);center.addView(welcome,wp);
+    LinearLayout status=homePanel();homeKeyStatus(status);
+    LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,84);kp.setMargins(0,0,0,5);center.addView(status,kp);
+    homeButton(center,"▶  ИГРАТЬ",true,50,()->{
       Intent i=getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
-      if(i==null)Toast.makeText(this,"Сначала установи Minecraft Bedrock.",Toast.LENGTH_LONG).show();
-      else startActivity(i);
+      if(i==null)Toast.makeText(this,"Сначала установи Minecraft Bedrock.",Toast.LENGTH_LONG).show(); else startActivity(i);
     });
-    TextView overlay=button("◈   ПЛАВАЮЩЕЕ МЕНЮ",false);
-    LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,48);op.setMargins(0,5,0,5);
-    actions.addView(overlay,op);
-    overlay.setOnClickListener(v->enableOverlay());
-    TextView settings=button("⚙   НАСТРОЙКИ",false);
-    LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,48);sp.setMargins(0,5,0,5);
-    actions.addView(settings,sp); settings.setOnClickListener(v->showSettingsHome());
-    TextView keys=button("⚿   КЛЮЧИ ДОСТУПА",false);
-    actions.addView(keys,sp); keys.setOnClickListener(v->showKeys());
-    actions.addView(text(hasClientAccess()?"Доступ к функциям: ключ подтверждён":"Доступ к функциям: ключ не подтверждён сервером",11,MUTED));
-    actions.addView(text("Разрешение поверх приложений: "+(Settings.canDrawOverlays(this)?"выдано":"не выдано"),11,MUTED));
-    actions.addView(text(compatibilityText(),11,MUTED));
-    LinearLayout progressCard=column(); progressCard.setPadding(10,7,10,7);
-    progressCard.setBackground(shape(PANEL2,LINE));
-    LinearLayout progressHead=row();
-    TextView progressTitle=text("ГОТОВНОСТЬ CoCoS_CLIENT",11,CYAN);
-    progressHead.addView(progressTitle,new LinearLayout.LayoutParams(0,24,1));
-    progressHead.addView(text("BEDROCK GAMEPLAY PACK",10,CYAN));
-    progressCard.addView(progressHead);
-    progressCard.addView(text("47 игровых модулей описаны в пакете. Это не означает, что все они работают на любом сервере.",10,MUTED));
-    progressCard.addView(text("Проверено непосредственно в Minecraft Bedrock 1.21.80: 0 модулей. Для проверки нужен запуск мира с активированным Behavior Pack.",9,MUTED));
-    LinearLayout.LayoutParams pc=new LinearLayout.LayoutParams(-1,-2);pc.setMargins(0,10,0,0);actions.addView(progressCard,pc);
-    body.addView(actions,new LinearLayout.LayoutParams(0,-1,1.15f));
-    root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-    root.addView(text("CoCoS_CLIENT  •  Target Bedrock 1.21.80  •  Неофициальный лаунчер",10,MUTED));
+    LinearLayout shortcuts=row();
+    String[] labels={"Темы","Настройки\nинтерфейса","Доп. функции","О проекте"};
+    Runnable[] actions={()->showSettingsHome(),()->showSettingsHome(),()->showMenu(),()->showAbout()};
+    for(int i=0;i<labels.length;i++){
+      TextView b=button(labels[i],false);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,48,1);p.setMargins(2,2,2,0);shortcuts.addView(b,p);
+      final int index=i;b.setOnClickListener(v->actions[index].run());
+    }
+    center.addView(shortcuts);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,2.3f);cp.setMargins(0,0,6,0);body.addView(center,cp);
+    LinearLayout right=column();
+    LinearLayout activation=homePanel();activation.addView(homeLabel("⚿  Активация ключа",16,TEXT,true));
+    EditText input=new EditText(this);input.setSingleLine(true);input.setTextColor(TEXT);input.setHintTextColor(MUTED);input.setTextSize(13);input.setHint("Введите ключ...");input.setPadding(8,0,8,0);input.setBackground(shape(PANEL2,LINE));activation.addView(input,new LinearLayout.LayoutParams(-1,38));
+    TextView activate=button("✓  Активировать",true);activation.addView(activate,new LinearLayout.LayoutParams(-1,38));
+    activate.setOnClickListener(v->{String key=input.getText().toString().trim();if(key.isEmpty()){input.setError("Введите ключ");return;}activate.setEnabled(false);activate.setText("Проверяем…");KeyActivationClient.activate(this,key,(ok,message,expiresAt)->runOnUiThread(()->{activate.setEnabled(true);if(ok){prefs.edit().putBoolean("key_verified",true).putLong("key_expires_at",expiresAt).apply();showHome();}else{activate.setText("✓  Активировать");Toast.makeText(this,message,Toast.LENGTH_LONG).show();}}));});
+    right.addView(activation);
+    LinearLayout help=homePanel();help.addView(homeLabel("ⓘ  Как получить ключ?",16,TEXT,true));
+    help.addView(homeLabel("1  Приобрести ключ у владельца проекта",12,MUTED,false));
+    help.addView(homeLabel("2  Ввести ключ в поле выше",12,MUTED,false));
+    help.addView(homeLabel("3  Нажать «Активировать»",12,MUTED,false));
+    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.setMargins(0,5,0,5);right.addView(help,hp);
+    LinearLayout support=homePanel();support.addView(homeLabel("ϟ  Остались вопросы?",15,TEXT,true));
+    support.addView(homeLabel("Обратитесь к владельцу проекта для помощи.",12,MUTED,false));
+    right.addView(support,new LinearLayout.LayoutParams(-1,58));
+    body.addView(right,new LinearLayout.LayoutParams(0,-1,1.45f));
+    shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+    root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
   }
   void showQuickSetup(){
     new AlertDialog.Builder(this)
