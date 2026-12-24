@@ -85,4 +85,31 @@ for (const name of overlayNames) {
   }
 }
 
-console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, launcher mappings, and floating overlay mappings.`);
+
+const launcherPath = "app/src/main/java/com/cocos/client/MainActivity.java";
+const launcher = fs.readFileSync(launcherPath, "utf8");
+const launcherRegistry = launcher.match(/final String\\[\\]\\[\\] names\\s*=\\s*\\{([\\s\\S]*?)\\};/);
+if (!launcherRegistry) throw new Error("Launcher 66-module registry was not found");
+const launcherNames = [...launcherRegistry[1].matchAll(/"([^"]+)"/g)].map(m => m[1]);
+if (launcherNames.length !== 66) {
+  throw new Error(`Expected exactly 66 launcher modules, found ${launcherNames.length}`);
+}
+if (new Set(launcherNames).size !== launcherNames.length) {
+  throw new Error("Duplicate module name in the launcher's 66-module registry");
+}
+const normalizedBridge = new Map([...bridgePairs, ...bridgeAliases].map(m => [m[1].toLowerCase(), m[2]]));
+const invalidMappings = [...normalizedBridge.entries()].filter(([, id]) => !keys.includes(id));
+if (invalidMappings.length) {
+  throw new Error("Launcher bridge points to missing gameplay modules: " + invalidMappings.map(([name, id]) => name + " -> " + id).join(", "));
+}
+const supportedLauncherModules = launcherNames.filter(name => normalizedBridge.has(name.toLowerCase()));
+const unsupportedLauncherModules = launcherNames.filter(name => !normalizedBridge.has(name.toLowerCase()));
+if (!launcher.includes("BedrockCommandBridge.supportsModule(n)") ||
+    !launcher.includes("sw.setEnabled(supported)") ||
+    !launcher.includes("if(!moduleSupported)")) {
+  throw new Error("Unsupported launcher modules must remain visibly disabled instead of showing fake toggles");
+}
+if (!launcher.includes("игра не подтверждает состояние")) {
+  throw new Error("Launcher must disclose that copied commands are not confirmed by Minecraft");
+}
+console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 66 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), and floating overlay mappings.`);
