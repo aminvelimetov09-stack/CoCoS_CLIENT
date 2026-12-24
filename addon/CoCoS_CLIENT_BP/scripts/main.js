@@ -157,8 +157,8 @@ function openThemeSettings(player) {
 }
 
 function openSettings(player, feature) {
-  const cfg = FEATURES[feature];
-  if (!cfg) return;
+  const cfg = featureConfig(feature);
+  if (!cfg || !cfg.settings.length) return;
   const form = new ModalFormData().title(themeColor(player) + "CoCoS • " + cfg.label);
   for (const s of cfg.settings) {
     const current = setting(player, feature, s.key, s.default);
@@ -167,7 +167,12 @@ function openSettings(player, feature) {
   }
   form.show(player).then(result => {
     if (result.canceled || !result.formValues) return;
-    cfg.settings.forEach((s, i) => player.setDynamicProperty(propName(feature, s.key), result.formValues[i]));
+    if (result.formValues.length !== cfg.settings.length) return;
+    cfg.settings.forEach((s, i) => {
+      const value = result.formValues[i];
+      if (s.type === "toggle" && typeof value === "boolean") player.setDynamicProperty(propName(feature, s.key), value);
+      else if (s.type !== "toggle" && typeof value === "number" && Number.isFinite(value)) player.setDynamicProperty(propName(feature, s.key), Math.max(s.min, Math.min(s.max, value)));
+    });
     tell(player, "Настройки " + cfg.label + " сохранены.");
   }).catch(error => tell(player, "Не удалось открыть настройки: " + error));
 }
