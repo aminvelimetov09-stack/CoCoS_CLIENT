@@ -464,6 +464,7 @@ public class MainActivity extends Activity {
       LinearLayout item=row();item.setPadding(8,0,8,0);item.setBackground(shape(PANEL2,LINE));
       LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,42);rp.setMargins(0,2,0,2);list.addView(item,rp);
       TextView label=text("◇  "+n,13,TEXT);item.addView(label,new LinearLayout.LayoutParams(0,-1,1));
+      // Never present a clipboard-only or unsupported module as an active game feature.
       boolean supported=BedrockCommandBridge.supportsModule(n);
       if(!supported) label.setTextColor(MUTED);
       TextView shortcut=text(supported?"▣":"—",20,supported?CYAN:MUTED); shortcut.setGravity(Gravity.CENTER); item.addView(shortcut,new LinearLayout.LayoutParams(34,-1));
