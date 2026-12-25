@@ -853,6 +853,57 @@ system.runInterval(() => {
           }
         } catch (error) { console.warn("[CoCoS Block Inspector] " + error); }
       }
+      if (isOn(player, "healthesp")) {
+        try {
+          const radius = setting(player, "healthesp", "distance", 24);
+          const entities = player.dimension.getEntities({ location: player.location, maxDistance: radius })
+            .filter(entity => entity.id !== player.id && entity.typeId !== "minecraft:item" && entity.typeId !== "minecraft:xp_orb");
+          const visible = [];
+          for (const entity of entities) {
+            try {
+              const health = entity.getComponent("minecraft:health");
+              if (!health) continue;
+              const hp = Math.ceil(health.currentValue);
+              visible.push((entity.nameTag || entity.typeId.replace("minecraft:", "")) + " " + hp + "HP");
+              player.dimension.spawnParticle("minecraft:basic_crit_particle", {
+                x: entity.location.x, y: entity.location.y + 1.65, z: entity.location.z
+              });
+            } catch (_) {}
+            if (visible.length >= 5) break;
+          }
+          if (visible.length) lines.push("§cHEALTH ESP §f" + visible.join(" §8| "));
+        } catch (error) { console.warn("[CoCoS Health ESP] " + error); }
+      }
+      if (isOn(player, "lootradar")) {
+        try {
+          const radius = setting(player, "lootradar", "distance", 24);
+          const maxItems = setting(player, "lootradar", "maxItems", 3);
+          const drops = player.dimension.getEntities({ location: player.location, maxDistance: radius, type: "minecraft:item" })
+            .map(entity => {
+              const dx = entity.location.x - player.location.x;
+              const dy = entity.location.y - player.location.y;
+              const dz = entity.location.z - player.location.z;
+              let itemName = "предмет";
+              try {
+                const itemComp = entity.getComponent("minecraft:item");
+                if (itemComp && itemComp.itemStack) itemName = itemComp.itemStack.typeId.replace("minecraft:", "");
+              } catch (_) {}
+              return { name: itemName, distance: Math.sqrt(dx * dx + dy * dy + dz * dz) };
+            }).sort((a, b) => a.distance - b.distance).slice(0, maxItems);
+          if (drops.length) lines.push("§6LOOT §f" + drops.map(drop => drop.name + " §7" + drop.distance.toFixed(0) + "m").join(" §8| "));
+        } catch (error) { console.warn("[CoCoS Loot Radar] " + error); }
+      }
+      if (isOn(player, "entitycounter")) {
+        try {
+          const radius = setting(player, "entitycounter", "distance", 32);
+          const nearby = player.dimension.getEntities({ location: player.location, maxDistance: radius });
+          const playerCount = setting(player, "entitycounter", "showPlayers", true)
+            ? nearby.filter(entity => entity.typeId === "minecraft:player" && entity.id !== player.id).length : 0;
+          const mobCount = setting(player, "entitycounter", "showMobs", true)
+            ? nearby.filter(entity => entity.typeId !== "minecraft:player" && entity.typeId !== "minecraft:item" && entity.typeId !== "minecraft:xp_orb").length : 0;
+          lines.push("§dENTITIES §f" + playerCount + " игроков §7• §f" + mobCount + " сущностей");
+        } catch (error) { console.warn("[CoCoS Entity Counter] " + error); }
+      }
       if (isOn(player, "playercounter")) {
         try {
           const radius = setting(player, "playercounter", "distance", 64);
