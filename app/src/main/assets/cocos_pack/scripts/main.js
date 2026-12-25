@@ -54,7 +54,7 @@ const FEATURES = {
   damageboost: { label: "Damage Boost", kind: "damageboost", settings: [{ key: "multiplier", label: "Множитель урона (×2–×10)", type: "slider", min: 2, max: 10, step: 1, default: 2 }] },
   dpsmeter: { label: "DPS Meter", kind: "dpsmeter", settings: [{ key: "window", label: "Окно расчёта (сек)", type: "slider", min: 3, max: 10, step: 1, default: 5 }] },
   combatlog: { label: "Combat Log", kind: "combatlog", settings: [{ key: "cooldown", label: "Задержка уведомлений (сек)", type: "slider", min: 1, max: 10, step: 1, default: 3 }] },
-  elytrafly: { label: "Elytra Fly", kind: "client_pending", settings: [{ key: "speed", label: "Желаемая скорость", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
+  elytrafly: { label: "Elytra Fly", kind: "script", settings: [{ key: "speed", label: "Желаемая скорость", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   fly: { label: "Fly", kind: "client_pending", settings: [{ key: "speed", label: "Скорость полёта", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   sprint: { label: "Sprint", kind: "effect", id: "speed", settings: [{ key: "level", label: "Усиление скорости (приближение)", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
   longjump: { label: "Long Jump", kind: "effect", id: "jump_boost", settings: [{ key: "level", label: "Усиление прыжка (приближение)", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
@@ -83,7 +83,7 @@ const FEATURES = {
   blockoutline: { label: "Block Outline", kind: "script", settings: [{ key: "color", label: "Цвет контура (1–6)", type: "slider", min: 1, max: 6, step: 1, default: 1 }] },
   breadcrumbs: { label: "Breadcrumbs", kind: "script", settings: [{ key: "interval", label: "Интервал меток", type: "slider", min: 1, max: 10, step: 1, default: 3 }] },
   attackanimation: { label: "Attack Animation", kind: "client_pending", settings: [{ key: "style", label: "Стиль анимации (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 1 }] },
-  autoeat: { label: "Auto Eat", kind: "client_pending", settings: [{ key: "threshold", label: "Порог голода", type: "slider", min: 1, max: 20, step: 1, default: 14 }] },
+  autoeat: { label: "Auto Eat", kind: "script", settings: [{ key: "threshold", label: "Порог голода для напоминания", type: "slider", min: 1, max: 20, step: 1, default: 14 }] },
   autotool: { label: "Auto Tool", kind: "client_pending", settings: [{ key: "prefer", label: "Приоритет инструмента (1–3)", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
   autorespawn: { label: "Auto Respawn", kind: "respawnnotice", settings: [] },
   inventorymanager: { label: "Inventory Manager", kind: "client_pending", settings: [{ key: "sort", label: "Автосортировка", type: "toggle", default: false }] },
@@ -978,6 +978,19 @@ system.runInterval(() => {
           lines.push("§bCHUNK BORDERS §fграницы чанков отмечены частицами");
         } catch (error) { console.warn("[CoCoS Chunk Borders] " + error); }
       }
+      if (isOn(player, "autoeat")) {
+        try {
+          const hunger = player.getComponent("minecraft:food");
+          const threshold = setting(player, "autoeat", "threshold", 14);
+          if (hunger && hunger.foodLevel <= threshold) {
+            const last = Number(player.getDynamicProperty("cocos_autoeat_notice") || 0);
+            if (system.currentTick - last >= 100) {
+              player.setDynamicProperty("cocos_autoeat_notice", system.currentTick);
+              lines.push("§eAUTO EAT §fголод " + hunger.foodLevel + "/20 — пора поесть");
+            }
+          }
+        } catch (error) { console.warn("[CoCoS Auto Eat] " + error); }
+      }
       if (isOn(player, "playercounter")) {
         try {
           const radius = setting(player, "playercounter", "distance", 64);
@@ -1632,6 +1645,24 @@ system.runInterval(() => {
     }
   }
 }, 1);
+
+// Elytra Fly: ограниченная коррекция горизонтальной скорости во время планирования.
+system.runInterval(() => {
+  for (const player of world.getPlayers()) {
+    if (!isOn(player, "elytrafly")) continue;
+    try {
+      if (!player.isGliding) continue;
+      const view = player.getViewDirection();
+      const current = player.getVelocity();
+      const speed = setting(player, "elytrafly", "speed", 2) * 0.12;
+      const desired = { x: view.x * speed, z: view.z * speed };
+      const ix = Math.max(-0.08, Math.min(0.08, (desired.x - current.x) * 0.08));
+      const iz = Math.max(-0.08, Math.min(0.08, (desired.z - current.z) * 0.08));
+      player.applyImpulse({ x: ix, y: 0, z: iz });
+      player.onScreenDisplay.setActionBar("§bCoCoS §7| §fELYTRA FLY §7скорость " + setting(player, "elytrafly", "speed", 2));
+    } catch (error) { console.warn("[CoCoS Elytra Fly] " + error); }
+  }
+}, 2);
 
 // Damage Boost: добавляет бонусный урон после обычного удара игрока.
 const damageBoostGuard = new Map();
