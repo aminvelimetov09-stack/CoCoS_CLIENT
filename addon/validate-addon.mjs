@@ -90,14 +90,14 @@ const launcherPath = "app/src/main/java/com/cocos/client/MainActivity.java";
 const launcher = fs.readFileSync(launcherPath, "utf8");
 const launcherRegistryStart = launcher.indexOf("final String[][] names=");
 const launcherRegistryEnd = launcherRegistryStart < 0 ? -1 : launcher.indexOf("};", launcherRegistryStart);
-if (launcherRegistryStart < 0 || launcherRegistryEnd < 0) throw new Error("Launcher 66-module registry was not found");
+if (launcherRegistryStart < 0 || launcherRegistryEnd < 0) throw new Error("Launcher module registry was not found");
 const launcherRegistry = launcher.slice(launcherRegistryStart, launcherRegistryEnd);
 const launcherNames = [...launcherRegistry.matchAll(/"([^"]+)"/g)].map(m => m[1]);
-if (launcherNames.length !== 66) {
-  throw new Error(`Expected exactly 66 launcher modules, found ${launcherNames.length}`);
+if (launcherNames.length !== 87) {
+  throw new Error(`Expected exactly 87 launcher modules, found ${launcherNames.length}`);
 }
 if (new Set(launcherNames).size !== launcherNames.length) {
-  throw new Error("Duplicate module name in the launcher's 66-module registry");
+  throw new Error("Duplicate module name in the launcher's module registry");
 }
 const normalizedBridge = new Map([...bridgePairs, ...bridgeAliases].map(m => [m[1].toLowerCase(), m[2]]));
 const invalidMappings = [...normalizedBridge.entries()].filter(([, id]) => !keys.includes(id));
@@ -172,4 +172,4 @@ for (const [label, id, setting] of [
   if (!launcher.includes(`module.equals("${label}")`)) throw new Error(`${label} settings are missing from launcher UI`);
 }
 
-console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 66 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), and floating overlay mappings, plus DPS/Combat command-path tests.`);
+console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 87 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), and floating overlay mappings, plus DPS/Combat command-path tests.`);
