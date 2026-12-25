@@ -11,6 +11,97 @@ from collections import Counter
 ROOT = pathlib.Path(__file__).resolve().parent
 MANIFEST = ROOT / "manifest.json"
 SOURCE_CPP = ROOT / "src" / "CoCoSMod.cpp"
+ADDON_SCRIPT = ROOT.parent / "addon" / "CoCoS_CLIENT_BP" / "scripts" / "main.js"
+EMBEDDED_SCRIPT = ROOT.parent / "app" / "src" / "main" / "assets" / "cocos_pack" / "scripts" / "main.js"
+EXPECTED_FEATURE_LABELS = [
+    "KillAura",
+    "TriggerBot",
+    "AutoTotem",
+    "Teams",
+    "Target HUD",
+    "DPS Meter",
+    "Combat Log",
+    "Combo Counter",
+    "Target Streak",
+    "Hit Rhythm",
+    "Damage Tracker",
+    "Damage Taken",
+    "Kill Counter",
+    "Death Counter",
+    "Crystal Aura",
+    "Immortality",
+    "Damage Boost",
+    "Low Health Alert",
+    "Elytra Target",
+    "Speed",
+    "High Jump",
+    "Click TP",
+    "Speedometer",
+    "Session Timer",
+    "Slow Falling",
+    "Water Breathing",
+    "Strength",
+    "Resistance",
+    "Elytra Fly",
+    "Fly",
+    "Sprint",
+    "Long Jump",
+    "Step",
+    "Spider",
+    "NoSlow",
+    "HUD",
+    "Health HUD",
+    "Dimension HUD",
+    "Position HUD",
+    "Radar",
+    "Compass HUD",
+    "Health ESP",
+    "Waypoints",
+    "Loot Radar",
+    "Entity Counter",
+    "Night Vision",
+    "FreeCam",
+    "Camera Clip",
+    "ESP",
+    "Custom Crosshair",
+    "Hit Color",
+    "Damage Indicator",
+    "Hit Particles",
+    "NameTags",
+    "Item Physics",
+    "View Model",
+    "Motion Blur",
+    "FullBright",
+    "No Fog",
+    "Fog Color",
+    "Time Changer",
+    "Weather Changer",
+    "Chunk Borders",
+    "Light Overlay",
+    "TNT Timer",
+    "Zoom",
+    "Freelook",
+    "Block Outline",
+    "Breadcrumbs",
+    "Attack Animation",
+    "Auto Armor",
+    "Armor Status",
+    "Totem Counter",
+    "Inventory HUD",
+    "Entity Inspector",
+    "Auto Eat",
+    "Auto Tool",
+    "Auto Respawn",
+    "Inventory Manager",
+    "Break Counter",
+    "Block Inspector",
+    "Player Counter",
+    "AntiAFK",
+    "Auto Reconnect",
+    "Chat Translator",
+    "Config Manager",
+    "Module Manager"
+]
 EXPECTED_VERSION = "1.21.80"
 EXPECTED_ID = "cocos_client"
 EXPECTED_ENTRY = "libcocos_native.so"
@@ -90,6 +181,24 @@ def validate_feature_catalog() -> None:
         fail("CoCoS Settings module is missing or disabled by default")
 
 
+
+def validate_behavior_pack_catalog() -> None:
+    try:
+        addon = ADDON_SCRIPT.read_text(encoding="utf-8")
+        embedded = EMBEDDED_SCRIPT.read_text(encoding="utf-8")
+    except Exception as exc:
+        fail(f"cannot read addon or embedded Behavior Pack script: {exc}")
+    if addon != embedded:
+        fail("launcher embedded Behavior Pack differs from addon script")
+    labels = set(re.findall(r'label:\\s*"([^"]+)"', addon))
+    missing = [label for label in EXPECTED_FEATURE_LABELS if label not in labels]
+    if missing:
+        fail(f"Behavior Pack is missing feature labels: {', '.join(missing)}")
+    if len(EXPECTED_FEATURE_LABELS) != 87 or len(set(EXPECTED_FEATURE_LABELS)) != 87:
+        fail("expected feature label manifest must contain 87 unique entries")
+
+
+
 def validate_elf(binary: bytes) -> None:
     if len(binary) < 20 or binary[:4] != b"\x7fELF":
         fail("native entry is not an ELF shared library")
@@ -129,10 +238,11 @@ def validate_package(package_path: pathlib.Path) -> None:
 if __name__ == "__main__":
     manifest = validate_manifest()
     validate_feature_catalog()
+    validate_behavior_pack_catalog()
     if len(sys.argv) == 1:
         print(
             f"Manifest OK: {manifest['name']} for Minecraft {EXPECTED_VERSION}; "
-            "87 catalog entries in 6 categories"
+            "87 catalog entries in 6 categories; addon and embedded scripts synchronized"
         )
     elif len(sys.argv) == 2:
         validate_package(pathlib.Path(sys.argv[1]))
