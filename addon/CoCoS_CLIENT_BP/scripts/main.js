@@ -5,6 +5,7 @@ const PREFIX = "§b[CoCoS]§r ";
 const FEATURES = {
   hud: { label: "HUD", kind: "hud", settings: [{ key: "enabled", label: "Показывать координаты", type: "toggle", default: true }] },
   healthhud: { label: "Health HUD", kind: "healthhud", settings: [{ key: "showMax", label: "Показывать максимальное здоровье", type: "toggle", default: true }] },
+  foodhud: { label: "Food HUD", kind: "foodhud", settings: [{ key: "showMax", label: "Показывать максимум сытости", type: "toggle", default: true }] },
   dimensionhud: { label: "Dimension HUD", kind: "dimensionhud", settings: [{ key: "showId", label: "Показывать техническое имя измерения", type: "toggle", default: false }] },
   positionhud: { label: "Position HUD", kind: "positionhud", settings: [{ key: "decimals", label: "Показывать координаты с десятыми", type: "toggle", default: true }] },
   radar: { label: "Radar", kind: "radar", settings: [{ key: "distance", label: "Радиус радара", type: "slider", min: 4, max: 64, step: 4, default: 16 }, { key: "maxTargets", label: "Максимум целей на HUD", type: "slider", min: 1, max: 8, step: 1, default: 3 }] },
@@ -981,6 +982,20 @@ system.runInterval(() => {
             lines.push("§c♥ HEALTH §f" + value);
           }
         } catch (error) { console.warn("[CoCoS Health HUD] " + error); }
+      }
+      if (isOn(player, "foodhud")) {
+        try {
+          const hunger = player.getComponent("minecraft:player.hunger");
+          if (hunger && Number.isFinite(hunger.currentValue)) {
+            const current = Math.max(0, hunger.currentValue);
+            const max = Number.isFinite(hunger.effectiveMax) ? Math.max(1, hunger.effectiveMax) : 20;
+            const value = setting(player, "foodhud", "showMax", true)
+              ? Math.ceil(current) + "/" + Math.ceil(max)
+              : Math.ceil(current) + "/20";
+            const color = current <= 6 ? "§c" : current <= 12 ? "§e" : "§a";
+            lines.push("§6FOOD " + color + value);
+          }
+        } catch (error) { console.warn("[CoCoS Food HUD] " + error); }
       }
       if (isOn(player, "hud") && setting(player, "hud", "enabled", true)) {
         const p = player.location;
