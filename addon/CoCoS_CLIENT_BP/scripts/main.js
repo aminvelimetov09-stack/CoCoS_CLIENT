@@ -478,6 +478,25 @@ function equipBestWeaponForLook(player) {
       target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb" ||
       shouldIgnoreTeammate(player, target)) return;
 
+  // Do not switch weapons for a target hidden behind a solid block.
+  if (typeof player.getBlockFromViewDirection === "function") {
+    const blockHit = player.getBlockFromViewDirection({ maxDistance: hit.distance });
+    if (blockHit && blockHit.block) {
+      const head = player.getHeadLocation();
+      const blockPoint = {
+        x: blockHit.block.location.x + blockHit.faceLocation.x,
+        y: blockHit.block.location.y + blockHit.faceLocation.y,
+        z: blockHit.block.location.z + blockHit.faceLocation.z
+      };
+      const blockDistance = Math.sqrt(
+        (blockPoint.x - head.x) ** 2 +
+        (blockPoint.y - head.y) ** 2 +
+        (blockPoint.z - head.z) ** 2
+      );
+      if (blockDistance + 0.15 < hit.distance) return;
+    }
+  }
+
   const held = equippable.getEquipment(EquipmentSlot.Mainhand);
   const heldType = held ? held.typeId.replace("minecraft:", "") : "";
   const rank = ["wooden", "golden", "stone", "iron", "diamond", "netherite"];
