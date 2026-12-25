@@ -61,6 +61,15 @@ def validate_feature_catalog() -> None:
     counts = Counter(feature[2] for feature in features)
     if dict(counts) != EXPECTED_COUNTS:
         fail(f"unexpected category counts: {dict(counts)}")
+    # Catalog-only builds must not expose decorative entries as working controls.
+    loop = re.search(r"for \(const auto& feature : kFeatures\) \{(.*?)\n    \}", source, re.S)
+    if not loop:
+        fail("cannot locate catalog registration loop")
+    body = loop.group(1)
+    if 'ConfigControlTypeV2::Info' not in body or 'node.disabled = true;' not in body:
+        fail("catalog-only features must remain disabled informational entries")
+    if 'Not connected yet' not in body:
+        fail("catalog entries must disclose their implementation status")
     for category in EXPECTED_COUNTS:
         if f'schema.category("{category}"' not in source:
             fail(f"missing Mod Menu category: {category}")
@@ -84,13 +93,23 @@ def validate_package(package_path: pathlib.Path) -> None:
     if not package_path.is_file():
         fail(f"package not found: {package_path}")
     with zipfile.ZipFile(package_path) as archive:
-        names = set(archive.namelist())
+        members = archive.infolist()
+        names = {member.filename for member in members}
+        if len(names) != len(members):
+            fail("package contains duplicate archive paths")
+        if any(name.startswith("/") or ".." in pathlib.PurePosixPath(name).parts for name in names):
+            fail("package contains unsafe archive paths")
+        if any(member.file_size > 64 * 1024 * 1024 for member in members):
+            fail("package contains an unexpectedly large entry")
         prefix = f"{EXPECTED_ID}/"
         manifest_name = prefix + "manifest.json"
         entry_name = prefix + EXPECTED_ENTRY
         if manifest_name not in names or entry_name not in names:
             fail("package must contain cocos_client/manifest.json and the native entry")
-        package_manifest = json.loads(archive.read(manifest_name).decode("utf-8"))
+        try:
+            package_manifest = json.loads(archive.read(manifest_name).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            fail(f"packaged manifest is invalid: {exc}")
         if package_manifest != validate_manifest():
             fail("packaged manifest differs from source manifest")
         validate_elf(archive.read(entry_name))
