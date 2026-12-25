@@ -69,6 +69,34 @@ public class MainActivity extends Activity {
   SharedPreferences prefs;
   private boolean awaitingOverlayPermission=false;
   private boolean launchAfterOverlay=false;
+  private boolean waitingForOverlayReady=false;
+  private final android.os.Handler overlayHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+  private final android.content.BroadcastReceiver overlayReadyReceiver=new android.content.BroadcastReceiver(){
+    @Override public void onReceive(Context context,Intent intent){
+      if(intent==null) return;
+      String action=intent.getAction();
+      if(!"com.cocos.client.OVERLAY_READY".equals(action) && !"com.cocos.client.OVERLAY_FAILED".equals(action)) return;
+      finishOverlayLaunchWait();
+      if("com.cocos.client.OVERLAY_READY".equals(action)) launchMinecraftWithClient();
+      else Toast.makeText(MainActivity.this,"Плавающее меню не запустилось. Minecraft не будет открыт без меню.",Toast.LENGTH_LONG).show();
+    }
+  };
+  private final Runnable overlayLaunchTimeout=()->{
+    if(waitingForOverlayReady){finishOverlayLaunchWait();Toast.makeText(this,"Сервис меню не подтвердил запуск. Попробуй ещё раз.",Toast.LENGTH_LONG).show();}
+  };
+  private void finishOverlayLaunchWait(){
+    waitingForOverlayReady=false;overlayHandler.removeCallbacks(overlayLaunchTimeout);
+    try{unregisterReceiver(overlayReadyReceiver);}catch(IllegalArgumentException ignored){}
+  }
+  private void startOverlayThenLaunchMinecraft(){
+    if(waitingForOverlayReady) return;
+    if(!Settings.canDrawOverlays(this)){Toast.makeText(this,"Сначала разреши отображение поверх приложений.",Toast.LENGTH_LONG).show();return;}
+    IntentFilter filter=new IntentFilter();filter.addAction("com.cocos.client.OVERLAY_READY");filter.addAction("com.cocos.client.OVERLAY_FAILED");
+    if(Build.VERSION.SDK_INT>=33) registerReceiver(overlayReadyReceiver,filter,Context.RECEIVER_NOT_EXPORTED); else registerReceiver(overlayReadyReceiver,filter);
+    waitingForOverlayReady=true;
+    try{Intent service=new Intent(this,ClientOverlayService.class);if(Build.VERSION.SDK_INT>=26) startForegroundService(service); else startService(service);overlayHandler.postDelayed(overlayLaunchTimeout,7000L);}
+    catch(Exception error){finishOverlayLaunchWait();Toast.makeText(this,"Не удалось запустить меню: "+error.getMessage(),Toast.LENGTH_LONG).show();}
+  }
 
   @Override protected void onResume(){
     super.onResume();
@@ -77,8 +105,7 @@ public class MainActivity extends Activity {
       if(Settings.canDrawOverlays(this)){
         Toast.makeText(this,"Разрешение отображения поверх приложений выдано.",Toast.LENGTH_SHORT).show();
         if(requireClientAccess()) {
-          startOverlayService();
-          if(launchAfterOverlay) launchMinecraftWithClient();
+          if(launchAfterOverlay) startOverlayThenLaunchMinecraft(); else startOverlayService();
         }
       } else {
         launchAfterOverlay=false;
@@ -253,8 +280,7 @@ public class MainActivity extends Activity {
         launchAfterOverlay=true;
         enableOverlay();
       } else {
-        startOverlayService();
-        launchMinecraftWithClient();
+        startOverlayThenLaunchMinecraft();
       }
     });
     LinearLayout shortcuts=row();
