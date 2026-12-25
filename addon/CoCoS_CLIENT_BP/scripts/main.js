@@ -841,6 +841,39 @@ system.runInterval(() => {
           lines.push("§eANTI-AFK §7напоминание: активность игрока");
         }
       }
+      if (isOn(player, "zoom")) {
+        const view = player.getViewDirection();
+        const distance = setting(player, "zoom", "level", 3);
+        const origin = player.getHeadLocation();
+        const point = {
+          x: origin.x + view.x * distance,
+          y: origin.y + view.y * distance,
+          z: origin.z + view.z * distance
+        };
+        try { player.dimension.spawnParticle("minecraft:basic_crit_particle", point); } catch (_) {}
+        lines.push("§bZOOM §7режим метки взгляда • ×" + distance + " (без изменения FOV)");
+      }
+      if (isOn(player, "lightoverlay")) {
+        try {
+          const radius = 8;
+          let dark = 0, checked = 0;
+          const base = player.location;
+          for (let x = -radius; x <= radius; x += 4) {
+            for (let z = -radius; z <= radius; z += 4) {
+              const block = player.dimension.getBlock({
+                x: Math.floor(base.x + x), y: Math.floor(base.y), z: Math.floor(base.z + z)
+              });
+              if (!block || block.isAir) continue;
+              checked++;
+              try {
+                const light = block.getLightLevel();
+                if (light <= setting(player, "lightoverlay", "threshold", 7)) dark++;
+              } catch (_) {}
+            }
+          }
+          lines.push("§eLIGHT §f" + dark + "/" + checked + " проверок ниже порога освещения");
+        } catch (error) { console.warn("[CoCoS Light Overlay] " + error); }
+      }
       if (isOn(player, "blockinspector")) {
         try {
           if (typeof player.getBlockFromViewDirection === "function") {
