@@ -86,7 +86,7 @@ const FEATURES = {
   autoeat: { label: "Auto Eat", kind: "script", settings: [{ key: "threshold", label: "Порог голода для напоминания", type: "slider", min: 1, max: 20, step: 1, default: 14 }] },
   autotool: { label: "Auto Tool", kind: "client_pending", settings: [{ key: "prefer", label: "Приоритет инструмента (1–3)", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
   autorespawn: { label: "Auto Respawn", kind: "respawnnotice", settings: [] },
-  inventorymanager: { label: "Inventory Manager", kind: "client_pending", settings: [{ key: "sort", label: "Автосортировка", type: "toggle", default: false }] },
+  inventorymanager: { label: "Inventory Manager", kind: "inventorymanager", settings: [{ key: "sort", label: "Автосортировка (пока недоступна в Bedrock Script API)", type: "toggle", default: false }] },
   antiafk: { label: "AntiAFK", kind: "script", settings: [{ key: "interval", label: "Интервал активности (сек)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
   autoreconnect: { label: "Auto Reconnect", kind: "client_pending", settings: [{ key: "delay", label: "Задержка повторного подключения (сек)", type: "slider", min: 5, max: 60, step: 5, default: 15 }] },
   chattranslator: { label: "Chat Translator", kind: "client_pending", settings: [{ key: "language", label: "Язык перевода (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 1 }] },
@@ -416,6 +416,7 @@ function openMenu(player) {
       setOn(player,key,next);
       if (!next && FEATURES[key].kind === "effect") { try { player.removeEffect(FEATURES[key].id); } catch(e) {} }
       tell(player, FEATURES[key].label + ": " + (next ? "ON" : "OFF"));
+      if (key === "inventorymanager" && next) { system.run(() => openInventoryManager(player)); return; }
       system.run(() => openMenu(player));
     } else if (selected === visible.length || selected === visible.length + 1) {
       const delta = selected === visible.length ? -1 : 1;
@@ -429,6 +430,37 @@ function openMenu(player) {
     else if (selected === visible.length + 6) openTeamMenu(player);
     else if (selected === visible.length + 7) openStatsMenu(player);
   }).catch(error => tell(player, "Ошибка меню: " + error));
+}
+
+function openInventoryManager(player, page = 0) {
+  try {
+    const inventory = player.getComponent("minecraft:inventory");
+    const container = inventory && inventory.container;
+    if (!container) { tell(player, "Инвентарь сейчас недоступен."); return; }
+    const pageSize = 18;
+    const pages = Math.max(1, Math.ceil(container.size / pageSize));
+    page = Math.max(0, Math.min(pages - 1, page));
+    const start = page * pageSize;
+    const form = new ActionFormData().title(themeColor(player) + "CoCoS • Inventory Manager")
+      .body("Просмотр слотов " + (start + 1) + "–" + Math.min(start + pageSize, container.size) + " / " + container.size + ". Выбери слот для подробностей.");
+    const actions = [];
+    for (let slot = start; slot < Math.min(start + pageSize, container.size); slot++) {
+      const item = container.getItem(slot);
+      form.button((slot + 1) + ". " + (item ? item.typeId.replace("minecraft:", "") + " ×" + item.amount : "§8Пусто"));
+      actions.push(() => {
+        const current = container.getItem(slot);
+        tell(player, current ? "Слот " + (slot + 1) + ": " + current.typeId + " ×" + current.amount + (current.nameTag ? " • " + current.nameTag : "") : "Слот " + (slot + 1) + " пуст.");
+        system.run(() => openInventoryManager(player, page));
+      });
+    }
+    if (page > 0) { form.button("← Предыдущая"); actions.push(() => openInventoryManager(player, page - 1)); }
+    if (page + 1 < pages) { form.button("Следующая →"); actions.push(() => openInventoryManager(player, page + 1)); }
+    form.button("Закрыть"); actions.push(() => {});
+    form.show(player).then(result => {
+      if (result.canceled || !Number.isInteger(result.selection)) return;
+      const action = actions[result.selection]; if (action) action();
+    }).catch(error => tell(player, "Ошибка Inventory Manager: " + error));
+  } catch (error) { tell(player, "Inventory Manager: " + error); }
 }
 
 function equipBestArmor(player) {
