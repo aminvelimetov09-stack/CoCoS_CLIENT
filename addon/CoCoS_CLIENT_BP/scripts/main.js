@@ -81,6 +81,12 @@ const dpsSamples = new Map();
 const combatLogCooldown = new Map();
 const combatHudLines = new Map();
 
+function clearCombatHudLine(player, key) {
+  const current = combatHudLines.get(player.id);
+  if (!current) return;
+  current.delete(key);
+  if (current.size === 0) combatHudLines.delete(player.id);
+}
 function queueCombatHudLine(player, key, message, duration = 30) {
   const current = combatHudLines.get(player.id) || new Map();
   current.set(key, { message, expires: system.currentTick + duration });
@@ -96,9 +102,9 @@ function setOn(player, name, value) {
   if (value !== true) {
     // Feature IDs are normalized lowercase in FEATURES and command handling.
     // Match those exact IDs so disabling a module really clears its transient state.
-    if (name === "hitrhythm") hitRhythmStates.delete(player.id);
-    if (name === "combocounter") comboStates.delete(player.id);
-    if (name === "targetstreak") targetStreakStates.delete(player.id);
+    if (name === "hitrhythm") { hitRhythmStates.delete(player.id); clearCombatHudLine(player, "rhythm"); }
+    if (name === "combocounter") { comboStates.delete(player.id); clearCombatHudLine(player, "combo"); }
+    if (name === "targetstreak") { targetStreakStates.delete(player.id); clearCombatHudLine(player, "streak"); }
     if (name === "dpsmeter") dpsSamples.delete(player.id);
     if (name === "combatlog") combatLogCooldown.delete(player.id);
     if (name === "damageindicator") damageIndicatorStates.delete(player.id);
@@ -1056,6 +1062,12 @@ system.runInterval(() => {
   for (const id of sessionStarts.keys()) {
     if (!onlineIds.has(id)) sessionStarts.delete(id);
   }
+  for (const id of combatHudLines.keys()) {
+    if (!onlineIds.has(id)) combatHudLines.delete(id);
+  }
+  for (const id of comboStates.keys()) { if (!onlineIds.has(id)) comboStates.delete(id); }
+  for (const id of targetStreakStates.keys()) { if (!onlineIds.has(id)) targetStreakStates.delete(id); }
+  for (const id of hitRhythmStates.keys()) { if (!onlineIds.has(id)) hitRhythmStates.delete(id); }
   for (const id of previousPositions.keys()) {
     if (!onlineIds.has(id)) previousPositions.delete(id);
   }
