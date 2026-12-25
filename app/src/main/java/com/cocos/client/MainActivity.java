@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
       MUTED=Color.rgb(130,164,190); LINE=Color.rgb(24,86,145);
     }
   }
-  final String[] cats={"Combat","Movement","Render","Visuals","Player","Misc"};
+  final String[] cats={"Combat","Movement","Render","Visuals","Player","World"};
   final String[][] names={
     {"KillAura","TriggerBot","AutoTotem","Teams","Target HUD","DPS Meter","Combat Log","Combo Counter","Target Streak","Hit Rhythm","Damage Tracker","Damage Taken","Kill Counter","Death Counter","Crystal Aura","Immortality","Damage Boost","Low Health Alert"},
     {"Elytra Target","Speed","High Jump","Click TP","Speedometer","Session Timer","Slow Falling","Water Breathing","Strength","Resistance","Elytra Fly","Fly","Sprint","Long Jump","Step","Spider","NoSlow"},
