@@ -1,11 +1,15 @@
 #include "CoCoSMod.hpp"
 #include <pl/ModMenu.hpp>
+#include <pl/ModMenuConfig.hpp>
 
+#include <array>
+#include <string>
 #include <string_view>
+#include <utility>
 
 namespace cocos {
 namespace {
-constexpr std::string_view kBootstrapModule = "cocos.bootstrap";
+constexpr std::string_view kClientModule = "cocos.client";
 constexpr std::string_view kOpenButton = "cocos.menu_button";
 
 // Vector icon is packaged with the native registration, so it does not depend
@@ -20,8 +24,112 @@ constexpr char kCoconutIcon[] = R"svg(
 </svg>
 )svg";
 
-void onBootstrapToggle(std::string_view, bool) {
-    // Loader integration diagnostic only; not a gameplay feature.
+struct FeatureInfo {
+    const char* id;
+    const char* title;
+    const char* category;
+};
+
+constexpr std::array<FeatureInfo, 66> kFeatures{{
+    // Combat (18)
+    {"kill_aura", "KillAura", "combat"},
+    {"target_aim", "Target Aim", "combat"},
+    {"aim_assist", "Aim Assist", "combat"},
+    {"trigger_bot", "TriggerBot", "combat"},
+    {"auto_clicker", "AutoClicker", "combat"},
+    {"reach", "Reach", "combat"},
+    {"hit_box", "HitBox", "combat"},
+    {"criticals", "Criticals", "combat"},
+    {"anti_knockback", "AntiKnockback", "combat"},
+    {"velocity", "Velocity", "combat"},
+    {"auto_totem", "AutoTotem", "combat"},
+    {"auto_weapon", "AutoWeapon", "combat"},
+    {"auto_shield", "AutoShield", "combat"},
+    {"teams", "Teams", "combat"},
+    {"target_hud", "Target HUD", "combat"},
+    {"cps_counter", "CPS Counter", "combat"},
+    {"hit_sounds", "Hit Sounds", "combat"},
+    {"kill_effects", "Kill Effects", "combat"},
+
+    // Movement (17)
+    {"elytra_fly", "Elytra Fly", "movement"},
+    {"elytra_target", "Elytra Target", "movement"},
+    {"fly", "Fly", "movement"},
+    {"speed", "Speed", "movement"},
+    {"sprint", "Sprint", "movement"},
+    {"long_jump", "Long Jump", "movement"},
+    {"high_jump", "High Jump", "movement"},
+    {"step", "Step", "movement"},
+    {"spider", "Spider", "movement"},
+    {"no_slow", "NoSlow", "movement"},
+    {"air_jump", "Air Jump", "movement"},
+    {"safe_walk", "Safe Walk", "movement"},
+    {"jesus", "Jesus", "movement"},
+    {"bunny_hop", "Bunny Hop", "movement"},
+    {"glide", "Glide", "movement"},
+    {"auto_sprint", "Auto Sprint", "movement"},
+    {"motion_control", "Motion Control", "movement"},
+
+    // Render (14)
+    {"esp", "ESP", "render"},
+    {"player_esp", "Player ESP", "render"},
+    {"entity_esp", "Entity ESP", "render"},
+    {"tracers", "Tracers", "render"},
+    {"nametags", "NameTags", "render"},
+    {"health_esp", "Health ESP", "render"},
+    {"item_esp", "Item ESP", "render"},
+    {"chams", "Chams", "render"},
+    {"fullbright", "FullBright", "render"},
+    {"xray", "X-Ray", "render"},
+    {"night_vision", "Night Vision", "render"},
+    {"freecam", "FreeCam", "render"},
+    {"camera_clip", "Camera Clip", "render"},
+    {"waypoints", "Waypoints", "render"},
+
+    // Player (9)
+    {"auto_eat", "Auto Eat", "player"},
+    {"auto_armor", "Auto Armor", "player"},
+    {"auto_tool", "Auto Tool", "player"},
+    {"auto_respawn", "Auto Respawn", "player"},
+    {"inventory_manager", "Inventory Manager", "player"},
+    {"fast_place", "Fast Place", "player"},
+    {"fast_break", "Fast Break", "player"},
+    {"auto_fish", "Auto Fish", "player"},
+    {"chest_stealer", "Chest Stealer", "player"},
+
+    // World (8)
+    {"anti_afk", "AntiAFK", "world"},
+    {"auto_reconnect", "Auto Reconnect", "world"},
+    {"chat_translator", "Chat Translator", "world"},
+    {"spammer", "Spammer", "world"},
+    {"discord_rpc", "Discord RPC", "world"},
+    {"client_branding", "Client Branding", "world"},
+    {"config_manager", "Config Manager", "world"},
+    {"module_manager", "Module Manager", "world"},
+}};
+
+bool registerFeatureCatalog() {
+    pl::modmenu::ConfigSchemaBuilder schema;
+    schema.category("combat", "Combat", "Combat modules");
+    schema.category("movement", "Movement", "Movement modules");
+    schema.category("render", "Render", "Visual and rendering modules");
+    schema.category("player", "Player", "Player and inventory modules");
+    schema.category("world", "World", "World and utility modules");
+    schema.defaultCategory("combat");
+
+    for (const auto& feature : kFeatures) {
+        pl::modmenu::ConfigNodeV2 node;
+        node.id = feature.id;
+        node.category = feature.category;
+        node.title = feature.title;
+        node.description = "Not connected yet — this entry is not an active gameplay feature.";
+        node.type = pl::modmenu::ConfigControlTypeV2::Info;
+        node.disabled = true;
+        schema.node(std::move(node));
+    }
+
+    const std::string json = schema.toJson();
+    return pl::modmenu::setConfigSchemaJson(kClientModule, json);
 }
 
 void onMenuButton(std::string_view, pl::modmenu::ButtonEvent event, float) {
@@ -45,18 +153,19 @@ bool CoCoSMod::load() {
 
 bool CoCoSMod::enable() {
     const bool moduleOk =
-        pl::modmenu::ModuleBuilder(std::string(kBootstrapModule), "CoCoS_CLIENT")
+        pl::modmenu::ModuleBuilder(std::string(kClientModule), "CoCoS_CLIENT")
             .modId(mSelf.getId())
-            .description("Native loader integration check. Not a gameplay module.")
+            .description("CoCoS_CLIENT feature catalog. Entries stay inactive until their gameplay implementation is ready.")
             .defaultEnabled(true)
-            .onToggle(onBootstrapToggle)
             .registerModule();
 
+    const bool schemaOk = moduleOk && registerFeatureCatalog();
+
     const bool buttonOk =
-        moduleOk &&
+        schemaOk &&
         pl::modmenu::ButtonBuilder(std::string(kOpenButton), "CoCoS_CLIENT")
             .modId(mSelf.getId())
-            .moduleId(std::string(kBootstrapModule))
+            .moduleId(std::string(kClientModule))
             .label("C")
             .svgIcon(kCoconutIcon, true)
             .stylePreset(pl::modmenu::ButtonStylePreset::Accent)
@@ -68,14 +177,16 @@ bool CoCoSMod::enable() {
             .onEvent(onMenuButton)
             .registerButton();
 
-    mSelf.getLogger().info("CoCoS_CLIENT native UI registration: module={}, button={}",
-                           moduleOk, buttonOk);
-    return moduleOk && buttonOk;
+    mSelf.getLogger().info(
+        "CoCoS_CLIENT native UI registration: module={}, schema={}, button={}, feature_entries={}",
+        moduleOk, schemaOk, buttonOk, kFeatures.size());
+    return moduleOk && schemaOk && buttonOk;
 }
 
 bool CoCoSMod::disable() {
     pl::modmenu::unregisterButton(kOpenButton);
-    pl::modmenu::unregisterModule(kBootstrapModule);
+    pl::modmenu::clearConfigSchema(kClientModule);
+    pl::modmenu::unregisterModule(kClientModule);
     return true;
 }
 
