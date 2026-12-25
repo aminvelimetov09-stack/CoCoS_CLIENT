@@ -59,11 +59,11 @@ public class MainActivity extends Activity {
   }
   final String[] cats={"Combat","Movement","Visuals","Player","Misc"};
   final String[][] names={
-    {"KillAura","Target Aim","Aim Assist","TriggerBot","AutoClicker","Reach","HitBox","Criticals","AntiKnockback","Velocity","AutoTotem","AutoWeapon","AutoShield","Teams","Target HUD","CPS Counter","Hit Sounds","Kill Effects"},
-    {"Elytra Fly","Elytra Target","Fly","Speed","Sprint","Long Jump","High Jump","Step","Spider","NoSlow","Air Jump","Safe Walk","Jesus","Bunny Hop","Glide","Auto Sprint","Motion Control"},
-    {"ESP","Player ESP","Entity ESP","Tracers","NameTags","Health ESP","Item ESP","Chams","FullBright","X-Ray","Night Vision","FreeCam","Camera Clip","Waypoints"},
-    {"Auto Eat","Auto Armor","Auto Tool","Auto Respawn","Inventory Manager","Fast Place","Fast Break","Auto Fish","Chest Stealer"},
-    {"AntiAFK","Auto Reconnect","Chat Translator","Spammer","Discord RPC","Client Branding","Config Manager","Module Manager"}};
+    {"KillAura","TriggerBot","AutoTotem","Teams","Target HUD","DPS Meter","Combat Log","Combo Counter","Target Streak","Hit Rhythm","Damage Tracker","Damage Taken","Kill Counter","Death Counter","Crystal Aura","Immortality","Damage Boost","Low Health Alert"},
+    {"Elytra Target","Speed","High Jump","Click TP","Speedometer","Session Timer","Slow Falling","Water Breathing","Strength","Resistance","Elytra Fly","Fly","Sprint","Long Jump","Step","Spider","NoSlow"},
+    {"HUD","Health HUD","Dimension HUD","Position HUD","Radar","Compass HUD","Health ESP","Waypoints","Loot Radar","Entity Counter","Night Vision","FreeCam","Camera Clip","ESP"},
+    {"Auto Armor","Armor Status","Totem Counter","Inventory HUD","Entity Inspector","Auto Eat","Auto Tool","Auto Respawn","Inventory Manager"},
+    {"Break Counter","Block Inspector","Player Counter","AntiAFK","Auto Reconnect","Chat Translator","Config Manager","Module Manager"}};
   int category=0;
   LinearLayout root;
   SharedPreferences prefs;
