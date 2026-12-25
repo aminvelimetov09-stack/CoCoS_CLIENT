@@ -190,7 +190,15 @@ bool CoCoSMod::enable() {
     mSelf.getLogger().info(
         "CoCoS_CLIENT native UI registration: module={}, schema={}, settings={}, button={}, feature_entries={}",
         moduleOk, schemaOk, settingsOk, buttonOk, kFeatures.size());
-    return moduleOk && schemaOk && settingsOk && buttonOk;
+    if (!buttonOk) {
+        // Roll back successful registrations so failed enable leaves no partial UI.
+        if (settingsOk) pl::modmenu::unregisterModule(kSettingsModule);
+        if (schemaOk) pl::modmenu::clearConfigSchema(kClientModule);
+        if (moduleOk) pl::modmenu::unregisterModule(kClientModule);
+        mSelf.getLogger().error("CoCoS_CLIENT native UI enable failed; partial registrations removed");
+        return false;
+    }
+    return true;
 }
 
 bool CoCoSMod::disable() {
