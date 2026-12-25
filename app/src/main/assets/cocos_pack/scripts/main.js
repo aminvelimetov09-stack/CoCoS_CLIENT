@@ -96,7 +96,6 @@ function setOn(player, name, value) {
     if (name === "dpsmeter") dpsSamples.delete(player.id);
     if (name === "combatlog") combatLogCooldown.delete(player.id);
     if (name === "damageindicator") damageIndicatorStates.delete(player.id);
-    if (name === "tnttimer") tntFuseStates.clear();
   }
 }
 function areTeammates(first, second) {
