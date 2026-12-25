@@ -55,11 +55,11 @@ const FEATURES = {
   dpsmeter: { label: "DPS Meter", kind: "dpsmeter", settings: [{ key: "window", label: "Окно расчёта (сек)", type: "slider", min: 3, max: 10, step: 1, default: 5 }] },
   combatlog: { label: "Combat Log", kind: "combatlog", settings: [{ key: "cooldown", label: "Задержка уведомлений (сек)", type: "slider", min: 1, max: 10, step: 1, default: 3 }] },
   elytrafly: { label: "Elytra Fly", kind: "script", settings: [{ key: "speed", label: "Желаемая скорость", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
-  fly: { label: "Fly", kind: "client_pending", settings: [{ key: "speed", label: "Скорость полёта", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
+  fly: { label: "Fly", kind: "script", settings: [{ key: "speed", label: "Сила подъёма (импульсный режим)", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   sprint: { label: "Sprint", kind: "effect", id: "speed", settings: [{ key: "level", label: "Усиление скорости (приближение)", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
   longjump: { label: "Long Jump", kind: "effect", id: "jump_boost", settings: [{ key: "level", label: "Усиление прыжка (приближение)", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
   step: { label: "Step", kind: "client_pending", settings: [{ key: "height", label: "Высота шага", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
-  spider: { label: "Spider", kind: "client_pending", settings: [{ key: "speed", label: "Скорость подъёма", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
+  spider: { label: "Spider", kind: "script", settings: [{ key: "speed", label: "Сила подъёма у стены", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   noslow: { label: "NoSlow", kind: "client_pending", settings: [{ key: "items", label: "Убирать замедление от предметов", type: "toggle", default: true }] },
   freecam: { label: "FreeCam", kind: "client_pending", settings: [{ key: "speed", label: "Скорость камеры", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   cameraclip: { label: "Camera Clip", kind: "client_pending", settings: [{ key: "distance", label: "Дальность камеры", type: "slider", min: 2, max: 12, step: 1, default: 6 }] },
@@ -758,6 +758,37 @@ world.beforeEvents.chatSend.subscribe(event => {
 
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
+    if (isOn(player, "fly")) {
+      try {
+        const level = setting(player, "fly", "speed", 2);
+        const velocity = player.getVelocity();
+        if (velocity.y < 0.12) {
+          player.applyImpulse({ x: 0, y: 0.035 + level * 0.018, z: 0 });
+        }
+        const direction = player.getViewDirection();
+        player.applyImpulse({ x: direction.x * level * 0.006, y: 0, z: direction.z * level * 0.006 });
+      } catch (error) { console.warn("[CoCoS Fly] " + error); }
+    }
+    if (isOn(player, "spider")) {
+      try {
+        const direction = player.getViewDirection();
+        const horizontal = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
+        if (horizontal > 0.1) {
+          const location = player.location;
+          const x = Math.floor(location.x + direction.x / horizontal * 0.65);
+          const z = Math.floor(location.z + direction.z / horizontal * 0.65);
+          const y = Math.floor(location.y + 0.8);
+          const wall = player.dimension.getBlock({ x, y, z });
+          const above = player.dimension.getBlock({ x, y: y + 1, z });
+          const solid = block => !!block && !["minecraft:air", "minecraft:cave_air", "minecraft:void_air"].includes(block.typeId);
+          if (solid(wall) && above && (above.typeId === "minecraft:air" || above.typeId === "minecraft:cave_air" || above.typeId === "minecraft:void_air")) {
+            const level = setting(player, "spider", "speed", 2);
+            const velocity = player.getVelocity();
+            if (velocity.y < 0.16) player.applyImpulse({ x: 0, y: 0.035 + level * 0.018, z: 0 });
+          }
+        }
+      } catch (error) { console.warn("[CoCoS Spider] " + error); }
+    }
     if (isOn(player, "autoarmor")) {
       try { equipBestArmor(player); } catch (error) { console.warn("[CoCoS Auto Armor] " + error); }
     }
