@@ -26,7 +26,7 @@ public final class BedrockCommandBridge {
       {"targethud","targethud"},{"armorstatus","armorstatus"},{"totemcounter","totemcounter"},
       {"entityinspector","entityinspector"},{"lowhealthalert","lowhealthalert"},
       {"breakcounter","breakcounter"},{"killcounter","killcounter"},
-      {"damagetracker","damagetracker"},{"deathcounter","deathcounter"},
+      {"damagetracker","damagetracker"},{"damageindicator","damageindicator"},{"deathcounter","deathcounter"},
       {"damagetaken","damagetaken"},{"inventoryhud","inventoryhud"},
       {"blockinspector","blockinspector"},{"playercounter","playercounter"},
       {"combocounter","combocounter"},{"targetstreak","targetstreak"},
@@ -46,7 +46,7 @@ public final class BedrockCommandBridge {
     IDS.put("armor status","armorstatus"); IDS.put("totem counter","totemcounter");
     IDS.put("entity inspector","entityinspector"); IDS.put("low health alert","lowhealthalert");
     IDS.put("break counter","breakcounter"); IDS.put("kill counter","killcounter");
-    IDS.put("damage tracker","damagetracker"); IDS.put("death counter","deathcounter");
+    IDS.put("damage tracker","damagetracker"); IDS.put("damage indicator","damageindicator"); IDS.put("death counter","deathcounter");
     IDS.put("damage taken","damagetaken"); IDS.put("inventory hud","inventoryhud");
     IDS.put("block inspector","blockinspector"); IDS.put("player counter","playercounter");
     IDS.put("combo counter","combocounter"); IDS.put("target streak","targetstreak");
@@ -90,6 +90,8 @@ public final class BedrockCommandBridge {
       id="dpsmeter"; key="window"; min=3; max=10;
     } else if ("Combat Log".equalsIgnoreCase(name) && "Задержка уведомлений (сек)".equals(label)) {
       id="combatlog"; key="cooldown"; min=1; max=10;
+    } else if ("Damage Indicator".equalsIgnoreCase(name) && "Время отображения (сек)".equals(label)) {
+      id="damageindicator"; key="duration"; min=1; max=5;
     }
     if (id == null || key == null) {
       Toast.makeText(context, "Этот параметр пока не связан с игровым пакетом.", Toast.LENGTH_LONG).show();
