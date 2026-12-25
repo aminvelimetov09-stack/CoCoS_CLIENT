@@ -23,6 +23,7 @@ class ValidationTests(unittest.TestCase):
         end = source.index("bool CoCoSMod::disable()", start)
         rollback = source[start:end]
         for condition, cleanup in (
+            ("crosshairOk", "unregisterModule(kCrosshairModule)"),
             ("settingsOk", "unregisterModule(kSettingsModule)"),
             ("schemaOk", "clearConfigSchema(kClientModule)"),
             ("moduleOk", "unregisterModule(kClientModule)"),
