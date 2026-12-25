@@ -53,6 +53,7 @@ const FEATURES = {
   hitrhythm: { label: "Hit Rhythm", kind: "hitrhythm", settings: [{ key: "showAverage", label: "Показывать средний интервал", type: "toggle", default: true }, { key: "resetAfter", label: "Сбрасывать ритм после паузы (тики)", type: "slider", min: 20, max: 100, step: 10, default: 40 }] },
   dpsmeter: { label: "DPS Meter", kind: "dpsmeter", settings: [{ key: "window", label: "Окно расчёта (сек)", type: "slider", min: 2, max: 10, step: 1, default: 5 }, { key: "showPeak", label: "Показывать лучший DPS за сессию", type: "toggle", default: true }] },
   combatlog: { label: "Combat Log", kind: "combatlog", settings: [{ key: "duration", label: "Время отображения события (сек)", type: "slider", min: 2, max: 15, step: 1, default: 6 }, { key: "showIncoming", label: "Показывать полученный урон", type: "toggle", default: true }, { key: "showOutgoing", label: "Показывать нанесённый урон", type: "toggle", default: true }] },
+  killstreak: { label: "Kill Streak", kind: "killstreak", settings: [{ key: "showBest", label: "Показывать лучший результат", type: "toggle", default: true }, { key: "sound", label: "Звук при устранении", type: "toggle", default: false }, { key: "milestone", label: "Шаг звукового сигнала (устранений)", type: "slider", min: 2, max: 10, step: 1, default: 5 }] },
   targetlook: { label: "Target Look", kind: "targetlook", settings: [{ key: "range", label: "Дальность поиска цели", type: "slider", min: 3, max: 16, step: 1, default: 8 }, { key: "showHealth", label: "Показывать здоровье цели", type: "toggle", default: true }] },
   immortality: { label: "Immortality", kind: "immortality", settings: [{ key: "strength", label: "Уровень защиты (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 5 }, { key: "regeneration", label: "Включить регенерацию", type: "toggle", default: true }] },
   damageboost: { label: "Damage Boost", kind: "damageboost", settings: [{ key: "multiplier", label: "Множитель урона (×2–×10)", type: "slider", min: 2, max: 10, step: 1, default: 2 }] },
@@ -82,6 +83,7 @@ const hitRhythmStates = new Map();
 const dpsSamples = new Map();
 const dpsPeaks = new Map();
 const recentCombatLogs = new Map();
+const killStreaks = new Map();
 
 function featureConfig(name) {
   return typeof name === "string" && Object.prototype.hasOwnProperty.call(FEATURES, name) ? FEATURES[name] : undefined;
@@ -96,6 +98,7 @@ function setOn(player, name, value) {
     if (name === "hitrhythm") hitRhythmStates.delete(player.id);
     if (name === "combocounter") comboStates.delete(player.id);
     if (name === "targetstreak") targetStreakStates.delete(player.id);
+    if (name === "killstreak") killStreaks.delete(player.id);
   }
 }
 function areTeammates(first, second) {
@@ -697,12 +700,26 @@ world.afterEvents.playerBreakBlock.subscribe(event => {
 world.afterEvents.entityDie.subscribe(event => {
   try {
     const dead = event.deadEntity;
-    if (dead && dead.typeId === "minecraft:player" && isOn(dead, "deathcounter")) {
-      incrementCounter(dead, "deaths", 1);
+    if (dead && dead.typeId === "minecraft:player") {
+      if (isOn(dead, "deathcounter")) incrementCounter(dead, "deaths", 1);
+      // A death ends that player's current elimination streak.
+      killStreaks.delete(dead.id);
     }
     const attacker = event.damageSource && event.damageSource.damagingEntity;
     if (!attacker || attacker.typeId !== "minecraft:player" || !dead || dead.id === attacker.id) return;
     if (isOn(attacker, "killcounter")) incrementCounter(attacker, "kills", 1);
+    if (isOn(attacker, "killstreak")) {
+      const previous = killStreaks.get(attacker.id) || { current: 0, best: 0 };
+      const current = previous.current + 1;
+      const best = Math.max(previous.best, current);
+      killStreaks.set(attacker.id, { current, best });
+      const bestText = setting(attacker, "killstreak", "showBest", true) ? " §7• рекорд " + best : "";
+      attacker.onScreenDisplay.setActionBar("§bCoCoS §7| §cKILL STREAK x" + current + bestText);
+      const milestone = setting(attacker, "killstreak", "milestone", 5);
+      if (setting(attacker, "killstreak", "sound", false) && current % milestone === 0) {
+        try { attacker.playSound("random.levelup", { volume: 0.65, pitch: 1 + Math.min(current, 20) / 20 }); } catch (soundError) {}
+      }
+    }
     if (isOn(attacker, "killeffects")) {
       try {
         if (setting(attacker, "killeffects", "particles", true)) {
