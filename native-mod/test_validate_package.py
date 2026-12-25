@@ -16,6 +16,7 @@ class ValidationTests(unittest.TestCase):
     def test_real_catalog_is_valid(self):
         validator.validate_manifest()
         validator.validate_feature_catalog()
+        validator.validate_behavior_pack_catalog()
 
 
     def test_behavior_pack_catalog_and_embedded_copy_match(self):
