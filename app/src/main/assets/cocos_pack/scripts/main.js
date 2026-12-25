@@ -24,7 +24,7 @@ const FEATURES = {
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }, { key: "maxItems", label: "Сколько ближайших предметов показывать", type: "slider", min: 1, max: 5, step: 1, default: 3 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "showPlayers", label: "Считать игроков", type: "toggle", default: true }, { key: "showMobs", label: "Считать мобов и сущности", type: "toggle", default: true }] },
-  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }, { key: "prediction", label: "Prediction", type: "slider", min: 1, max: 100, step: 1, default: 75 }, { key: "height", label: "Высота над целью", type: "slider", min: 0, max: 8, step: 1, default: 0 }] },
+  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }, { key: "prediction", label: "Prediction", type: "slider", min: 1, max: 100, step: 1, default: 75 }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
   triggerbot: { label: "Trigger Bot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }] },
   crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 10, max: 40, step: 5, default: 20 }] },
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
@@ -1219,16 +1219,21 @@ system.runInterval(() => {
           target = candidate;
         }
       }
-      if (!target || bestDistance < 5) continue;
+      if (!target) continue;
 
       // Прогноз по текущей скорости цели, ограниченный для плавного перехвата.
       const targetVelocity = target.getVelocity();
       const prediction = setting(player, "elytratarget", "prediction", 75) / 100;
       const height = setting(player, "elytratarget", "height", 0);
+      const ahead = setting(player, "elytratarget", "ahead", 3);
+      const horizontalSpeed = Math.hypot(targetVelocity.x, targetVelocity.z);
       const leadTicks = Math.min(12, bestDistance / 1.35) * prediction;
-      const tx = target.location.x + targetVelocity.x * leadTicks;
+      // Отдельное смещение перед целью по направлению её полёта.
+      const aheadX = horizontalSpeed > 0.01 ? targetVelocity.x / horizontalSpeed * ahead : 0;
+      const aheadZ = horizontalSpeed > 0.01 ? targetVelocity.z / horizontalSpeed * ahead : 0;
+      const tx = target.location.x + targetVelocity.x * leadTicks + aheadX;
       const ty = target.location.y + targetVelocity.y * leadTicks + height;
-      const tz = target.location.z + targetVelocity.z * leadTicks;
+      const tz = target.location.z + targetVelocity.z * leadTicks + aheadZ;
       const dx = tx - origin.x;
       const dy = ty - origin.y;
       const dz = tz - origin.z;
