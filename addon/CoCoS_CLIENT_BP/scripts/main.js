@@ -31,6 +31,7 @@ const FEATURES = {
   killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 6, max: 30, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
   autotool: { label: "Auto Tool", kind: "autotool", settings: [{ key: "distance", label: "Дальность проверки блока", type: "slider", min: 3, max: 8, step: 1, default: 6 }, { key: "cooldown", label: "Задержка переключения (тики)", type: "slider", min: 2, max: 10, step: 2, default: 4 }] },
+  autoweapon: { label: "Auto Weapon", kind: "autoweapon", settings: [{ key: "distance", label: "Дальность поиска цели", type: "slider", min: 2, max: 6, step: 1, default: 4 }, { key: "cooldown", label: "Задержка переключения (тики)", type: "slider", min: 2, max: 10, step: 2, default: 4 }] },
   autototem: { label: "Auto Totem", kind: "autototem", settings: [{ key: "replace", label: "Заменять предмет во второй руке", type: "toggle", default: true }, { key: "onlyLowHealth", label: "Ставить только при низком здоровье", type: "toggle", default: false }, { key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 2, max: 16, step: 2, default: 8 }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] },
@@ -69,6 +70,7 @@ const triggerNextAttack = new Map();
 const killauraNextAttack = new Map();
 const clickTpNextUse = new Map();
 const autoToolNextSwitch = new Map();
+const autoWeaponNextSwitch = new Map();
 const crystalAuraNextHit = new Map();
 const comboStates = new Map();
 const targetStreakStates = new Map();
@@ -461,6 +463,53 @@ function equipBestToolForLook(player) {
   }
 }
 
+function equipBestWeaponForLook(player) {
+  const inventory = player.getComponent("minecraft:inventory");
+  const equippable = player.getComponent("minecraft:equippable");
+  if (!inventory || !inventory.container || !equippable ||
+      typeof player.getEntitiesFromViewDirection !== "function") return;
+  const hits = player.getEntitiesFromViewDirection({
+    maxDistance: setting(player, "autoweapon", "distance", 4)
+  });
+  const hit = hits.length ? hits[0] : undefined;
+  const target = hit && hit.entity;
+  if (!target || target.id === player.id || target.isValid === false ||
+      target.dimension.id !== player.dimension.id ||
+      target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb" ||
+      shouldIgnoreTeammate(player, target)) return;
+
+  const held = equippable.getEquipment(EquipmentSlot.Mainhand);
+  const heldType = held ? held.typeId.replace("minecraft:", "") : "";
+  const rank = ["wooden", "golden", "stone", "iron", "diamond", "netherite"];
+  const heldRank = rank.findIndex(material => heldType === material + "_sword");
+  let bestRank = heldRank;
+  let bestSlot = -1;
+  const container = inventory.container;
+  for (let slot = 0; slot < container.size; slot++) {
+    const item = container.getItem(slot);
+    if (!item) continue;
+    const type = item.typeId.replace("minecraft:", "");
+    const material = rank.findIndex(name => type === name + "_sword");
+    if (material > bestRank) {
+      bestRank = material;
+      bestSlot = slot;
+    }
+  }
+  if (bestSlot < 0) return;
+  const nextTick = autoWeaponNextSwitch.get(player.id) || 0;
+  if (system.currentTick < nextTick) return;
+  try {
+    const replacement = container.getItem(bestSlot);
+    equippable.setEquipment(EquipmentSlot.Mainhand, replacement);
+    container.setItem(bestSlot, held);
+    autoWeaponNextSwitch.set(player.id, system.currentTick + setting(player, "autoweapon", "cooldown", 4));
+    player.onScreenDisplay.setActionBar("§bCoCoS §7| §cAUTO WEAPON §fSWORD");
+  } catch (error) {
+    autoWeaponNextSwitch.set(player.id, system.currentTick + 20);
+    console.warn("[CoCoS Auto Weapon] " + error);
+  }
+}
+
 function equipTotem(player) {
   const inventory = player.getComponent("minecraft:inventory");
   const equippable = player.getComponent("minecraft:equippable");
@@ -704,6 +753,9 @@ system.runInterval(() => {
     if (isOn(player, "autotool")) {
       try { equipBestToolForLook(player); } catch (error) { console.warn("[CoCoS Auto Tool] " + error); }
     } else autoToolNextSwitch.delete(player.id);
+    if (isOn(player, "autoweapon")) {
+      try { equipBestWeaponForLook(player); } catch (error) { console.warn("[CoCoS Auto Weapon] " + error); }
+    } else autoWeaponNextSwitch.delete(player.id);
     if (isOn(player, "immortality")) {
       try {
         const level = setting(player, "immortality", "strength", 5);

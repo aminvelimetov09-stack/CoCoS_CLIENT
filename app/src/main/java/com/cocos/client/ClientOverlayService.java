@@ -122,7 +122,7 @@ public class ClientOverlayService extends Service {
     root.addView(header);
     TextView hint=label("COMMAND HANDOFF • PASTE INTO MINECRAFT CHAT",9);hint.setTextColor(cyan);root.addView(hint);
     LinearLayout modules=new LinearLayout(this);modules.setOrientation(1);
-    String[] names={"HUD","Radar","Night Vision","Speed","High Jump","Waypoints","Auto Tool"};
+    String[] names={"HUD","Radar","Night Vision","Speed","High Jump","Waypoints","Auto Tool","Auto Weapon"};
     for(String name:names){
       LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
       TextView text=label(name,13);text.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);

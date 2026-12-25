@@ -128,3 +128,8 @@ if (!source.includes('autotool: { label: "Auto Tool"')) throw new Error("Auto To
 if (!source.includes("function equipBestToolForLook(player)")) throw new Error("Auto Tool gameplay implementation is missing");
 if (!source.includes('isOn(player, "autotool")')) throw new Error("Auto Tool tick integration is missing");
 if (!bridge.includes('{"autotool","autotool"}')) throw new Error("Auto Tool launcher command mapping is missing");
+
+if (!source.includes('autoweapon: { label: "Auto Weapon"')) throw new Error("Auto Weapon module registration is missing");
+if (!source.includes("function equipBestWeaponForLook(player)")) throw new Error("Auto Weapon gameplay implementation is missing");
+if (!source.includes('isOn(player, "autoweapon")')) throw new Error("Auto Weapon tick integration is missing");
+if (!bridge.includes('{"autoweapon","autoweapon"}')) throw new Error("Auto Weapon launcher command mapping is missing");

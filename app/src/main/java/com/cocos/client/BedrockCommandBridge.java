@@ -17,7 +17,7 @@ public final class BedrockCommandBridge {
   private static final Map<String,String> IDS = new HashMap<>();
   static {
     String[][] pairs = {
-      {"autotool","autotool"},{"killaura","killaura"},{"triggerbot","triggerbot"},{"crystalaura","crystalaura"},
+      {"autotool","autotool"},{"autoweapon","autoweapon"},{"killaura","killaura"},{"triggerbot","triggerbot"},{"crystalaura","crystalaura"},
       {"clicktp","clicktp"},{"elytratarget","elytratarget"},{"speed","speed"},
       {"highjump","highjump"},{"nightvision","nightvision"},{"fastbreak","fastbreak"},
       {"strength","strength"},{"resistance","resistance"},{"waterbreathing","waterbreathing"},
@@ -39,7 +39,7 @@ public final class BedrockCommandBridge {
     };
     for (String[] pair : pairs) IDS.put(pair[0], pair[1]);
     IDS.put("radar", "radar");
-    IDS.put("auto tool","autotool");
+    IDS.put("auto tool","autotool"); IDS.put("auto weapon","autoweapon");
     IDS.put("auto totem","autototem"); IDS.put("auto armor","autoarmor");
     IDS.put("night vision","nightvision"); IDS.put("high jump","highjump");
     IDS.put("health esp","healthesp"); IDS.put("target hud","targethud");
