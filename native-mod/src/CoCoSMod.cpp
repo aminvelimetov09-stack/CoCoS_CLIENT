@@ -10,6 +10,7 @@
 namespace cocos {
 namespace {
 constexpr std::string_view kClientModule = "cocos.client";
+constexpr std::string_view kSettingsModule = "cocos.settings";
 constexpr std::string_view kOpenButton = "cocos.menu_button";
 
 // Vector icon is packaged with the native registration, so it does not depend
@@ -132,6 +133,24 @@ bool registerFeatureCatalog() {
     return pl::modmenu::setConfigSchemaJson(kClientModule, json);
 }
 
+void onSettingsChanged(std::string_view, std::string_view key, std::string_view value) {
+    if (key == "floating_button") {
+        const bool visible = value == "true" || value == "1" || value == "on";
+        pl::modmenu::setFloatingMenuButtonVisible(visible);
+    }
+}
+
+bool registerSettingsModule(const std::string& modId) {
+    return pl::modmenu::ModuleBuilder(std::string(kSettingsModule), "CoCoS Settings")
+        .modId(modId)
+        .description("Controls for the CoCoS in-game interface.")
+        .defaultEnabled(true)
+        .config("floating_button", "Show floating coconut button",
+                pl::modmenu::ConfigType::Toggle, "true")
+        .onConfigChanged(onSettingsChanged)
+        .registerModule();
+}
+
 void onMenuButton(std::string_view, pl::modmenu::ButtonEvent event, float) {
     if (event == pl::modmenu::ButtonEvent::Click) {
         pl::modmenu::requestOpenMenu();
@@ -160,9 +179,10 @@ bool CoCoSMod::enable() {
             .registerModule();
 
     const bool schemaOk = moduleOk && registerFeatureCatalog();
+    const bool settingsOk = schemaOk && registerSettingsModule(mSelf.getId());
 
     const bool buttonOk =
-        schemaOk &&
+        settingsOk &&
         pl::modmenu::ButtonBuilder(std::string(kOpenButton), "CoCoS_CLIENT")
             .modId(mSelf.getId())
             .moduleId(std::string(kClientModule))
@@ -178,13 +198,14 @@ bool CoCoSMod::enable() {
             .registerButton();
 
     mSelf.getLogger().info(
-        "CoCoS_CLIENT native UI registration: module={}, schema={}, button={}, feature_entries={}",
-        moduleOk, schemaOk, buttonOk, kFeatures.size());
-    return moduleOk && schemaOk && buttonOk;
+        "CoCoS_CLIENT native UI registration: module={}, schema={}, settings={}, button={}, feature_entries={}",
+        moduleOk, schemaOk, settingsOk, buttonOk, kFeatures.size());
+    return moduleOk && schemaOk && settingsOk && buttonOk;
 }
 
 bool CoCoSMod::disable() {
     pl::modmenu::unregisterButton(kOpenButton);
+    pl::modmenu::unregisterModule(kSettingsModule);
     pl::modmenu::clearConfigSchema(kClientModule);
     pl::modmenu::unregisterModule(kClientModule);
     return true;
