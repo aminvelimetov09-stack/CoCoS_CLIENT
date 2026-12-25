@@ -211,6 +211,9 @@ if (!source.includes('player.runCommand("fog @s push cocos:nofog cocos_nofog")')
     !source.includes('applyFogModule(player, "fogcolor", true)')) {
   throw new Error("No Fog / Fog Color command application is missing");
 }
+if (!source.includes('zoom: { label: "Zoom", kind: "script"') || !source.includes('player.runCommand("camera @s fov_clear 0.2 linear")') || !source.includes('player.runCommand("camera @s fov_set "')) {
+  throw new Error("Zoom camera FOV handler is missing");
+}
 if (!launcher.includes("CoCoS_CLIENT-Complete-Pack.mcaddon") ||
     !launcher.includes("CoCoS_CLIENT_RP/fogs/fog_purple.json")) {
   throw new Error("Launcher must package both behavior and visual packs into the .mcaddon");
