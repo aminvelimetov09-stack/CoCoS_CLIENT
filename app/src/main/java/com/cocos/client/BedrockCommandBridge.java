@@ -19,7 +19,7 @@ public final class BedrockCommandBridge {
     String[][] pairs = {
       {"killaura","killaura"},{"triggerbot","triggerbot"},{"crystalaura","crystalaura"},
       {"clicktp","clicktp"},{"elytratarget","elytratarget"},{"speed","speed"},
-      {"highjump","highjump"},{"nightvision","nightvision"},{"fastbreak","fastbreak"},
+      {"highjump","highjump"},{"nightvision","nightvision"},
       {"strength","strength"},{"resistance","resistance"},{"waterbreathing","waterbreathing"},
       {"slowfall","slowfall"},{"healthesp","healthesp"},{"waypoints","waypoints"},
       {"teams","teams"},{"autototem","autototem"},{"autoarmor","autoarmor"},
@@ -30,7 +30,7 @@ public final class BedrockCommandBridge {
       {"damagetaken","damagetaken"},{"inventoryhud","inventoryhud"},
       {"blockinspector","blockinspector"},{"playercounter","playercounter"},
       {"combocounter","combocounter"},{"targetstreak","targetstreak"},
-      {"hitrhythm","hitrhythm"},{"targetlook","targetlook"},
+      {"hitrhythm","hitrhythm"},
       {"dpsmeter","dpsmeter"},{"combatlog","combatlog"},
       {"immortality","immortality"},{"damageboost","damageboost"},
       {"elytrafly","elytrafly"},{"fly","fly"},{"sprint","sprint"},{"longjump","longjump"},
@@ -99,10 +99,9 @@ public final class BedrockCommandBridge {
     IDS.put("damage taken","damagetaken"); IDS.put("inventory hud","inventoryhud");
     IDS.put("block inspector","blockinspector"); IDS.put("player counter","playercounter");
     IDS.put("combo counter","combocounter"); IDS.put("target streak","targetstreak");
-    IDS.put("hit rhythm","hitrhythm"); IDS.put("target look","targetlook");
+    IDS.put("hit rhythm","hitrhythm");
     IDS.put("damage boost","damageboost"); IDS.put("elytra target","elytratarget");
-    IDS.put("crystal aura","crystalaura"); IDS.put("click tp","clicktp");
-    IDS.put("fast break","fastbreak"); IDS.put("water breathing","waterbreathing");
+    IDS.put("crystal aura","crystalaura"); IDS.put("click tp","clicktp"); IDS.put("water breathing","waterbreathing");
     IDS.put("slow falling","slowfall"); IDS.put("compass hud","compass");
     IDS.put("session timer","sessiontimer"); IDS.put("loot radar","lootradar");
     IDS.put("entity counter","entitycounter");
