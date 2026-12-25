@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
   LinearLayout root;
   SharedPreferences prefs;
   private boolean awaitingOverlayPermission=false;
+  private boolean launchAfterOverlay=false;
 
   @Override protected void onResume(){
     super.onResume();
@@ -75,8 +76,12 @@ public class MainActivity extends Activity {
       awaitingOverlayPermission=false;
       if(Settings.canDrawOverlays(this)){
         Toast.makeText(this,"Разрешение отображения поверх приложений выдано.",Toast.LENGTH_SHORT).show();
-        if(requireClientAccess()) startOverlayService();
+        if(requireClientAccess()) {
+          startOverlayService();
+          if(launchAfterOverlay) launchMinecraftWithClient();
+        }
       } else {
+        launchAfterOverlay=false;
         Toast.makeText(this,"Разрешение не выдано. Включи его для CoCoS_CLIENT в настройках Android.",Toast.LENGTH_LONG).show();
       }
     }
@@ -243,8 +248,14 @@ public class MainActivity extends Activity {
     LinearLayout status=homePanel();homeKeyStatus(status);
     LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,84);kp.setMargins(0,0,0,5);center.addView(status,kp);
     homeButton(center,"▶  ИГРАТЬ",true,50,()->{
-      Intent i=getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
-      if(i==null)Toast.makeText(this,"Сначала установи Minecraft Bedrock.",Toast.LENGTH_LONG).show(); else startActivity(i);
+      if(!requireClientAccess()) return;
+      if(!Settings.canDrawOverlays(this)){
+        launchAfterOverlay=true;
+        enableOverlay();
+      } else {
+        startOverlayService();
+        launchMinecraftWithClient();
+      }
     });
     LinearLayout shortcuts=row();
     String[] labels={"Темы","Настройки\nинтерфейса","Доп. функции","О проекте"};
@@ -349,6 +360,20 @@ public class MainActivity extends Activity {
     Toast.makeText(this,"Сначала активируй CoCoS_CLIENT ключом доступа.",Toast.LENGTH_LONG).show();
     showKeys();
     return false;
+  }
+  private void launchMinecraftWithClient(){
+    launchAfterOverlay=false;
+    Intent game=getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
+    if(game==null){
+      stopService(new Intent(this,ClientOverlayService.class));
+      Toast.makeText(this,"Сначала установи Minecraft Bedrock.",Toast.LENGTH_LONG).show();
+      return;
+    }
+    try { startActivity(game); }
+    catch(ActivityNotFoundException | SecurityException e){
+      stopService(new Intent(this,ClientOverlayService.class));
+      Toast.makeText(this,"Не удалось открыть Minecraft.",Toast.LENGTH_LONG).show();
+    }
   }
   void enableOverlay(){
     // Android overlay permission is a system-level grant. It can be requested
