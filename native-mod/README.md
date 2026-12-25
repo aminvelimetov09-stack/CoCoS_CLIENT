@@ -9,7 +9,8 @@ This branch contains the first native integration path for LeviLauncher Android.
 - The button requests the host Mod Menu to open; this is not an Android `SYSTEM_ALERT_WINDOW` overlay.
 - A separate `CoCoS Settings` module owns the button, so disabling that module hides the floating button and re-enabling it restores the button through the host Mod Menu's native module state.
 - A native Mod Menu V2 schema with the five requested categories: Combat, Movement, Render, Player, and World.
-- All 66 planned feature names are listed in their categories. They are deliberately registered as disabled informational entries until each gameplay implementation is separately connected and tested. They do not pretend to be working toggles.
+- The native Custom Crosshair is implemented as a centered four-segment HUD overlay, with size, gap, and thickness settings; its module toggle clears/restores the overlay.
+- The remaining catalog entries are registered as disabled informational entries until each gameplay implementation is separately connected and tested. They do not pretend to be working toggles.
 
 See [COMPATIBILITY.md](COMPATIBILITY.md) for the important Minecraft 1.21.80 runtime-signature gap and the required device checks.
 
