@@ -59,7 +59,7 @@ const FEATURES = {
   step: { label: "Step", kind: "script", settings: [{ key: "height", label: "Сила преодоления препятствия", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
   spider: { label: "Spider", kind: "script", settings: [{ key: "speed", label: "Сила подъёма у стены", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   noslow: { label: "NoSlow", kind: "client_pending", settings: [{ key: "items", label: "Убирать замедление от предметов", type: "toggle", default: true }] },
-  freecam: { label: "FreeCam", kind: "client_pending", settings: [{ key: "speed", label: "Скорость камеры", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
+  freecam: { label: "FreeCam", kind: "script", settings: [{ key: "speed", label: "Скорость камеры", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   cameraclip: { label: "Camera Clip", kind: "client_pending", settings: [{ key: "distance", label: "Дальность камеры", type: "slider", min: 2, max: 12, step: 1, default: 6 }] },
   esp: { label: "ESP", kind: "script", settings: [{ key: "players", label: "Показывать игроков", type: "toggle", default: true }, { key: "mobs", label: "Показывать мобов", type: "toggle", default: false }, { key: "distance", label: "Дальность", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
   customcrosshair: { label: "Custom Crosshair", kind: "client_pending", settings: [{ key: "size", label: "Размер прицела", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
@@ -175,10 +175,22 @@ function applyZoom(player, enabled) {
     return false;
   }
 }
+function applyFreeCam(player, enabled) {
+  try {
+    if (enabled) player.runCommand("camera @s set minecraft:free");
+    else player.runCommand("camera @s clear");
+    return true;
+  } catch (error) {
+    player.setDynamicProperty("cocos_freecam", !enabled);
+    tell(player, "Не удалось применить FreeCam. Проверьте поддержку команды /camera и игровые права: " + error);
+    return false;
+  }
+}
 function setOn(player, name, value) {
   player.setDynamicProperty("cocos_" + name, value);
   if (name === "nofog" || name === "fogcolor") applyFogModule(player, name, value);
   if (name === "zoom") applyZoom(player, value);
+  if (name === "freecam") applyFreeCam(player, value);
   if (value !== true) {
     // Feature IDs are normalized lowercase in FEATURES and command handling.
     // Match those exact IDs so disabling a module really clears its transient state.
