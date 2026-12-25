@@ -27,6 +27,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Run native package regression tests
+        run: python3 -m unittest discover -s native-mod -p 'test_*.py'
       - name: Configure Android SDK
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | sort -V | tail -1)"
