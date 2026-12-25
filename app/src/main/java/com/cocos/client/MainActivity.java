@@ -57,11 +57,12 @@ public class MainActivity extends Activity {
       MUTED=Color.rgb(130,164,190); LINE=Color.rgb(24,86,145);
     }
   }
-  final String[] cats={"Combat","Movement","Visuals","Player","Misc"};
+  final String[] cats={"Combat","Movement","Render","Visuals","Player","Misc"};
   final String[][] names={
     {"KillAura","TriggerBot","AutoTotem","Teams","Target HUD","DPS Meter","Combat Log","Combo Counter","Target Streak","Hit Rhythm","Damage Tracker","Damage Taken","Kill Counter","Death Counter","Crystal Aura","Immortality","Damage Boost","Low Health Alert"},
     {"Elytra Target","Speed","High Jump","Click TP","Speedometer","Session Timer","Slow Falling","Water Breathing","Strength","Resistance","Elytra Fly","Fly","Sprint","Long Jump","Step","Spider","NoSlow"},
     {"HUD","Health HUD","Dimension HUD","Position HUD","Radar","Compass HUD","Health ESP","Waypoints","Loot Radar","Entity Counter","Night Vision","FreeCam","Camera Clip","ESP"},
+    {"Custom Crosshair","Hit Color","Damage Indicator","Hit Particles","NameTags","Item Physics","View Model","Motion Blur","FullBright","No Fog","Fog Color","Time Changer","Weather Changer","Chunk Borders","Light Overlay","TNT Timer","Zoom","Freelook","Block Outline","Breadcrumbs","Attack Animation"},
     {"Auto Armor","Armor Status","Totem Counter","Inventory HUD","Entity Inspector","Auto Eat","Auto Tool","Auto Respawn","Inventory Manager"},
     {"Break Counter","Block Inspector","Player Counter","AntiAFK","Auto Reconnect","Chat Translator","Config Manager","Module Manager"}};
   int category=0;
@@ -493,7 +494,7 @@ public class MainActivity extends Activity {
     page("CLIENT MENU");
     LinearLayout content=row(); content.setGravity(Gravity.TOP);
     LinearLayout nav=column();nav.setPadding(4,4,4,4);nav.setBackground(shape(PANEL,LINE));
-    String[] symbols={"⚔","➤","◉","♟","⚙"};
+    String[] symbols={"⚔","➤","◉","✦","♟","⚙"};
     for(int i=0;i<cats.length;i++){
       final int ix=i;TextView tab=button(symbols[i]+"  "+cats[i]+"  ›",category==i);
       LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(145,48);tp.setMargins(0,3,0,3);nav.addView(tab,tp);
@@ -596,7 +597,38 @@ public class MainActivity extends Activity {
     else if(module.equals("Combat Log")) opts=new String[]{"Задержка уведомлений (сек)"};
     else opts=new String[0];
     if(opts.length==0){
-      panel.addView(text("Для этого модуля пока нет подключённых игровых параметров. Переключатель доступен только для модулей, поддерживаемых Behavior Pack.",12,MUTED));
+      panel.addView(text("Для этого модуля пока нет подключённой игровой реализации. Личные параметры ниже сохраняются в лаунчере и не меняют анимацию в Minecraft до подключения нативного рендер-хука.",12,MUTED));
+     if(module.equals("Attack Animation")){
+       panel.addView(text("РЕЖИМ АНИМАЦИИ УДАРА",12,CYAN));
+       String[] modes={"Side Swing","Vanilla","Reverse Swing","Low Swing","Overhead Swing","Fast Swing","Smooth Swing"};
+       Spinner modePicker=new Spinner(this);
+       ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,modes);
+       adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+       modePicker.setAdapter(adapter);
+       String savedMode=prefs.getString("attack_animation_mode","Side Swing");
+       int selected=0; for(int j=0;j<modes.length;j++) if(modes[j].equals(savedMode)) selected=j;
+       modePicker.setSelection(selected);
+       modePicker.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+         public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){prefs.edit().putString("attack_animation_mode",modes[position]).apply();}
+         public void onNothingSelected(android.widget.AdapterView<?> parent){}
+       });
+       panel.addView(modePicker,new LinearLayout.LayoutParams(-1,48));
+       String[] animationOptions={"Swing Speed","Swing Scale","Custom Hold"};
+       for(String option:animationOptions){
+         int min=1,max=10,def=5;
+         if(option.equals("Custom Hold")){min=0;max=4;def=0;}
+         final int lo=min,hi=max;
+         panel.addView(text(option+" (локальная настройка)",13,TEXT));
+         SeekBar setting=new SeekBar(this);setting.setMax(hi-lo);
+         setting.setProgress(Math.max(0,Math.min(hi-lo,prefs.getInt("attack_animation_"+option.replace(" ","_"),def)-lo)));
+         setting.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+           public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){if(fromUser)prefs.edit().putInt("attack_animation_"+option.replace(" ","_"),lo+progress).apply();}
+           public void onStartTrackingTouch(SeekBar bar){}
+           public void onStopTrackingTouch(SeekBar bar){}
+         });
+         panel.addView(setting);
+       }
+     }
     }
     int[] mins=new int[opts.length], maxs=new int[opts.length], steps=new int[opts.length], defaults=new int[opts.length];
     for(int i=0;i<opts.length;i++){
