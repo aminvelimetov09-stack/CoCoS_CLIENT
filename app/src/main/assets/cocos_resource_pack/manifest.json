@@ -1,0 +1,35 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "CoCoS_CLIENT Visual Pack",
+    "description": "CoCoS_CLIENT fog presets for Bedrock 1.21.80+",
+    "uuid": "3d7b6a21-8c4e-4f90-a2d5-6b9c1e7f4a30",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      80
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "a6c2d8e4-1f3b-4a7c-9d5e-2b8f6c1a4e70",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "CoCoS_CLIENT"
+    ],
+    "product_type": "addon"
+  }
+}
