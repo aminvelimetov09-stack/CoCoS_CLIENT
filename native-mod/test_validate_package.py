@@ -17,6 +17,20 @@ class ValidationTests(unittest.TestCase):
         validator.validate_manifest()
         validator.validate_feature_catalog()
 
+    def test_failed_native_enable_rolls_back_registrations(self):
+        source = validator.SOURCE_CPP.read_text()
+        start = source.index("if (!buttonOk)")
+        end = source.index("bool CoCoSMod::disable()", start)
+        rollback = source[start:end]
+        for condition, cleanup in (
+            ("settingsOk", "unregisterModule(kSettingsModule)"),
+            ("schemaOk", "clearConfigSchema(kClientModule)"),
+            ("moduleOk", "unregisterModule(kClientModule)"),
+        ):
+            self.assertIn(f"if ({condition}) pl::modmenu::{cleanup};", rollback)
+        self.assertIn("return false;", rollback)
+        self.assertIn("return true;", rollback)
+
     def test_enabled_placeholder_is_rejected(self):
         source = validator.SOURCE_CPP.read_text()
         changed = source.replace("node.disabled = true;", "node.disabled = false;")
