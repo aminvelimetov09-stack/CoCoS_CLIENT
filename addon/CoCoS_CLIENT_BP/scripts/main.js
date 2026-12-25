@@ -528,6 +528,46 @@ function openMenu(player) {
   }).catch(error => tell(player, "Ошибка меню: " + error));
 }
 
+function sortInventoryStorage(player) {
+  const inventory = player.getComponent("minecraft:inventory");
+  const container = inventory && inventory.container;
+  if (!container || container.size <= 9) {
+    tell(player, "Основной инвентарь недоступен для сортировки.");
+    return;
+  }
+  // Keep hotbar slots 1–9 untouched; sort only storage slots 10+.
+  const start = 9;
+  const items = [];
+  for (let slot = start; slot < container.size; slot++) {
+    const item = container.getItem(slot);
+    if (item) items.push({ slot, item });
+  }
+  items.sort((a, b) => {
+    const byType = a.item.typeId.localeCompare(b.item.typeId);
+    if (byType !== 0) return byType;
+    return b.item.amount - a.item.amount;
+  });
+  try {
+    for (let slot = start; slot < container.size; slot++) {
+      container.setItem(slot, items[slot - start] ? items[slot - start].item : undefined);
+    }
+    tell(player, "Inventory Manager: основной инвентарь отсортирован. Хотбар не изменён.");
+  } catch (error) {
+    tell(player, "Не удалось отсортировать инвентарь: " + error);
+  }
+}
+
+function confirmInventorySort(player, page) {
+  const form = new ActionFormData().title(themeColor(player) + "Сортировка инвентаря")
+    .body("Будут упорядочены только слоты основного инвентаря. Хотбар (первые 9 слотов) останется без изменений. Продолжить?");
+  form.button("§aДа, отсортировать");
+  form.button("Отмена");
+  form.show(player).then(result => {
+    if (!result.canceled && result.selection === 0) sortInventoryStorage(player);
+    system.run(() => openInventoryManager(player, page));
+  }).catch(error => tell(player, "Ошибка сортировки: " + error));
+}
+
 function openInventoryManager(player, page = 0) {
   try {
     const inventory = player.getComponent("minecraft:inventory");
@@ -551,6 +591,7 @@ function openInventoryManager(player, page = 0) {
     }
     if (page > 0) { form.button("← Предыдущая"); actions.push(() => openInventoryManager(player, page - 1)); }
     if (page + 1 < pages) { form.button("Следующая →"); actions.push(() => openInventoryManager(player, page + 1)); }
+    if (container.size > 9) { form.button("↕ Сортировать основной инвентарь"); actions.push(() => confirmInventorySort(player, page)); }
     form.button("Закрыть"); actions.push(() => {});
     form.show(player).then(result => {
       if (result.canceled || !Number.isInteger(result.selection)) return;
