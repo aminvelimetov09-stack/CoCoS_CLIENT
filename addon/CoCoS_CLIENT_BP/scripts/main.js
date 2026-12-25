@@ -1866,7 +1866,7 @@ system.runInterval(() => {
       const mode = Math.max(0, Math.min(3, Math.floor(setting(timeOwner, "timechanger", "time", 1))));
       const ticks = [0, 6000, 12000, 18000][mode];
       if (cocosWorldControlState.time !== ticks) {
-        world.setTimeOfDay(ticks);
+        timeOwner.dimension.setTimeOfDay(ticks);
         cocosWorldControlState.time = ticks;
         tell(timeOwner, "Time Changer: время мира изменено.");
       }
