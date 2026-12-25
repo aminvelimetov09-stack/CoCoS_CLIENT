@@ -30,8 +30,8 @@ public final class BedrockCommandBridge {
       {"damagetaken","damagetaken"},{"inventoryhud","inventoryhud"},
       {"blockinspector","blockinspector"},{"playercounter","playercounter"},
       {"combocounter","combocounter"},{"targetstreak","targetstreak"},
-      {"hitrhythm","hitrhythm"},{"targetlook","targetlook"},,
-      {"dpsmeter","dpsmeter"},{"combatlog","combatlog"}
+      {"hitrhythm","hitrhythm"},{"targetlook","targetlook"},
+      {"dpsmeter","dpsmeter"},{"combatlog","combatlog"},
       {"immortality","immortality"},{"damageboost","damageboost"},
       {"hud","hud"},{"healthhud","healthhud"},{"dimensionhud","dimensionhud"},
       {"positionhud","positionhud"},{"radar","radar"},{"compasshud","compass"},
