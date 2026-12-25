@@ -31,7 +31,7 @@ struct FeatureInfo {
     const char* category;
 };
 
-constexpr std::array<FeatureInfo, 66> kFeatures{{
+constexpr std::array<FeatureInfo, 87> kFeatures{{
     // Combat (18)
     {"kill_aura", "KillAura", "combat"},
     {"target_aim", "Target Aim", "combat"},
@@ -71,7 +71,30 @@ constexpr std::array<FeatureInfo, 66> kFeatures{{
     {"auto_sprint", "Auto Sprint", "movement"},
     {"motion_control", "Motion Control", "movement"},
 
-    // Render (14)
+      // Visuals (21) — catalog entries remain disabled until native rendering hooks are verified.
+    {"custom_crosshair", "Custom Crosshair", "visuals"},
+    {"hit_color", "Hit Color", "visuals"},
+    {"damage_indicator", "Damage Indicator", "visuals"},
+    {"hit_particles", "Hit Particles", "visuals"},
+    {"nametags_visual", "NameTags", "visuals"},
+    {"item_physics", "Item Physics", "visuals"},
+    {"view_model", "View Model", "visuals"},
+    {"motion_blur", "Motion Blur", "visuals"},
+    {"fullbright_visual", "FullBright", "visuals"},
+    {"no_fog", "No Fog", "visuals"},
+    {"fog_color", "Fog Color", "visuals"},
+    {"time_changer", "Time Changer", "visuals"},
+    {"weather_changer", "Weather Changer", "visuals"},
+    {"chunk_borders", "Chunk Borders", "visuals"},
+    {"light_overlay", "Light Overlay", "visuals"},
+    {"tnt_timer", "TNT Timer", "visuals"},
+    {"zoom", "Zoom", "visuals"},
+    {"freelook_visual", "Freelook", "visuals"},
+    {"block_outline", "Block Outline", "visuals"},
+    {"breadcrumbs", "Breadcrumbs", "visuals"},
+    {"attack_animation", "Attack Animation", "visuals"},
+
+  // Render (14)
     {"esp", "ESP", "render"},
     {"player_esp", "Player ESP", "render"},
     {"entity_esp", "Entity ESP", "render"},
@@ -113,7 +136,8 @@ bool registerFeatureCatalog() {
     pl::modmenu::ConfigSchemaBuilder schema;
     schema.category("combat", "Combat", "Combat modules");
     schema.category("movement", "Movement", "Movement modules");
-    schema.category("render", "Render", "Visual and rendering modules");
+    schema.category("render", "Render", "Entity and world rendering modules");
+    schema.category("visuals", "Visuals", "HUD, effects, and attack animation options");
     schema.category("player", "Player", "Player and inventory modules");
     schema.category("world", "World", "World and utility modules");
     schema.defaultCategory("combat");
