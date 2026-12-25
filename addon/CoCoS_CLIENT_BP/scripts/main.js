@@ -74,8 +74,8 @@ const FEATURES = {
   fullbright: { label: "FullBright", kind: "effect", id: "night_vision", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
   nofog: { label: "No Fog", kind: "client_pending", settings: [] },
   fogcolor: { label: "Fog Color", kind: "client_pending", settings: [{ key: "color", label: "Цвет тумана (1–6)", type: "slider", min: 1, max: 6, step: 1, default: 1 }] },
-  timechanger: { label: "Time Changer", kind: "client_pending", settings: [{ key: "time", label: "Время суток (0–3)", type: "slider", min: 0, max: 3, step: 1, default: 0 }] },
-  weatherchanger: { label: "Weather Changer", kind: "client_pending", settings: [{ key: "weather", label: "Погода (0–2)", type: "slider", min: 0, max: 2, step: 1, default: 0 }] },
+  timechanger: { label: "Time Changer", kind: "script", settings: [{ key: "time", label: "Время суток (0=рассвет, 1=день, 2=закат, 3=ночь)", type: "slider", min: 0, max: 3, step: 1, default: 1 }] },
+  weatherchanger: { label: "Weather Changer", kind: "script", settings: [{ key: "weather", label: "Погода (0=ясно, 1=дождь, 2=гроза)", type: "slider", min: 0, max: 2, step: 1, default: 0 }] },
   chunkborders: { label: "Chunk Borders", kind: "script", settings: [{ key: "distance", label: "Дальность отображения", type: "slider", min: 8, max: 32, step: 8, default: 16 }] },
   lightoverlay: { label: "Light Overlay", kind: "script", settings: [{ key: "threshold", label: "Порог освещения", type: "slider", min: 1, max: 15, step: 1, default: 7 }] },
   zoom: { label: "Zoom", kind: "client_pending", settings: [{ key: "level", label: "Уровень приближения", type: "slider", min: 2, max: 8, step: 1, default: 3 }] },
@@ -227,6 +227,21 @@ function openThemeSettings(player) {
   }).catch(error => tell(player, "Не удалось открыть выбор темы: " + error));
 }
 
+function applyWorldTime(player) {
+  const times = [0, 1000, 12000, 18000];
+  try {
+    player.dimension.runCommand("time set " + times[setting(player, "timechanger", "time", 1)]);
+    tell(player, "Время мира изменено. Настройка действует на всех игроков в этом мире.");
+  } catch (error) { tell(player, "Не удалось изменить время мира: " + error); }
+}
+function applyWorldWeather(player) {
+  const weather = ["clear", "rain", "thunder"][setting(player, "weatherchanger", "weather", 0)];
+  try {
+    player.dimension.runCommand("weather " + weather);
+    tell(player, "Погода мира изменена на: " + weather + ". Это влияет на всех игроков.");
+  } catch (error) { tell(player, "Не удалось изменить погоду: " + error); }
+}
+
 function openSettings(player, feature) {
   const cfg = featureConfig(feature);
   if (!cfg || !cfg.settings.length) return;
@@ -245,6 +260,8 @@ function openSettings(player, feature) {
       else if (s.type !== "toggle" && typeof value === "number" && Number.isFinite(value)) player.setDynamicProperty(propName(feature, s.key), Math.max(s.min, Math.min(s.max, value)));
     });
     tell(player, "Настройки " + cfg.label + " сохранены.");
+    if (feature === "timechanger" && isOn(player, feature)) applyWorldTime(player);
+    if (feature === "weatherchanger" && isOn(player, feature)) applyWorldWeather(player);
   }).catch(error => tell(player, "Не удалось открыть настройки: " + error));
 }
 
@@ -416,6 +433,8 @@ function openMenu(player) {
       setOn(player,key,next);
       if (!next && FEATURES[key].kind === "effect") { try { player.removeEffect(FEATURES[key].id); } catch(e) {} }
       tell(player, FEATURES[key].label + ": " + (next ? "ON" : "OFF"));
+      if (next && key === "timechanger") applyWorldTime(player);
+      if (next && key === "weatherchanger") applyWorldWeather(player);
       if (key === "inventorymanager" && next) { system.run(() => openInventoryManager(player)); return; }
       system.run(() => openMenu(player));
     } else if (selected === visible.length || selected === visible.length + 1) {
