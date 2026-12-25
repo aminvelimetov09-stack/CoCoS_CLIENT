@@ -83,10 +83,31 @@ class ValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "unsafe"):
                 validator.validate_package(file)
 
+    def test_invalid_elf_encoding_and_type_are_rejected(self):
+        elf = bytearray(20)
+        elf[:4] = b"\\x7fELF"
+        elf[4:7] = bytes((2, 1, 1))
+        elf[16:18] = (3).to_bytes(2, "little")
+        elf[18:20] = (183).to_bytes(2, "little")
+        validator.validate_elf(bytes(elf))
+        for offset, value, message in (
+            (5, 2, "little-endian"),
+            (6, 0, "invalid ELF version"),
+            (16, 2, "shared object"),
+        ):
+            changed = bytearray(elf)
+            changed[offset] = value
+            with self.subTest(offset=offset):
+                with self.assertRaisesRegex(SystemExit, message):
+                    validator.validate_elf(bytes(changed))
+
     def test_non_arm64_elf_is_rejected(self):
         elf = bytearray(20)
         elf[:4] = b"\x7fELF"
         elf[4] = 2
+        elf[5] = 1
+        elf[6] = 1
+        elf[16:18] = (3).to_bytes(2, "little")
         elf[18:20] = (62).to_bytes(2, "little")
         with self.assertRaisesRegex(SystemExit, "AArch64"):
             validator.validate_elf(bytes(elf))

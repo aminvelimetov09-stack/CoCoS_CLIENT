@@ -84,6 +84,12 @@ def validate_elf(binary: bytes) -> None:
         fail("native entry is not an ELF shared library")
     if binary[4] != 2:
         fail("native entry is not ELF64")
+    if binary[5] != 1:
+        fail("native entry is not little-endian ELF")
+    if binary[6] != 1:
+        fail("native entry has an invalid ELF version")
+    if struct.unpack_from("<H", binary, 16)[0] != 3:
+        fail("native entry is not an ELF shared object")
     machine = struct.unpack_from("<H", binary, 18)[0]
     if machine != 183:
         fail(f"native entry is not AArch64 (e_machine={machine})")
