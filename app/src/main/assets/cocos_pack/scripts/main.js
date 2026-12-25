@@ -451,6 +451,11 @@ function openModuleManager(player, page = 0) {
     if (selected < visible.length) {
       const key = visible[selected];
       if (key !== "modulemanager" && key !== "configmanager") {
+        if (FEATURES[key].kind === "client_pending") {
+          tell(player, FEATURES[key].label + ": игровой обработчик ещё не подключён; переключатель не меняет состояние.");
+          system.run(() => openModuleManager(player, page));
+          return;
+        }
         const next = !isOn(player, key);
         setOn(player, key, next);
         if (!next && FEATURES[key].kind === "effect") {
@@ -484,6 +489,11 @@ function openMenu(player) {
       const key = visible[selected];
       if (key === "configmanager") { openSettingsList(player); return; }
       if (key === "modulemanager") { openModuleManager(player, 0); return; }
+      if (FEATURES[key].kind === "client_pending") {
+        tell(player, FEATURES[key].label + ": обработчик ещё не подключён; переключатель не меняет состояние.");
+        system.run(() => openMenu(player));
+        return;
+      }
       const next = !isOn(player,key);
       setOn(player,key,next);
       if (!next && FEATURES[key].kind === "effect") { try { player.removeEffect(FEATURES[key].id); } catch(e) {} }
@@ -703,6 +713,10 @@ function command(player, raw) {
     return;
   }
   const on = args[2] === "on";
+  if (on && cfg.kind === "client_pending") {
+    tell(player, cfg.label + ": игровой обработчик ещё не подключён; команда не меняет состояние.");
+    return;
+  }
   setOn(player, args[1], on);
   if (!on && cfg.kind === "effect") { try { player.removeEffect(cfg.id); } catch (e) {} }
   tell(player, cfg.label + ": " + (on ? "ON" : "OFF"));
