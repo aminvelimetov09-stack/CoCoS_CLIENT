@@ -114,4 +114,55 @@ if (!launcher.includes("BedrockCommandBridge.supportsModule(n)") ||
 if (!launcher.includes("игра не подтверждает состояние")) {
   throw new Error("Launcher must disclose that copied commands are not confirmed by Minecraft");
 }
-console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 66 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), and floating overlay mappings.`);
+
+const commandStart = source.indexOf("function command(player, raw) {");
+const commandEnd = source.indexOf("\n}\n\nworld.afterEvents.playerBreakBlock.subscribe", commandStart);
+if (commandStart < 0 || commandEnd < 0) throw new Error("Gameplay command handler could not be isolated for command-path tests");
+const commandSource = source.slice(commandStart, commandEnd + 2);
+const makeCommand = new Function(
+  "featureConfig", "setOn", "tell", "openMenu", "resetPlayerStats",
+  "readCounter", "loadWaypoints", "saveWaypoints", "incrementCounter",
+  `return (${commandSource});`
+);
+const mockPlayer = {
+  properties: new Map(),
+  setDynamicProperty(key, value) { this.properties.set(key, value); },
+  getDynamicProperty(key) { return this.properties.get(key); }
+};
+const commandMessages = [];
+const testedCommand = makeCommand(
+  name => Object.prototype.hasOwnProperty.call(Object.fromEntries(keys.map(key => [key, true])), name) ? {
+    label: name, kind: "hud",
+    settings: name === "dpsmeter" ? [{key:"window",type:"slider",min:3,max:10,step:1,default:5}] :
+      name === "combatlog" ? [{key:"cooldown",type:"slider",min:1,max:10,step:1,default:3}] : []
+  } : undefined,
+  (player, name, enabled) => player.setDynamicProperty("cocos_" + name, enabled),
+  (player, message) => commandMessages.push(message),
+  () => {}, () => {}, () => 0, () => [], () => {}, () => {}
+);
+testedCommand(mockPlayer, "!cocos dpsmeter on");
+if (mockPlayer.getDynamicProperty("cocos_dpsmeter") !== true) throw new Error("DPS Meter ON command did not reach feature state");
+testedCommand(mockPlayer, "!cocos set dpsmeter window 8");
+if (mockPlayer.getDynamicProperty("cocos_dpsmeter_window") !== 8) throw new Error("DPS Meter setting command did not reach its setting state");
+testedCommand(mockPlayer, "!cocos combatlog on");
+if (mockPlayer.getDynamicProperty("cocos_combatlog") !== true) throw new Error("Combat Log ON command did not reach feature state");
+testedCommand(mockPlayer, "!cocos set combatlog cooldown 7");
+if (mockPlayer.getDynamicProperty("cocos_combatlog_cooldown") !== 7) throw new Error("Combat Log setting command did not reach its setting state");
+testedCommand(mockPlayer, "!cocos dpsmeter off");
+if (mockPlayer.getDynamicProperty("cocos_dpsmeter") !== false) throw new Error("DPS Meter OFF command did not reach feature state");
+
+for (const [id, marker] of [
+  ["dpsmeter", 'isOn(attacker, "dpsmeter")'],
+  ["combatlog", 'isOn(target, "combatlog")']
+]) {
+  if (!source.includes(marker)) throw new Error(`${id} is registered but has no gameplay event handler guard`);
+}
+for (const [label, id, setting] of [
+  ["DPS Meter", "dpsmeter", "window"],
+  ["Combat Log", "combatlog", "cooldown"]
+]) {
+  if (!bridge.includes(`id="${id}"; key="${setting}"`)) throw new Error(`${label} setting is missing from the Android command bridge`);
+  if (!launcher.includes(`module.equals("${label}")`)) throw new Error(`${label} settings are missing from launcher UI`);
+}
+
+console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 66 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), and floating overlay mappings, plus DPS/Combat command-path tests.`);
