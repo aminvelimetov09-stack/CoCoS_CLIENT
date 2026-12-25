@@ -117,6 +117,7 @@ const targetStreakStates = new Map();
 const hitRhythmStates = new Map();
 const dpsSamples = new Map();
 const combatLogCooldown = new Map();
+const breadcrumbStates = new Map();
 const combatHudLines = new Map();
 
 function clearCombatHudLine(player, key) {
@@ -603,6 +604,23 @@ world.afterEvents.entityHurt.subscribe(event => {
   try {
     const target = event.hurtEntity;
     const amount = Number(event.damage);
+    if (target && target.isValid !== false && Number.isFinite(amount) && amount > 0) {
+      const attacker = event.damageSource && event.damageSource.damagingEntity;
+      if (attacker && attacker.typeId === "minecraft:player" && isOn(attacker, "hitparticles")) {
+        const count = setting(attacker, "hitparticles", "amount", 3);
+        const particle = setting(attacker, "hitcolor", "color", 1) % 2 === 0
+          ? "minecraft:basic_flame_particle" : "minecraft:basic_crit_particle";
+        for (let i = 0; i < count; i++) {
+          try {
+            target.dimension.spawnParticle(particle, {
+              x: target.location.x + (Math.random() - 0.5) * 0.7,
+              y: target.location.y + 0.8 + Math.random() * 0.8,
+              z: target.location.z + (Math.random() - 0.5) * 0.7
+            });
+          } catch (_) {}
+        }
+      }
+    }
     if (target && target.typeId === "minecraft:player" && isOn(target, "damagetaken") && Number.isFinite(amount) && amount > 0) {
       playerStatLastDamageTaken(target, amount);
     }
@@ -796,6 +814,26 @@ system.runInterval(() => {
           }
         } catch (error) { console.warn("[CoCoS ESP/NameTags] " + error); }
       }
+      if (isOn(player, "breadcrumbs")) {
+        const interval = setting(player, "breadcrumbs", "interval", 3);
+        const previous = breadcrumbStates.get(player.id) || { tick: 0, dimension: player.dimension.id, points: [] };
+        if (previous.dimension !== player.dimension.id) {
+          previous.dimension = player.dimension.id;
+          previous.points = [];
+          previous.tick = 0;
+        }
+        if (system.currentTick - previous.tick >= interval * 20) {
+          const p = player.location;
+          previous.points.push({ x: p.x, y: p.y + 0.15, z: p.z });
+          if (previous.points.length > 16) previous.points.shift();
+          previous.tick = system.currentTick;
+          breadcrumbStates.set(player.id, previous);
+        }
+        for (const point of previous.points) {
+          try { player.dimension.spawnParticle("minecraft:basic_crit_particle", point); } catch (_) {}
+        }
+        if (previous.points.length) lines.push("§bBREADCRUMBS §f" + previous.points.length + " меток");
+      } else breadcrumbStates.delete(player.id);
       if (isOn(player, "antiafk")) {
         const last = Number(player.getDynamicProperty("cocos_antiafk_tick") || 0);
         if (system.currentTick - last >= setting(player, "antiafk", "interval", 30) * 20) {
