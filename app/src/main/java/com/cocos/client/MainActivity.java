@@ -596,6 +596,7 @@ public class MainActivity extends Activity {
     else if(module.equals("DPS Meter")) opts=new String[]{"Окно расчёта (сек)"};
     else if(module.equals("Combat Log")) opts=new String[]{"Задержка уведомлений (сек)"};
     else if(module.equals("Damage Indicator")) opts=new String[]{"Время отображения (сек)"};
+    else if(module.equals("TNT Timer")) opts=new String[]{"Радиус отображения"};
     else opts=new String[0];
     if(opts.length==0){
       panel.addView(text("Для этого модуля пока нет подключённой игровой реализации. Личные параметры ниже сохраняются в лаунчере и не меняют анимацию в Minecraft до подключения нативного рендер-хука.",12,MUTED));
@@ -644,6 +645,7 @@ public class MainActivity extends Activity {
       else if(module.equals("DPS Meter") && o.equals("Окно расчёта (сек)")) { mins[i]=3; maxs[i]=10; defaults[i]=5; }
       else if(module.equals("Combat Log") && o.equals("Задержка уведомлений (сек)")) { mins[i]=1; maxs[i]=10; defaults[i]=3; }
       else if(module.equals("Damage Indicator") && o.equals("Время отображения (сек)")) { mins[i]=1; maxs[i]=5; defaults[i]=2; }
+      else if(module.equals("TNT Timer") && o.equals("Радиус отображения")) { mins[i]=8; maxs[i]=48; steps[i]=8; defaults[i]=32; }
     }
     for(int i=0;i<opts.length;i++){
       final String option=opts[i]; final int min=mins[i], max=maxs[i], step=steps[i], def=defaults[i];
