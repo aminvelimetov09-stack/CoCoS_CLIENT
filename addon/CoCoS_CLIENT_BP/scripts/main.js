@@ -562,6 +562,7 @@ function command(player, raw) {
   setOn(player, args[1], on);
   if (!on && cfg.kind === "effect") { try { player.removeEffect(cfg.id); } catch (e) {} }
   tell(player, cfg.label + ": " + (on ? "ON" : "OFF"));
+  if (on && cfg.kind === "client_pending") tell(player, "Модуль добавлен в каталог; его игровой обработчик ещё не подключён.");
 }
 
 world.afterEvents.playerBreakBlock.subscribe(event => {
