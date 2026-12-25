@@ -35,7 +35,7 @@ def validate_manifest() -> dict:
 
 
 def validate_elf(binary: bytes) -> None:
-    if len(binary) < 20 or binary[:4] != b"\\x7fELF":
+    if len(binary) < 20 or binary[:4] != b"\x7fELF":
         fail("native entry is not an ELF shared library")
     if binary[4] != 2:
         fail("native entry is not ELF64")
