@@ -133,21 +133,11 @@ bool registerFeatureCatalog() {
     return pl::modmenu::setConfigSchemaJson(kClientModule, json);
 }
 
-void onSettingsChanged(std::string_view, std::string_view key, std::string_view value) {
-    if (key == "floating_button") {
-        const bool visible = value == "true" || value == "1" || value == "on";
-        pl::modmenu::setFloatingMenuButtonVisible(visible);
-    }
-}
-
 bool registerSettingsModule(const std::string& modId) {
     return pl::modmenu::ModuleBuilder(std::string(kSettingsModule), "CoCoS Settings")
         .modId(modId)
-        .description("Controls for the CoCoS in-game interface.")
+        .description("Enable or disable the floating coconut button.")
         .defaultEnabled(true)
-        .config("floating_button", "Show floating coconut button",
-                pl::modmenu::ConfigType::Toggle, "true")
-        .onConfigChanged(onSettingsChanged)
         .registerModule();
 }
 
@@ -185,7 +175,7 @@ bool CoCoSMod::enable() {
         settingsOk &&
         pl::modmenu::ButtonBuilder(std::string(kOpenButton), "CoCoS_CLIENT")
             .modId(mSelf.getId())
-            .moduleId(std::string(kClientModule))
+            .moduleId(std::string(kSettingsModule))
             .label("C")
             .svgIcon(kCoconutIcon, true)
             .stylePreset(pl::modmenu::ButtonStylePreset::Accent)
