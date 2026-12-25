@@ -181,4 +181,39 @@ for (const [label, id, setting] of [
 
 if (!source.includes("world.afterEvents.entitySpawn.subscribe") || !source.includes('entity.typeId !== "minecraft:tnt"')) throw new Error("TNT Timer fuse tracking is missing its entity-spawn handler");
 if (!source.includes('lines.push("§6TNT §f"')) throw new Error("TNT Timer HUD output is missing");
+
+const visualRoot = "addon/CoCoS_CLIENT_RP";
+const visualManifest = JSON.parse(fs.readFileSync(visualRoot + "/manifest.json", "utf8"));
+const bundledVisualManifest = fs.readFileSync("app/src/main/assets/cocos_resource_pack/manifest.json", "utf8");
+if (fs.readFileSync(visualRoot + "/manifest.json", "utf8") !== bundledVisualManifest) {
+  throw new Error("Android-bundled Visual Pack manifest is out of sync");
+}
+const expectedFogFiles = ["nofog.json","fog_cyan.json","fog_blue.json","fog_green.json","fog_yellow.json","fog_red.json","fog_purple.json"];
+for (const file of expectedFogFiles) {
+  const sourceFog = fs.readFileSync(visualRoot + "/fogs/" + file, "utf8");
+  const bundledFog = fs.readFileSync("app/src/main/assets/cocos_resource_pack/fogs/" + file, "utf8");
+  if (sourceFog !== bundledFog) throw new Error("Android-bundled fog definition is out of sync: " + file);
+  const parsed = JSON.parse(sourceFog);
+  if (parsed["minecraft:fog_settings"]?.description?.identifier !== "cocos:" + file.replace(".json", "").replace("fog_", "fog_")) {
+    throw new Error("Fog definition identifier is invalid: " + file);
+  }
+  const air = parsed["minecraft:fog_settings"]?.distance?.air;
+  if (!air || !(air.fog_start <= air.fog_end) || !["fixed","render"].includes(air.render_distance_type)) {
+    throw new Error("Fog distance definition is invalid: " + file);
+  }
+}
+const visualUuid = visualManifest.header.uuid;
+if (!JSON.parse(manifest).dependencies.some(dep => dep.uuid === visualUuid)) {
+  throw new Error("Gameplay Pack must declare the Visual Pack dependency");
+}
+if (!source.includes('player.runCommand("fog @s push cocos:nofog cocos_nofog")') ||
+    !source.includes('player.runCommand("fog @s remove cocos_nofog")') ||
+    !source.includes('applyFogModule(player, "fogcolor", true)')) {
+  throw new Error("No Fog / Fog Color command application is missing");
+}
+if (!launcher.includes("CoCoS_CLIENT-Complete-Pack.mcaddon") ||
+    !launcher.includes("CoCoS_CLIENT_RP/fogs/fog_purple.json")) {
+  throw new Error("Launcher must package both behavior and visual packs into the .mcaddon");
+}
+
 console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 87 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), floating overlay mappings, and DPS/Combat/TNT command-path tests.`);
