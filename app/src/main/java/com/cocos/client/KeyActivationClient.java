@@ -7,13 +7,14 @@ import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 final class KeyActivationClient {
-  // Set this to the deployed HTTPS Worker URL before a production build.
-  // Empty by design: the app must fail closed until a real backend is configured.
+  // Set this to the deployed HTTPS Worker origin before a production build.
+  // Empty by design: activation fails closed until a real backend is configured.
   static final String API_BASE_URL = "";
   private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
 
@@ -21,15 +22,28 @@ final class KeyActivationClient {
     void onResult(boolean success, String message, long expiresAt);
   }
 
+  private static URL activationEndpoint() throws Exception {
+    if (API_BASE_URL == null || API_BASE_URL.trim().isEmpty()) return null;
+    URL base = new URL(API_BASE_URL.trim());
+    if (!"https".equalsIgnoreCase(base.getProtocol()) ||
+        base.getHost().isEmpty() || base.getUserInfo() != null ||
+        base.getQuery() != null || base.getRef() != null ||
+        (base.getPath() != null && !base.getPath().isEmpty() && !"/".equals(base.getPath()))) {
+      throw new IOException("Activation API must be a clean HTTPS origin.");
+    }
+    return new URL("https://" + base.getAuthority() + "/v1/activate");
+  }
+
   static void activate(Context context, String rawKey, Callback callback) {
     EXECUTOR.execute(() -> {
       HttpURLConnection connection = null;
       try {
-        if (API_BASE_URL.isEmpty()) {
+        URL endpoint = activationEndpoint();
+        if (endpoint == null) {
           callback.onResult(false, "Сервер активации ещё не настроен.", 0);
           return;
         }
-        String key = rawKey == null ? "" : rawKey.trim().toUpperCase(java.util.Locale.ROOT);
+        String key = rawKey == null ? "" : rawKey.trim().toUpperCase(Locale.ROOT);
         if (!key.matches("COCOS-(?:[A-HJ-NP-Z2-9]{5}-){3}[A-HJ-NP-Z2-9]{5}")) {
           callback.onResult(false, "Неверный формат ключа.", 0);
           return;
@@ -44,14 +58,17 @@ final class KeyActivationClient {
         payload.put("key", key);
         payload.put("deviceId", deviceId);
 
-        connection = (HttpURLConnection) new URL(API_BASE_URL + "/v1/activate").openConnection();
+        connection = (HttpURLConnection) endpoint.openConnection();
         connection.setRequestMethod("POST");
         connection.setConnectTimeout(10000);
         connection.setReadTimeout(10000);
         connection.setDoOutput(true);
+        connection.setUseCaches(false);
+        connection.setRequestProperty("Cache-Control", "no-store");
         connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
         connection.setRequestProperty("Accept", "application/json");
         byte[] body = payload.toString().getBytes(StandardCharsets.UTF_8);
+        connection.setFixedLengthStreamingMode(body.length);
         try (OutputStream out = connection.getOutputStream()) { out.write(body); }
 
         int status = connection.getResponseCode();
