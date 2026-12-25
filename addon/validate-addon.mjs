@@ -106,6 +106,12 @@ if (invalidMappings.length) {
 }
 const supportedLauncherModules = launcherNames.filter(name => normalizedBridge.has(name.toLowerCase()));
 const unsupportedLauncherModules = launcherNames.filter(name => !normalizedBridge.has(name.toLowerCase()));
+if (supportedLauncherModules.length < 30) {
+  throw new Error(`Expected at least 30 launcher modules connected to gameplay code, found ${supportedLauncherModules.length}`);
+}
+if (unsupportedLauncherModules.some(name => ["DPS Meter","Combat Log","HUD","Health HUD","Dimension HUD","Position HUD","Radar","Compass HUD","Speedometer","Session Timer","Click TP","Slow Falling","Water Breathing","Strength","Resistance","Combo Counter","Target Streak","Hit Rhythm","Damage Tracker","Damage Taken","Kill Counter","Death Counter","Armor Status","Totem Counter","Entity Inspector","Low Health Alert","Break Counter","Block Inspector","Player Counter","Loot Radar","Entity Counter","Immortality","Damage Boost","Night Vision","Health ESP","Waypoints","Auto Armor","AutoTotem","Teams","KillAura","TriggerBot","Elytra Target","Speed","High Jump","Fast Break"].includes(name))) {
+  throw new Error("A selected implemented module is missing a launcher bridge mapping");
+}
 if (!launcher.includes("BedrockCommandBridge.supportsModule(n)") ||
     !launcher.includes("sw.setEnabled(supported)") ||
     !launcher.includes("if(!moduleSupported)")) {
