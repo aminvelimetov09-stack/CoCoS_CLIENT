@@ -140,7 +140,8 @@ const testedCommand = makeCommand(
   name => Object.prototype.hasOwnProperty.call(Object.fromEntries(keys.map(key => [key, true])), name) ? {
     label: name, kind: "hud",
     settings: name === "dpsmeter" ? [{key:"window",type:"slider",min:3,max:10,step:1,default:5}] :
-      name === "combatlog" ? [{key:"cooldown",type:"slider",min:1,max:10,step:1,default:3}] : []
+      name === "combatlog" ? [{key:"cooldown",type:"slider",min:1,max:10,step:1,default:3}] :
+      name === "tnttimer" ? [{key:"distance",type:"slider",min:8,max:48,step:8,default:32}] : []
   } : undefined,
   (player, name, enabled) => player.setDynamicProperty("cocos_" + name, enabled),
   (player, message) => commandMessages.push(message),
@@ -157,19 +158,27 @@ testedCommand(mockPlayer, "!cocos set combatlog cooldown 7");
 if (mockPlayer.getDynamicProperty("cocos_combatlog_cooldown") !== 7) throw new Error("Combat Log setting command did not reach its setting state");
 testedCommand(mockPlayer, "!cocos dpsmeter off");
 if (mockPlayer.getDynamicProperty("cocos_dpsmeter") !== false) throw new Error("DPS Meter OFF command did not reach feature state");
+testedCommand(mockPlayer, "!cocos tnttimer on");
+if (mockPlayer.getDynamicProperty("cocos_tnttimer") !== true) throw new Error("TNT Timer ON command did not reach feature state");
+testedCommand(mockPlayer, "!cocos set tnttimer distance 40");
+if (mockPlayer.getDynamicProperty("cocos_tnttimer_distance") !== 40) throw new Error("TNT Timer radius setting command did not reach its setting state");
 
 for (const [id, marker] of [
   ["dpsmeter", 'isOn(attacker, "dpsmeter")'],
-  ["combatlog", 'isOn(target, "combatlog")']
+  ["combatlog", 'isOn(target, "combatlog")'],
+  ["tnttimer", 'isOn(player, "tnttimer")']
 ]) {
   if (!source.includes(marker)) throw new Error(`${id} is registered but has no gameplay event handler guard`);
 }
 for (const [label, id, setting] of [
   ["DPS Meter", "dpsmeter", "window"],
-  ["Combat Log", "combatlog", "cooldown"]
+  ["Combat Log", "combatlog", "cooldown"],
+  ["TNT Timer", "tnttimer", "distance"]
 ]) {
   if (!bridge.includes(`id="${id}"; key="${setting}"`)) throw new Error(`${label} setting is missing from the Android command bridge`);
   if (!launcher.includes(`module.equals("${label}")`)) throw new Error(`${label} settings are missing from launcher UI`);
 }
 
-console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 87 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), and floating overlay mappings, plus DPS/Combat command-path tests.`);
+if (!source.includes("world.afterEvents.entitySpawn.subscribe") || !source.includes('entity.typeId !== "minecraft:tnt"')) throw new Error("TNT Timer fuse tracking is missing its entity-spawn handler");
+if (!source.includes('lines.push("§6TNT §f"')) throw new Error("TNT Timer HUD output is missing");
+console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 87 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), floating overlay mappings, and DPS/Combat/TNT command-path tests.`);
