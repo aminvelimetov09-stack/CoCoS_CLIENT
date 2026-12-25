@@ -72,9 +72,13 @@ def validate_feature_catalog() -> None:
     if 'Not connected yet' not in body or 'custom_crosshair' not in body:
         fail("catalog entries must disclose status and identify the implemented crosshair")
     # Custom Crosshair is the one implemented native feature in this build;
-    # all other catalog entries must remain explicitly disabled.
-    if 'node.disabled = false;' not in body:
-        fail("implemented Custom Crosshair must be represented as available")
+    # every other catalog entry must remain explicitly disabled.
+    if 'node.disabled = false;' not in body or 'node.disabled = true;' not in body:
+        fail("unimplemented catalog features must remain disabled informational entries")
+    if 'else {' not in body or 'registerCrosshairModule' not in source:
+        fail("implemented Custom Crosshair must be separated from disabled catalog entries")
+    if 'submitDrawCommands(kCrosshairModule, commands)' not in source:
+        fail("Custom Crosshair native HUD implementation is missing")
     if 'registerCrosshairModule' not in source or 'submitDrawCommands(kCrosshairModule, commands)' not in source:
         fail("Custom Crosshair native HUD implementation is missing")
     for category in EXPECTED_COUNTS:
