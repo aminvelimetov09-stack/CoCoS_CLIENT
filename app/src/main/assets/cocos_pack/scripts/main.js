@@ -84,7 +84,7 @@ const FEATURES = {
   breadcrumbs: { label: "Breadcrumbs", kind: "script", settings: [{ key: "interval", label: "Интервал меток", type: "slider", min: 1, max: 10, step: 1, default: 3 }] },
   attackanimation: { label: "Attack Animation", kind: "client_pending", settings: [{ key: "style", label: "Стиль анимации (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 1 }] },
   autoeat: { label: "Auto Eat", kind: "script", settings: [{ key: "threshold", label: "Порог голода для напоминания", type: "slider", min: 1, max: 20, step: 1, default: 14 }] },
-  autotool: { label: "Auto Tool", kind: "client_pending", settings: [{ key: "prefer", label: "Приоритет инструмента (1–3)", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
+  autotool: { label: "Auto Tool", kind: "script", settings: [{ key: "prefer", label: "Приоритет инструмента (1=обычный, 2=быстрый, 3=прочность)", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
   autorespawn: { label: "Auto Respawn", kind: "respawnnotice", settings: [] },
   inventorymanager: { label: "Inventory Manager", kind: "inventorymanager", settings: [{ key: "sort", label: "Автосортировка (пока недоступна в Bedrock Script API)", type: "toggle", default: false }] },
   antiafk: { label: "AntiAFK", kind: "script", settings: [{ key: "interval", label: "Интервал активности (сек)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
@@ -790,6 +790,40 @@ world.beforeEvents.chatSend.subscribe(event => {
 
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
+    if (isOn(player, "autotool")) {
+      try {
+        const hit = player.getBlockFromViewDirection({ maxDistance: 6 });
+        if (hit && hit.block && !["minecraft:air", "minecraft:cave_air", "minecraft:void_air"].includes(hit.block.typeId)) {
+          const id = hit.block.typeId.replace("minecraft:", "");
+          let tool = "pickaxe";
+          if (/(dirt|grass_block|sand|gravel|clay|snow|soul_sand|soul_soil|mud|farmland)/.test(id)) tool = "shovel";
+          else if (/(log|wood|stem|hyphae|planks|bamboo_block|melon|pumpkin)/.test(id)) tool = "axe";
+          else if (/(leaves|web|wool|vine)/.test(id)) tool = "shears";
+          else if (/(wheat|carrots|potatoes|beetroots|nether_wart)/.test(id)) tool = "hoe";
+          const inventory = player.getComponent("minecraft:inventory");
+          const container = inventory && inventory.container;
+          if (container) {
+            const current = player.selectedSlotIndex;
+            const currentItem = container.getItem(current);
+            const isCorrect = item => item && item.typeId.includes("_" + tool);
+            if (!isCorrect(currentItem)) {
+              let bestSlot = -1, bestScore = -1;
+              const tier = ["wooden", "golden", "stone", "iron", "diamond", "netherite"];
+              const preference = setting(player, "autotool", "prefer", 1);
+              for (let slot = 0; slot < Math.min(9, container.size); slot++) {
+                const item = container.getItem(slot);
+                if (!isCorrect(item)) continue;
+                const material = tier.findIndex(name => item.typeId.includes("minecraft:" + name + "_" + tool));
+                if (material < 0) continue;
+                const score = preference === 2 ? (material === 5 ? 0 : material) : preference === 3 ? (material === 4 ? 6 : material) : material;
+                if (score > bestScore) { bestScore = score; bestSlot = slot; }
+              }
+              if (bestSlot >= 0) player.selectedSlotIndex = bestSlot;
+            }
+          }
+        }
+      } catch (error) { console.warn("[CoCoS Auto Tool] " + error); }
+    }
     if (isOn(player, "fly")) {
       try {
         const level = setting(player, "fly", "speed", 2);
