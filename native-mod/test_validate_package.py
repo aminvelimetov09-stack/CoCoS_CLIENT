@@ -17,6 +17,30 @@ class ValidationTests(unittest.TestCase):
         validator.validate_manifest()
         validator.validate_feature_catalog()
 
+
+    def test_behavior_pack_catalog_and_embedded_copy_match(self):
+        validator.validate_behavior_pack_catalog()
+
+    def test_embedded_script_mismatch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            addon = pathlib.Path(tmp) / "addon.js"
+            embedded = pathlib.Path(tmp) / "embedded.js"
+            addon.write_text("module catalog")
+            embedded.write_text("stale module catalog")
+            with patch.object(validator, "ADDON_SCRIPT", addon), patch.object(validator, "EMBEDDED_SCRIPT", embedded):
+                with self.assertRaisesRegex(SystemExit, "differs from addon"):
+                    validator.validate_behavior_pack_catalog()
+
+    def test_missing_feature_label_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            addon = pathlib.Path(tmp) / "addon.js"
+            embedded = pathlib.Path(tmp) / "embedded.js"
+            addon.write_text('label: "HUD"')
+            embedded.write_text('label: "HUD"')
+            with patch.object(validator, "ADDON_SCRIPT", addon), patch.object(validator, "EMBEDDED_SCRIPT", embedded), patch.object(validator, "EXPECTED_FEATURE_LABELS", ["HUD", "KillAura"]):
+                with self.assertRaisesRegex(SystemExit, "missing feature labels"):
+                    validator.validate_behavior_pack_catalog()
+
     def test_failed_native_enable_rolls_back_registrations(self):
         source = validator.SOURCE_CPP.read_text()
         start = source.index("if (!buttonOk)")
