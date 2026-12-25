@@ -188,3 +188,11 @@
 - Avoids swapping a more durable same-tier armor piece for a more worn one.
 - Keeps the existing `replace` setting: when disabled, occupied armor slots are left untouched.
 - Source updated in the addon and the embedded Android pack. Runtime verification in Bedrock 1.21.80 is still required.
+
+## Armor Status — improved durability HUD
+- Показывает все четыре слота брони; пустые слоты можно скрыть отдельной настройкой.
+- Прочность окрашивается по уровню: зелёный — нормальная, жёлтый — приближается к порогу, красный — ниже установленного порога.
+- Настройки: проценты или оставшаяся прочность, показ пустых слотов, порог предупреждения 10–50%.
+- Это текстовая строка ActionBar, не отдельная графическая панель поверх Minecraft.
+- Runtime-проверка на Bedrock 1.21.80 ещё требуется.
+

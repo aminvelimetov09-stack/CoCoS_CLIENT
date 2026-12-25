@@ -36,7 +36,7 @@ const FEATURES = {
   killeffects: { label: "Kill Effects", kind: "killeffects", settings: [{ key: "particles", label: "Показывать частицы при устранении", type: "toggle", default: true }, { key: "sound", label: "Звук при устранении", type: "toggle", default: true }] },
   autototem: { label: "Auto Totem", kind: "autototem", settings: [{ key: "replace", label: "Заменять предмет во второй руке", type: "toggle", default: true }, { key: "onlyLowHealth", label: "Ставить только при низком здоровье", type: "toggle", default: false }, { key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 2, max: 16, step: 2, default: 8 }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
-  armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] },
+  armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }, { key: "showEmpty", label: "Показывать пустые слоты", type: "toggle", default: true }, { key: "warningAt", label: "Порог предупреждения о низкой прочности (%)", type: "slider", min: 10, max: 50, step: 5, default: 25 }] },
   totemcounter: { label: "Totem Counter", kind: "totemcounter", settings: [{ key: "showZero", label: "Показывать, если тотемов нет", type: "toggle", default: true }] },
   entityinspector: { label: "Entity Inspector", kind: "entityinspector", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }, { key: "showType", label: "Показывать тип сущности", type: "toggle", default: true }] },
   lowhealthalert: { label: "Low Health Alert", kind: "lowhealthalert", settings: [{ key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 4, max: 16, step: 2, default: 8 }, { key: "cooldown", label: "Интервал предупреждений (сек)", type: "slider", min: 2, max: 10, step: 1, default: 4 }] },
@@ -1067,7 +1067,10 @@ system.runInterval(() => {
             const armorParts = [];
             for (const part of armorSlots) {
               const item = equippable.getEquipment(part.slot);
-              if (!item) continue;
+              if (!item) {
+                if (setting(player, "armorstatus", "showEmpty", true)) armorParts.push(part.label + " §8—");
+                continue;
+              }
               const durability = item.getComponent("minecraft:durability");
               if (!durability || durability.maxDurability <= 0) {
                 armorParts.push(part.label + " §f" + item.typeId.replace("minecraft:", ""));
@@ -1075,7 +1078,12 @@ system.runInterval(() => {
               }
               const remaining = Math.max(0, durability.maxDurability - durability.damage);
               const percent = Math.round(remaining * 100 / durability.maxDurability);
-              armorParts.push(part.label + " §f" + (setting(player, "armorstatus", "showPercent", true) ? percent + "%" : remaining + "/" + durability.maxDurability));
+              const warningAt = setting(player, "armorstatus", "warningAt", 25);
+              const durabilityColor = percent <= warningAt ? "§c" : percent <= Math.min(60, warningAt + 20) ? "§e" : "§a";
+              const durabilityText = setting(player, "armorstatus", "showPercent", true)
+                ? percent + "%"
+                : remaining + "/" + durability.maxDurability;
+              armorParts.push(part.label + " " + durabilityColor + durabilityText + "§r");
             }
             if (armorParts.length) lines.push("§bARMOR §7" + armorParts.join(" §8• §7"));
           }
