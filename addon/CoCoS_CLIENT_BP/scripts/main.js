@@ -50,7 +50,7 @@ const FEATURES = {
   playercounter: { label: "Player Counter", kind: "playercounter", settings: [{ key: "distance", label: "Радиус подсчёта игроков", type: "slider", min: 8, max: 128, step: 8, default: 64 }] },
   combocounter: { label: "Combo Counter", kind: "combocounter", settings: [{ key: "window", label: "Окно между попаданиями (тики)", type: "slider", min: 10, max: 60, step: 5, default: 30 }, { key: "showBest", label: "Показывать лучший комбо", type: "toggle", default: true }] },
   targetstreak: { label: "Target Streak", kind: "targetstreak", settings: [{ key: "window", label: "Окно серии (тики)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
-  hitrhythm: { label: "Hit Rhythm", kind: "hitrhythm", settings: [{ key: "showAverage", label: "Показывать средний интервал", type: "toggle", default: true }] },
+  hitrhythm: { label: "Hit Rhythm", kind: "hitrhythm", settings: [{ key: "showAverage", label: "Показывать средний интервал", type: "toggle", default: true }, { key: "resetAfter", label: "Сбрасывать ритм после паузы (тики)", type: "slider", min: 20, max: 100, step: 10, default: 40 }] },
   targetlook: { label: "Target Look", kind: "targetlook", settings: [{ key: "range", label: "Дальность поиска цели", type: "slider", min: 3, max: 16, step: 1, default: 8 }, { key: "showHealth", label: "Показывать здоровье цели", type: "toggle", default: true }] },
   immortality: { label: "Immortality", kind: "immortality", settings: [{ key: "strength", label: "Уровень защиты (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 5 }, { key: "regeneration", label: "Включить регенерацию", type: "toggle", default: true }] },
   damageboost: { label: "Damage Boost", kind: "damageboost", settings: [{ key: "multiplier", label: "Множитель урона (×2–×10)", type: "slider", min: 2, max: 10, step: 1, default: 2 }] },
@@ -753,9 +753,11 @@ world.afterEvents.entityHurt.subscribe(event => {
       }
       if (isOn(attacker, "hitrhythm")) {
         const previous = hitRhythmStates.get(attacker.id);
-        const gap = previous ? now - previous.lastTick : 0;
-        const samples = previous ? previous.samples + 1 : 1;
-        const total = previous ? previous.total + gap : 0;
+        const resetAfter = setting(attacker, "hitrhythm", "resetAfter", 40);
+        const continuing = previous && now - previous.lastTick <= resetAfter;
+        const gap = continuing ? now - previous.lastTick : 0;
+        const samples = continuing ? previous.samples + 1 : 1;
+        const total = continuing ? previous.total + gap : 0;
         hitRhythmStates.set(attacker.id, { lastTick: now, samples, total });
         if (setting(attacker, "hitrhythm", "showAverage", true) && samples > 1) {
           attacker.onScreenDisplay.setActionBar("§bCoCoS §7| §eHIT RHYTHM §f" + (total / (samples - 1) / 20).toFixed(2) + "с между ударами");
