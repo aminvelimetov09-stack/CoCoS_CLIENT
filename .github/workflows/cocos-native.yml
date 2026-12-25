@@ -7,10 +7,6 @@ on:
     paths:
       - "native-mod/**"
       - ".github/workflows/cocos-native.yml"
-  pull_request:
-    paths:
-      - "native-mod/**"
-      - ".github/workflows/cocos-native.yml"
   workflow_dispatch:
 
 jobs:
