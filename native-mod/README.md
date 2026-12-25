@@ -1,8 +1,14 @@
-# CoCoS_CLIENT native loader probe
+# CoCoS_CLIENT native loader prototype
 
-This is the first native integration slice for LeviLauncher Android. It is deliberately
-only a loader/UI-registration probe; it is **not** a working gameplay cheat and does
-not yet implement the complete five-section menu or the 66 gameplay modules.
+This branch contains the first native integration path for LeviLauncher Android.
+
+## What is implemented in this slice
+
+- A native Preloader mod entry built for Android `arm64-v8a`.
+- A branded cyan/brown coconut floating button registered through the in-game Mod Menu API.
+- The button requests the host Mod Menu to open; this is not an Android `SYSTEM_ALERT_WINDOW` overlay.
+- A native Mod Menu V2 schema with the five requested categories: Combat, Movement, Render, Player, and World.
+- All 66 planned feature names are listed in their categories. They are deliberately registered as disabled informational entries until each gameplay implementation is separately connected and tested. They do not pretend to be working toggles.
 
 ## Build target
 
@@ -11,18 +17,15 @@ not yet implement the complete five-section menu or the 66 gameplay modules.
 - Preloader SDK: pinned to the exact source revision bundled by LeviLauncher Android v1.7.8
 - Minecraft target declared in manifest: 1.21.80
 
-The native lifecycle registers a CoCoS_CLIENT module and a branded vector coconut
-button through the Preloader Mod Menu API. The button callback requests that the
-host Mod Menu open. This is a native-loader UI integration path, not an Android
-SYSTEM_ALERT_WINDOW bubble.
-
 Build from this directory with the Android NDK CMake toolchain and package the
 resulting `libcocos_native.so` with `manifest.json` as a `.levipack`.
-Run `python3 validate_package.py` to validate the source manifest and
-`python3 validate_package.py path/to/package.levipack` to validate the archive
-layout and ARM64 ELF header.
+
+Run `python3 validate_package.py` to validate the source manifest and feature
+catalog. Run `python3 validate_package.py path/to/package.levipack` to also
+validate the archive layout and ARM64 ELF header.
 
 A successful compile and package validation prove only that the native module
 builds and is structurally packaged. Actual loading, visibility on the Minecraft
 main menu, touch interaction, and game-version compatibility still require an
-Android device running the target Minecraft build.
+Android device running the target Minecraft build. The current slice is not the
+finished CoCoS_CLIENT launcher and does not contain working gameplay modules.
