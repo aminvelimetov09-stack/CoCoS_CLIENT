@@ -119,6 +119,7 @@ public class MainActivity extends Activity {
     setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
     getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
     prefs=getSharedPreferences("cocos_settings",0);
+    if(!AppIntegrity.isTrusted(this)){Toast.makeText(this,"Проверка целостности не пройдена. Установи официальную сборку CoCoS_CLIENT.",Toast.LENGTH_LONG).show();finish();return;}
     showHome();
     handleModuleShortcut(getIntent());
   }
