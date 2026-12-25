@@ -65,7 +65,7 @@ const FEATURES = {
   cameraclip: { label: "Camera Clip", kind: "client_pending", settings: [{ key: "distance", label: "Дальность камеры", type: "slider", min: 2, max: 12, step: 1, default: 6 }] },
   esp: { label: "ESP", kind: "script", settings: [{ key: "players", label: "Показывать игроков", type: "toggle", default: true }, { key: "mobs", label: "Показывать мобов", type: "toggle", default: false }, { key: "distance", label: "Дальность", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
   customcrosshair: { label: "Custom Crosshair", kind: "client_pending", settings: [{ key: "size", label: "Размер прицела", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
-  hitcolor: { label: "Hit Color", kind: "client_pending", settings: [{ key: "color", label: "Цвет попадания (1–6)", type: "slider", min: 1, max: 6, step: 1, default: 1 }] },
+  hitcolor: { label: "Hit Color", kind: "script", settings: [{ key: "color", label: "Цвет попадания (1–6)", type: "slider", min: 1, max: 6, step: 1, default: 1 }] },
   hitparticles: { label: "Hit Particles", kind: "script", settings: [{ key: "amount", label: "Количество частиц", type: "slider", min: 1, max: 5, step: 1, default: 3 }] },
   nametags: { label: "NameTags", kind: "script", settings: [{ key: "health", label: "Показывать здоровье", type: "toggle", default: true }] },
   itemphysics: { label: "Item Physics", kind: "client_pending", settings: [{ key: "rotation", label: "Скорость вращения", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
@@ -80,7 +80,7 @@ const FEATURES = {
   lightoverlay: { label: "Light Overlay", kind: "script", settings: [{ key: "threshold", label: "Порог освещения", type: "slider", min: 1, max: 15, step: 1, default: 7 }] },
   zoom: { label: "Zoom", kind: "client_pending", settings: [{ key: "level", label: "Уровень приближения", type: "slider", min: 2, max: 8, step: 1, default: 3 }] },
   freelook: { label: "Freelook", kind: "client_pending", settings: [{ key: "sensitivity", label: "Чувствительность", type: "slider", min: 1, max: 10, step: 1, default: 5 }] },
-  blockoutline: { label: "Block Outline", kind: "client_pending", settings: [{ key: "color", label: "Цвет контура (1–6)", type: "slider", min: 1, max: 6, step: 1, default: 1 }] },
+  blockoutline: { label: "Block Outline", kind: "script", settings: [{ key: "color", label: "Цвет контура (1–6)", type: "slider", min: 1, max: 6, step: 1, default: 1 }] },
   breadcrumbs: { label: "Breadcrumbs", kind: "script", settings: [{ key: "interval", label: "Интервал меток", type: "slider", min: 1, max: 10, step: 1, default: 3 }] },
   attackanimation: { label: "Attack Animation", kind: "client_pending", settings: [{ key: "style", label: "Стиль анимации (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 1 }] },
   autoeat: { label: "Auto Eat", kind: "client_pending", settings: [{ key: "threshold", label: "Порог голода", type: "slider", min: 1, max: 20, step: 1, default: 14 }] },
@@ -606,7 +606,7 @@ world.afterEvents.entityHurt.subscribe(event => {
     const amount = Number(event.damage);
     if (target && target.isValid !== false && Number.isFinite(amount) && amount > 0) {
       const attacker = event.damageSource && event.damageSource.damagingEntity;
-      if (attacker && attacker.typeId === "minecraft:player" && isOn(attacker, "hitparticles")) {
+      if (attacker && attacker.typeId === "minecraft:player" && (isOn(attacker, "hitparticles") || isOn(attacker, "hitcolor"))) {
         const count = setting(attacker, "hitparticles", "amount", 3);
         const particle = setting(attacker, "hitcolor", "color", 1) % 2 === 0
           ? "minecraft:basic_flame_particle" : "minecraft:basic_crit_particle";
@@ -873,6 +873,20 @@ system.runInterval(() => {
           }
           lines.push("§eLIGHT §f" + dark + "/" + checked + " проверок ниже порога освещения");
         } catch (error) { console.warn("[CoCoS Light Overlay] " + error); }
+      }
+      if (isOn(player, "blockoutline")) {
+        try {
+          if (typeof player.getBlockFromViewDirection === "function") {
+            const hit = player.getBlockFromViewDirection({ maxDistance: 8 });
+            if (hit && hit.block) {
+              const b = hit.block.location;
+              const face = hit.faceLocation || { x: 0.5, y: 0.5, z: 0.5 };
+              const point = { x: b.x + face.x, y: b.y + face.y, z: b.z + face.z };
+              player.dimension.spawnParticle("minecraft:basic_crit_particle", point);
+              lines.push("§bBLOCK OUTLINE §f" + hit.block.typeId.replace("minecraft:", ""));
+            }
+          }
+        } catch (error) { console.warn("[CoCoS Block Outline] " + error); }
       }
       if (isOn(player, "blockinspector")) {
         try {
