@@ -1,5 +1,9 @@
 name: CoCoS native mod
 
+concurrency:
+  group: cocos-native-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
