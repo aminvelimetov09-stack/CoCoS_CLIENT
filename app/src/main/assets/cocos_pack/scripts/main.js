@@ -759,6 +759,50 @@ system.runInterval(() => {
           }
         } catch (error) { console.warn("[CoCoS Inventory HUD] " + error); }
       }
+      if (isOn(player, "esp") || isOn(player, "nametags")) {
+        try {
+          const radius = setting(player, "esp", "distance", 32);
+          const nearby = player.dimension.getEntities({ location: player.location, maxDistance: radius })
+            .filter(entity => entity.id !== player.id && entity.typeId !== "minecraft:item" && entity.typeId !== "minecraft:xp_orb")
+            .filter(entity => {
+              const isPlayer = entity.typeId === "minecraft:player";
+              return isPlayer ? setting(player, "esp", "players", true) : setting(player, "esp", "mobs", false);
+            }).slice(0, 6);
+          if (isOn(player, "nametags")) {
+            const tags = nearby.slice(0, 4).map(entity => {
+              const dx = entity.location.x - player.location.x;
+              const dy = entity.location.y - player.location.y;
+              const dz = entity.location.z - player.location.z;
+              const distance = Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
+              let healthText = "";
+              if (setting(player, "nametags", "health", true)) {
+                try {
+                  const health = entity.getComponent("minecraft:health");
+                  if (health) healthText = " §c" + Math.ceil(health.currentValue) + "HP";
+                } catch (_) {}
+              }
+              return "§f" + (entity.nameTag || entity.name || entity.typeId.replace("minecraft:", "")) + healthText + " §7" + distance + "m";
+            });
+            if (tags.length) lines.push("§bTAGS §f" + tags.join(" §8| "));
+          }
+          if (isOn(player, "esp")) {
+            for (const entity of nearby) {
+              try {
+                const pos = entity.location;
+                player.dimension.spawnParticle("minecraft:basic_crit_particle", { x: pos.x, y: pos.y + 1.8, z: pos.z });
+              } catch (_) {}
+            }
+            if (nearby.length) lines.push("§bESP §f" + nearby.length + " целей отмечено частицами");
+          }
+        } catch (error) { console.warn("[CoCoS ESP/NameTags] " + error); }
+      }
+      if (isOn(player, "antiafk")) {
+        const last = Number(player.getDynamicProperty("cocos_antiafk_tick") || 0);
+        if (system.currentTick - last >= setting(player, "antiafk", "interval", 30) * 20) {
+          player.setDynamicProperty("cocos_antiafk_tick", system.currentTick);
+          lines.push("§eANTI-AFK §7напоминание: активность игрока");
+        }
+      }
       if (isOn(player, "blockinspector")) {
         try {
           if (typeof player.getBlockFromViewDirection === "function") {
