@@ -51,6 +51,8 @@ const FEATURES = {
   combocounter: { label: "Combo Counter", kind: "combocounter", settings: [{ key: "window", label: "Окно между попаданиями (тики)", type: "slider", min: 10, max: 60, step: 5, default: 30 }, { key: "showBest", label: "Показывать лучший комбо", type: "toggle", default: true }] },
   targetstreak: { label: "Target Streak", kind: "targetstreak", settings: [{ key: "window", label: "Окно серии (тики)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
   hitrhythm: { label: "Hit Rhythm", kind: "hitrhythm", settings: [{ key: "showAverage", label: "Показывать средний интервал", type: "toggle", default: true }, { key: "resetAfter", label: "Сбрасывать ритм после паузы (тики)", type: "slider", min: 20, max: 100, step: 10, default: 40 }] },
+  dpsmeter: { label: "DPS Meter", kind: "dpsmeter", settings: [{ key: "window", label: "Окно расчёта (сек)", type: "slider", min: 2, max: 10, step: 1, default: 5 }, { key: "showPeak", label: "Показывать лучший DPS за сессию", type: "toggle", default: true }] },
+  combatlog: { label: "Combat Log", kind: "combatlog", settings: [{ key: "duration", label: "Время отображения события (сек)", type: "slider", min: 2, max: 15, step: 1, default: 6 }, { key: "showIncoming", label: "Показывать полученный урон", type: "toggle", default: true }, { key: "showOutgoing", label: "Показывать нанесённый урон", type: "toggle", default: true }] },
   targetlook: { label: "Target Look", kind: "targetlook", settings: [{ key: "range", label: "Дальность поиска цели", type: "slider", min: 3, max: 16, step: 1, default: 8 }, { key: "showHealth", label: "Показывать здоровье цели", type: "toggle", default: true }] },
   immortality: { label: "Immortality", kind: "immortality", settings: [{ key: "strength", label: "Уровень защиты (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 5 }, { key: "regeneration", label: "Включить регенерацию", type: "toggle", default: true }] },
   damageboost: { label: "Damage Boost", kind: "damageboost", settings: [{ key: "multiplier", label: "Множитель урона (×2–×10)", type: "slider", min: 2, max: 10, step: 1, default: 2 }] },
@@ -77,6 +79,9 @@ const crystalAuraNextHit = new Map();
 const comboStates = new Map();
 const targetStreakStates = new Map();
 const hitRhythmStates = new Map();
+const dpsSamples = new Map();
+const dpsPeaks = new Map();
+const recentCombatLogs = new Map();
 
 function featureConfig(name) {
   return typeof name === "string" && Object.prototype.hasOwnProperty.call(FEATURES, name) ? FEATURES[name] : undefined;
@@ -721,7 +726,19 @@ world.afterEvents.entityHurt.subscribe(event => {
       playerStatLastDamageTaken(target, amount);
     }
     const attacker = event.damageSource && event.damageSource.damagingEntity;
+    const now = system.currentTick;
+    if (target && target.typeId === "minecraft:player" && isOn(target, "combatlog") && setting(target, "combatlog", "showIncoming", true) && Number.isFinite(amount) && amount > 0) {
+      recentCombatLogs.set(target.id, { text: "§c−" + amount.toFixed(1) + " HP §7получено", expires: now + setting(target, "combatlog", "duration", 6) * 20 });
+    }
     if (!attacker || attacker.typeId !== "minecraft:player" || !target || target.id === attacker.id) return;
+    if (isOn(attacker, "combatlog") && setting(attacker, "combatlog", "showOutgoing", true) && Number.isFinite(amount) && amount > 0) {
+      recentCombatLogs.set(attacker.id, { text: "§a+" + amount.toFixed(1) + " HP §7нанесено • " + (target.nameTag || target.typeId.replace("minecraft:", "")), expires: now + setting(attacker, "combatlog", "duration", 6) * 20 });
+    }
+    if (isOn(attacker, "dpsmeter") && Number.isFinite(amount) && amount > 0) {
+      const samples = dpsSamples.get(attacker.id) || [];
+      samples.push({ tick: now, damage: amount });
+      dpsSamples.set(attacker.id, samples);
+    }
     if (isOn(attacker, "damagetracker") && Number.isFinite(amount) && amount > 0) {
       playerStatDamage(attacker, amount);
     }
@@ -882,6 +899,22 @@ system.runInterval(() => {
         if (setting(player, "damagetaken", "showLast", true) && player.getDynamicProperty("cocos_stat_last_damage_taken") !== undefined) parts.push("последний " + Number(player.getDynamicProperty("cocos_stat_last_damage_taken")).toFixed(1));
         if (setting(player, "damagetaken", "showTotal", true)) parts.push("всего " + readCounter(player, "damage_taken_total").toFixed(1));
         if (parts.length) lines.push("§4TAKEN §f" + parts.join(" • "));
+      }
+      if (isOn(player, "combatlog")) {
+        const entry = recentCombatLogs.get(player.id);
+        if (entry && system.currentTick <= entry.expires) lines.push("§bCOMBAT §f" + entry.text);
+        else if (entry) recentCombatLogs.delete(player.id);
+      }
+      if (isOn(player, "dpsmeter")) {
+        const windowTicks = setting(player, "dpsmeter", "window", 5) * 20;
+        const cutoff = system.currentTick - windowTicks;
+        const samples = (dpsSamples.get(player.id) || []).filter(sample => sample.tick >= cutoff);
+        dpsSamples.set(player.id, samples);
+        const damage = samples.reduce((sum, sample) => sum + sample.damage, 0);
+        const dps = damage / Math.max(1, windowTicks / 20);
+        const peak = Math.max(dpsPeaks.get(player.id) || 0, dps);
+        dpsPeaks.set(player.id, peak);
+        lines.push("§cDPS §f" + dps.toFixed(1) + (setting(player, "dpsmeter", "showPeak", true) ? " §7• пик " + peak.toFixed(1) : ""));
       }
       if (isOn(player, "damagetracker")) {
         const parts = [];
