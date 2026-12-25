@@ -90,8 +90,8 @@ const FEATURES = {
   antiafk: { label: "AntiAFK", kind: "script", settings: [{ key: "interval", label: "Интервал активности (сек)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
   autoreconnect: { label: "Auto Reconnect", kind: "client_pending", settings: [{ key: "delay", label: "Задержка повторного подключения (сек)", type: "slider", min: 5, max: 60, step: 5, default: 15 }] },
   chattranslator: { label: "Chat Translator", kind: "client_pending", settings: [{ key: "language", label: "Язык перевода (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 1 }] },
-  configmanager: { label: "Config Manager", kind: "client_pending", settings: [] },
-  modulemanager: { label: "Module Manager", kind: "client_pending", settings: [] },
+  configmanager: { label: "Config Manager", kind: "configmanager", settings: [] },
+  modulemanager: { label: "Module Manager", kind: "modulemanager", settings: [] },
 };
 
 const previousPositions = new Map();
@@ -361,6 +361,38 @@ function openWaypointMenu(player) {
   }).catch(error => tell(player, "Ошибка меню меток: " + error));
 }
 
+function openModuleManager(player, page = 0) {
+  const keys = Object.keys(FEATURES);
+  const pageSize = 12;
+  const pages = Math.max(1, Math.ceil(keys.length / pageSize));
+  page = Math.max(0, Math.min(pages - 1, page));
+  const visible = keys.slice(page * pageSize, (page + 1) * pageSize);
+  const form = new ActionFormData().title(themeColor(player) + "CoCoS • Module Manager")
+    .body("Включай и выключай модули. Страница " + (page + 1) + "/" + pages);
+  for (const key of visible) form.button((isOn(player, key) ? "§a● " : "§7○ ") + FEATURES[key].label);
+  form.button("← Назад");
+  form.button("Вперёд →");
+  form.button("Главное меню");
+  form.show(player).then(result => {
+    if (result.canceled || !Number.isInteger(result.selection)) return;
+    const selected = result.selection;
+    if (selected < visible.length) {
+      const key = visible[selected];
+      if (key !== "modulemanager" && key !== "configmanager") {
+        const next = !isOn(player, key);
+        setOn(player, key, next);
+        if (!next && FEATURES[key].kind === "effect") {
+          try { player.removeEffect(FEATURES[key].id); } catch (error) {}
+        }
+        tell(player, FEATURES[key].label + ": " + (next ? "ON" : "OFF"));
+      }
+      system.run(() => openModuleManager(player, page));
+    } else if (selected === visible.length) system.run(() => openModuleManager(player, (page + pages - 1) % pages));
+    else if (selected === visible.length + 1) system.run(() => openModuleManager(player, (page + 1) % pages));
+    else system.run(() => openMenu(player));
+  }).catch(error => tell(player, "Ошибка Module Manager: " + error));
+}
+
 function openMenu(player) {
   const keys = Object.keys(FEATURES);
   const color = themeColor(player);
@@ -377,7 +409,10 @@ function openMenu(player) {
     if (result.canceled || result.selection === undefined) return;
     const selected = result.selection;
     if (selected < visible.length) {
-      const key = visible[selected], next = !isOn(player,key);
+      const key = visible[selected];
+      if (key === "configmanager") { openSettingsList(player); return; }
+      if (key === "modulemanager") { openModuleManager(player, 0); return; }
+      const next = !isOn(player,key);
       setOn(player,key,next);
       if (!next && FEATURES[key].kind === "effect") { try { player.removeEffect(FEATURES[key].id); } catch(e) {} }
       tell(player, FEATURES[key].label + ": " + (next ? "ON" : "OFF"));
