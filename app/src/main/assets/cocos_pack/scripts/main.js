@@ -82,7 +82,7 @@ const FEATURES = {
   blockoutline: { label: "Block Outline", kind: "script", settings: [{ key: "color", label: "Цвет контура (1–6)", type: "slider", min: 1, max: 6, step: 1, default: 1 }] },
   breadcrumbs: { label: "Breadcrumbs", kind: "script", settings: [{ key: "interval", label: "Интервал меток", type: "slider", min: 1, max: 10, step: 1, default: 3 }] },
   attackanimation: { label: "Attack Animation", kind: "client_pending", settings: [{ key: "style", label: "Стиль анимации (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 1 }] },
-  autoeat: { label: "Auto Eat", kind: "script", settings: [{ key: "threshold", label: "Порог голода для напоминания", type: "slider", min: 1, max: 20, step: 1, default: 14 }] },
+  autoeat: { label: "Auto Eat", kind: "script", settings: [{ key: "threshold", label: "Порог голода для выбора еды", type: "slider", min: 1, max: 20, step: 1, default: 14 }] },
   autotool: { label: "Auto Tool", kind: "script", settings: [{ key: "prefer", label: "Приоритет инструмента (1=обычный, 2=быстрый, 3=прочность)", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
   autorespawn: { label: "Auto Respawn", kind: "respawnnotice", settings: [] },
   inventorymanager: { label: "Inventory Manager", kind: "inventorymanager", settings: [{ key: "sort", label: "Автосортировка (пока недоступна в Bedrock Script API)", type: "toggle", default: false }] },
@@ -92,6 +92,17 @@ const FEATURES = {
   configmanager: { label: "Config Manager", kind: "configmanager", settings: [] },
   modulemanager: { label: "Module Manager", kind: "modulemanager", settings: [] },
 };
+
+// Safe, common food choices for Auto Eat hotbar selection. The pack cannot synthesize a use-item input.
+const AUTO_EAT_FOOD_SCORE = Object.freeze({
+  "minecraft:rabbit_stew": 10, "minecraft:cooked_beef": 8, "minecraft:cooked_porkchop": 8,
+  "minecraft:pumpkin_pie": 8, "minecraft:cooked_mutton": 6, "minecraft:cooked_chicken": 6,
+  "minecraft:cooked_salmon": 6, "minecraft:golden_carrot": 6, "minecraft:mushroom_stew": 6,
+  "minecraft:baked_potato": 5, "minecraft:bread": 5, "minecraft:cooked_cod": 5,
+  "minecraft:cooked_rabbit": 5, "minecraft:apple": 4, "minecraft:chorus_fruit": 4,
+  "minecraft:carrot": 3, "minecraft:melon_slice": 2, "minecraft:sweet_berries": 2,
+  "minecraft:cookie": 2, "minecraft:beetroot": 1
+});
 
 const previousPositions = new Map();
 const sessionStarts = new Map();
@@ -1229,10 +1240,35 @@ system.runInterval(() => {
           const hunger = player.getComponent("minecraft:food");
           const threshold = setting(player, "autoeat", "threshold", 14);
           if (hunger && hunger.foodLevel <= threshold) {
+            const inventory = player.getComponent("minecraft:inventory");
+            const container = inventory && inventory.container;
+            let selectedFood = null;
+            let bestSlot = -1;
+            let bestScore = -1;
+            if (container) {
+              const held = container.getItem(player.selectedSlotIndex);
+              if (held && AUTO_EAT_FOOD_SCORE[held.typeId]) {
+                selectedFood = held;
+              } else {
+                for (let slot = 0; slot < Math.min(9, container.size); slot++) {
+                  const item = container.getItem(slot);
+                  const score = item ? (AUTO_EAT_FOOD_SCORE[item.typeId] || 0) : 0;
+                  if (score > bestScore) {
+                    bestScore = score;
+                    bestSlot = slot;
+                    selectedFood = item;
+                  }
+                }
+                if (bestSlot >= 0 && bestScore > 0) player.selectedSlotIndex = bestSlot;
+                else selectedFood = null;
+              }
+            }
             const last = Number(player.getDynamicProperty("cocos_autoeat_notice") || 0);
             if (system.currentTick - last >= 100) {
               player.setDynamicProperty("cocos_autoeat_notice", system.currentTick);
-              lines.push("§eAUTO EAT §fголод " + hunger.foodLevel + "/20 — пора поесть");
+              lines.push(selectedFood
+                ? "§eAUTO EAT §fвыбрана еда: " + selectedFood.typeId.replace("minecraft:", "") + " ×" + selectedFood.amount + " — нажми использование"
+                : "§eAUTO EAT §fголод " + hunger.foodLevel + "/20 — еды в хотбаре нет");
             }
           }
         } catch (error) { console.warn("[CoCoS Auto Eat] " + error); }
