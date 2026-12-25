@@ -25,7 +25,7 @@ const FEATURES = {
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }, { key: "maxItems", label: "Сколько ближайших предметов показывать", type: "slider", min: 1, max: 5, step: 1, default: 3 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "showPlayers", label: "Считать игроков", type: "toggle", default: true }, { key: "showMobs", label: "Считать мобов и сущности", type: "toggle", default: true }] },
   elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }, { key: "prediction", label: "Prediction", type: "slider", min: 1, max: 100, step: 1, default: 75 }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
-  triggerbot: { label: "Trigger Bot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }] },
+  triggerbot: { label: "Trigger Bot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 10, max: 40, step: 5, default: 20 }] },
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
   killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 6, max: 30, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
@@ -1146,6 +1146,15 @@ world.afterEvents.itemUseOn.subscribe(event => {
   }
 });
 
+function isCoCoSMobTarget(entity) {
+  try {
+    return !!entity && entity.typeId !== "minecraft:player" &&
+      typeof entity.matches === "function" && entity.matches({ families: ["mob"] });
+  } catch (error) {
+    return false;
+  }
+}
+
 // Trigger Bot: проверяет ближайшую сущность на линии прицела, учитывает блоки и задержку.
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
@@ -1173,8 +1182,11 @@ system.runInterval(() => {
 
       const target = hit.entity;
       if (target.id === player.id || target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb") continue;
-      if (!setting(player, "triggerbot", "players", true) && target.typeId === "minecraft:player") continue;
-      if (shouldIgnoreTeammate(player, target)) continue;
+      if (target.typeId === "minecraft:player") {
+        if (!setting(player, "triggerbot", "players", true) || shouldIgnoreTeammate(player, target)) continue;
+      } else if (!setting(player, "triggerbot", "mobs", false) || !isCoCoSMobTarget(target)) {
+        continue;
+      }
       if (target.dimension.id !== player.dimension.id || target.isValid === false) continue;
 
       // Если луч до блока короче луча до сущности, цель закрыта стеной.
@@ -1270,8 +1282,7 @@ system.runInterval(() => {
           target.dimension.id !== player.dimension.id) continue;
       if (target.typeId === "minecraft:player") {
         if (!setting(player, "killaura", "players", true) || shouldIgnoreTeammate(player, target)) continue;
-      } else if (target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb" ||
-          !setting(player, "killaura", "mobs", false)) {
+      } else if (!setting(player, "killaura", "mobs", false) || !isCoCoSMobTarget(target)) {
         continue;
       }
       // Do not apply damage through a solid block when the block raycast API
