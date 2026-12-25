@@ -153,6 +153,9 @@ def validate_feature_catalog() -> None:
     counts = Counter(feature[2] for feature in features)
     if dict(counts) != EXPECTED_COUNTS:
         fail(f"unexpected category counts: {dict(counts)}")
+    native_titles = [feature[1] for feature in features]
+    if native_titles != EXPECTED_FEATURE_LABELS:
+        fail("native catalog titles or ordering differ from the agreed 87-feature list")
     # Catalog-only builds must not expose decorative entries as working controls.
     loop = re.search(r"for \(const auto& feature : kFeatures\) \{(.*?)\n    \}", source, re.S)
     if not loop:
@@ -190,10 +193,9 @@ def validate_behavior_pack_catalog() -> None:
         fail(f"cannot read addon or embedded Behavior Pack script: {exc}")
     if addon != embedded:
         fail("launcher embedded Behavior Pack differs from addon script")
-    labels = set(re.findall(r'label:\s*"([^"]+)"', addon))
-    missing = [label for label in EXPECTED_FEATURE_LABELS if label not in labels]
-    if missing:
-        fail(f"Behavior Pack is missing feature labels: {', '.join(missing)}")
+    labels = re.findall(r'^  [A-Za-z0-9_]+: \{ label: "([^"]+)", kind:', addon, re.M)
+    if labels != EXPECTED_FEATURE_LABELS:
+        fail("Behavior Pack feature labels or ordering differ from the agreed 87-feature list")
     if len(EXPECTED_FEATURE_LABELS) != 87 or len(set(EXPECTED_FEATURE_LABELS)) != 87:
         fail("expected feature label manifest must contain 87 unique entries")
 
