@@ -122,3 +122,9 @@ if (!source.includes("function resetAllFeatureSettings(player)")) throw new Erro
 if (!source.includes("function confirmResetAllFeatureSettings(player)")) throw new Error("Global settings reset confirmation is missing");
 if (!source.includes("↺ Сбросить все настройки")) throw new Error("Settings menu does not expose the global reset action");
 if (!source.includes("pageCount - 1")) throw new Error("Launcher menu page index is not clamped to the actual last page");
+
+
+if (!source.includes('autotool: { label: "Auto Tool"')) throw new Error("Auto Tool module registration is missing");
+if (!source.includes("function equipBestToolForLook(player)")) throw new Error("Auto Tool gameplay implementation is missing");
+if (!source.includes('isOn(player, "autotool")')) throw new Error("Auto Tool tick integration is missing");
+if (!bridge.includes('{"autotool","autotool"}')) throw new Error("Auto Tool launcher command mapping is missing");

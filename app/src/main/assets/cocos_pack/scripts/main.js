@@ -30,6 +30,7 @@ const FEATURES = {
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
   killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 6, max: 30, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
+  autotool: { label: "Auto Tool", kind: "autotool", settings: [{ key: "distance", label: "Дальность проверки блока", type: "slider", min: 3, max: 8, step: 1, default: 6 }, { key: "cooldown", label: "Задержка переключения (тики)", type: "slider", min: 2, max: 10, step: 2, default: 4 }] },
   autototem: { label: "Auto Totem", kind: "autototem", settings: [{ key: "replace", label: "Заменять предмет во второй руке", type: "toggle", default: true }, { key: "onlyLowHealth", label: "Ставить только при низком здоровье", type: "toggle", default: false }, { key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 2, max: 16, step: 2, default: 8 }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] },
@@ -67,6 +68,7 @@ const lastDamageTaken = new Map();
 const triggerNextAttack = new Map();
 const killauraNextAttack = new Map();
 const clickTpNextUse = new Map();
+const autoToolNextSwitch = new Map();
 const crystalAuraNextHit = new Map();
 const comboStates = new Map();
 const targetStreakStates = new Map();
@@ -401,6 +403,64 @@ function equipBestArmor(player) {
   }
 }
 
+function toolTypeForBlock(blockId) {
+  const id = String(blockId || "").replace("minecraft:", "");
+  if (/(stone|deepslate|ore|obsidian|ancient_debris|netherrack|end_stone|bricks|anvil|rail|copper_block|iron_block|gold_block|diamond_block|emerald_block|redstone_block|lapis_block)/.test(id)) return "pickaxe";
+  if (/(log|wood|stem|hyphae|planks|crafting_table|chest|barrel|bookshelf|pumpkin|melon|hay_block|bamboo_block)/.test(id)) return "axe";
+  if (/(dirt|grass_block|sand|gravel|clay|snow|mud|soul_sand|soul_soil|farmland|podzol|mycelium)/.test(id)) return "shovel";
+  if (/(wool|leaves|vine|cobweb|glow_lichen|moss)/.test(id)) return "shears";
+  return undefined;
+}
+
+function equipBestToolForLook(player) {
+  const inventory = player.getComponent("minecraft:inventory");
+  const equippable = player.getComponent("minecraft:equippable");
+  if (!inventory || !inventory.container || !equippable ||
+      typeof player.getBlockFromViewDirection !== "function") return;
+  const hit = player.getBlockFromViewDirection({
+    maxDistance: setting(player, "autotool", "distance", 6)
+  });
+  if (!hit || !hit.block) return;
+  const wanted = toolTypeForBlock(hit.block.typeId);
+  if (!wanted) return;
+  const held = equippable.getEquipment(EquipmentSlot.Mainhand);
+  const suffix = "_" + wanted;
+  const rank = ["wooden", "golden", "stone", "iron", "diamond", "netherite"];
+  const heldType = held ? held.typeId.replace("minecraft:", "") : "";
+  const heldMatches = wanted === "shears"
+    ? heldType === "shears"
+    : heldType.endsWith(suffix);
+  let bestSlot = -1;
+  let bestRank = heldMatches ? rank.findIndex(material => heldType.startsWith(material + suffix)) : -1;
+  if (wanted === "shears" && heldMatches) bestRank = 0;
+  const container = inventory.container;
+  for (let slot = 0; slot < container.size; slot++) {
+    const item = container.getItem(slot);
+    if (!item) continue;
+    const type = item.typeId.replace("minecraft:", "");
+    const matches = wanted === "shears" ? type === "shears" : type.endsWith(suffix);
+    if (!matches) continue;
+    const itemRank = wanted === "shears" ? 0 : rank.findIndex(material => type.startsWith(material + suffix));
+    if (itemRank > bestRank) {
+      bestRank = itemRank;
+      bestSlot = slot;
+    }
+  }
+  if (bestSlot < 0) return;
+  const nextTick = autoToolNextSwitch.get(player.id) || 0;
+  if (system.currentTick < nextTick) return;
+  try {
+    const replacement = container.getItem(bestSlot);
+    equippable.setEquipment(EquipmentSlot.Mainhand, replacement);
+    container.setItem(bestSlot, held);
+    autoToolNextSwitch.set(player.id, system.currentTick + setting(player, "autotool", "cooldown", 4));
+    player.onScreenDisplay.setActionBar("§bCoCoS §7| §eAUTO TOOL §f" + wanted.toUpperCase());
+  } catch (error) {
+    autoToolNextSwitch.set(player.id, system.currentTick + 20);
+    console.warn("[CoCoS Auto Tool] " + error);
+  }
+}
+
 function equipTotem(player) {
   const inventory = player.getComponent("minecraft:inventory");
   const equippable = player.getComponent("minecraft:equippable");
@@ -641,6 +701,9 @@ system.runInterval(() => {
     if (isOn(player, "autototem")) {
       try { equipTotem(player); } catch (error) { console.warn("[CoCoS Auto Totem] " + error); }
     }
+    if (isOn(player, "autotool")) {
+      try { equipBestToolForLook(player); } catch (error) { console.warn("[CoCoS Auto Tool] " + error); }
+    } else autoToolNextSwitch.delete(player.id);
     if (isOn(player, "immortality")) {
       try {
         const level = setting(player, "immortality", "strength", 5);
