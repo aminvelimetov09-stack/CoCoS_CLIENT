@@ -592,6 +592,8 @@ public class MainActivity extends Activity {
     else if(module.equals("High Jump")) opts=new String[]{"Высота прыжка"};
     else if(module.equals("Elytra Target")) opts=new String[]{"Дистанция"};
     else if(module.equals("Health ESP")) opts=new String[]{"Дистанция отображения"};
+    else if(module.equals("DPS Meter")) opts=new String[]{"Окно расчёта (сек)"};
+    else if(module.equals("Combat Log")) opts=new String[]{"Задержка уведомлений (сек)"};
     else opts=new String[0];
     if(opts.length==0){
       panel.addView(text("Для этого модуля пока нет подключённых игровых параметров. Переключатель доступен только для модулей, поддерживаемых Behavior Pack.",12,MUTED));
@@ -606,6 +608,8 @@ public class MainActivity extends Activity {
       else if((module.equals("Speed") && o.equals("Множитель скорости")) || (module.equals("High Jump") && o.equals("Высота прыжка"))) { mins[i]=1; maxs[i]=3; defaults[i]=2; }
       else if(module.equals("Elytra Target") && o.equals("Дистанция")) { mins[i]=16; maxs[i]=128; steps[i]=16; defaults[i]=64; }
       else if(module.equals("Health ESP") && o.equals("Дистанция отображения")) { mins[i]=4; maxs[i]=48; steps[i]=4; defaults[i]=24; }
+      else if(module.equals("DPS Meter") && o.equals("Окно расчёта (сек)")) { mins[i]=3; maxs[i]=10; defaults[i]=5; }
+      else if(module.equals("Combat Log") && o.equals("Задержка уведомлений (сек)")) { mins[i]=1; maxs[i]=10; defaults[i]=3; }
     }
     for(int i=0;i<opts.length;i++){
       final String option=opts[i]; final int min=mins[i], max=maxs[i], step=steps[i], def=defaults[i];
