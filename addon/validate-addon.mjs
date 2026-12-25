@@ -133,3 +133,9 @@ if (!source.includes('autoweapon: { label: "Auto Weapon"')) throw new Error("Aut
 if (!source.includes("function equipBestWeaponForLook(player)")) throw new Error("Auto Weapon gameplay implementation is missing");
 if (!source.includes('isOn(player, "autoweapon")')) throw new Error("Auto Weapon tick integration is missing");
 if (!bridge.includes('{"autoweapon","autoweapon"}')) throw new Error("Auto Weapon launcher command mapping is missing");
+
+if (!source.includes('hitsounds: { label: "Hit Sounds"')) throw new Error("Hit Sounds module registration is missing");
+if (!source.includes('killeffects: { label: "Kill Effects"')) throw new Error("Kill Effects module registration is missing");
+if (!source.includes('isOn(attacker, "hitsounds")')) throw new Error("Hit Sounds damage-event integration is missing");
+if (!source.includes('isOn(attacker, "killeffects")')) throw new Error("Kill Effects death-event integration is missing");
+if (!bridge.includes('{"hitsounds","hitsounds"}') || !bridge.includes('{"killeffects","killeffects"}')) throw new Error("Combat cosmetic module mappings are missing");

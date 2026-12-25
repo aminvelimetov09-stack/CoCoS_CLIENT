@@ -32,6 +32,8 @@ const FEATURES = {
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
   autotool: { label: "Auto Tool", kind: "autotool", settings: [{ key: "distance", label: "Дальность проверки блока", type: "slider", min: 3, max: 8, step: 1, default: 6 }, { key: "cooldown", label: "Задержка переключения (тики)", type: "slider", min: 2, max: 10, step: 2, default: 4 }] },
   autoweapon: { label: "Auto Weapon", kind: "autoweapon", settings: [{ key: "distance", label: "Дальность поиска цели", type: "slider", min: 2, max: 6, step: 1, default: 4 }, { key: "cooldown", label: "Задержка переключения (тики)", type: "slider", min: 2, max: 10, step: 2, default: 4 }] },
+  hitsounds: { label: "Hit Sounds", kind: "hitsounds", settings: [{ key: "volume", label: "Громкость", type: "slider", min: 1, max: 10, step: 1, default: 6 }, { key: "pitch", label: "Высота звука", type: "slider", min: 5, max: 15, step: 1, default: 10 }] },
+  killeffects: { label: "Kill Effects", kind: "killeffects", settings: [{ key: "particles", label: "Показывать частицы при устранении", type: "toggle", default: true }, { key: "sound", label: "Звук при устранении", type: "toggle", default: true }] },
   autototem: { label: "Auto Totem", kind: "autototem", settings: [{ key: "replace", label: "Заменять предмет во второй руке", type: "toggle", default: true }, { key: "onlyLowHealth", label: "Ставить только при низком здоровье", type: "toggle", default: false }, { key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 2, max: 16, step: 2, default: 8 }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }] },
@@ -675,9 +677,20 @@ world.afterEvents.entityDie.subscribe(event => {
       incrementCounter(dead, "deaths", 1);
     }
     const attacker = event.damageSource && event.damageSource.damagingEntity;
-    if (!attacker || attacker.typeId !== "minecraft:player" || !isOn(attacker, "killcounter")) return;
-    if (dead && dead.id === attacker.id) return;
-    incrementCounter(attacker, "kills", 1);
+    if (!attacker || attacker.typeId !== "minecraft:player" || !dead || dead.id === attacker.id) return;
+    if (isOn(attacker, "killcounter")) incrementCounter(attacker, "kills", 1);
+    if (isOn(attacker, "killeffects")) {
+      try {
+        if (setting(attacker, "killeffects", "particles", true)) {
+          dead.dimension.spawnParticle("minecraft:totem_particle", dead.location);
+        }
+        if (setting(attacker, "killeffects", "sound", true)) {
+          attacker.playSound("random.levelup", { volume: 0.7, pitch: 1.2 });
+        }
+      } catch (effectError) {
+        console.warn("[CoCoS Kill Effects] " + effectError);
+      }
+    }
   } catch (error) { console.warn("[CoCoS Entity Death Counters] " + error); }
 });
 
@@ -694,6 +707,14 @@ world.afterEvents.entityHurt.subscribe(event => {
       playerStatDamage(attacker, amount);
     }
     if (Number.isFinite(amount) && amount > 0) {
+      if (!shouldIgnoreTeammate(attacker, target) && isOn(attacker, "hitsounds")) {
+        try {
+          attacker.playSound("random.orb", {
+            volume: setting(attacker, "hitsounds", "volume", 6) / 10,
+            pitch: setting(attacker, "hitsounds", "pitch", 10) / 10
+          });
+        } catch (soundError) { console.warn("[CoCoS Hit Sounds] " + soundError); }
+      }
       const now = system.currentTick;
       if (isOn(attacker, "combocounter")) {
         const previous = comboStates.get(attacker.id);
