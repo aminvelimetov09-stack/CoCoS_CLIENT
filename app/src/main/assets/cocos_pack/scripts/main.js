@@ -89,6 +89,8 @@ function setOn(player, name, value) {
     if (name === "hitrhythm") hitRhythmStates.delete(player.id);
     if (name === "combocounter") comboStates.delete(player.id);
     if (name === "targetstreak") targetStreakStates.delete(player.id);
+    if (name === "dpsmeter") dpsSamples.delete(player.id);
+    if (name === "combatlog") combatLogCooldown.delete(player.id);
   }
 }
 function areTeammates(first, second) {
