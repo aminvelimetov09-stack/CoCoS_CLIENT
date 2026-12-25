@@ -35,3 +35,10 @@ Activation checks key status, expiry and device limit. Device binding uses one a
 - The app does not store the raw access key. Therefore revocation is enforced on the next activation, not instantly against an already activated offline session. A future secure session-refresh design is needed for immediate revocation.
 - Device IDs are identifiers, not secrets. Reinstall/reset can change them; rooted or modified clients can bypass local UI checks. This is access control for the official client, not DRM.
 - Monitor Cloudflare Worker and D1 usage and configure account-level abuse protections before a public release.
+
+
+## APK anti-tamper checks
+
+Release builds include a local integrity gate: debugger attachment is rejected, the Android debuggable flag is rejected, and the installed APK signing-certificate SHA-256 must match the build-time allowlist. Supply the official release certificate fingerprint through Gradle property or environment variable `COCOS_SIGNING_CERT_SHA256` when building a release APK. Do not use a debug certificate for distribution. If the fingerprint is missing or does not match, release activation is blocked. Debug builds intentionally bypass this gate for development and CI, so a debug APK is not a protected production release.
+
+These checks raise the effort required to repackage the APK; they are not unbreakable DRM. A modified client can patch local checks. Production-grade anti-abuse requires server-side Play Integrity verdict verification and a deployed key API. Never put admin secrets in the APK.

@@ -38,6 +38,10 @@ final class KeyActivationClient {
     EXECUTOR.execute(() -> {
       HttpURLConnection connection = null;
       try {
+        if (!AppIntegrity.isTrusted(context)) {
+          callback.onResult(false, "Проверка целостности приложения не пройдена.", 0);
+          return;
+        }
         URL endpoint = activationEndpoint();
         if (endpoint == null) {
           callback.onResult(false, "Сервер активации ещё не настроен.", 0);
