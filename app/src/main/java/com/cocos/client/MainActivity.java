@@ -276,12 +276,10 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,84);kp.setMargins(0,0,0,5);center.addView(status,kp);
     homeButton(center,"▶  ИГРАТЬ",true,50,()->{
       if(!requireClientAccess()) return;
-      if(!Settings.canDrawOverlays(this)){
-        launchAfterOverlay=true;
-        enableOverlay();
-      } else {
-        startOverlayThenLaunchMinecraft();
-      }
+      // CoCoS must not pretend that an Android overlay is an in-game client.
+      // Open the Bedrock gameplay-pack import flow instead; Minecraft still
+      // requires the player to activate the Behavior Pack in the chosen world.
+      showQuickSetup();
     });
     LinearLayout shortcuts=row();
     String[] labels={"Темы","Настройки\nинтерфейса","Доп. функции","О проекте"};
