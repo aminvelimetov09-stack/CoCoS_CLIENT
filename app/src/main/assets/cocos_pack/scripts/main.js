@@ -370,37 +370,56 @@ function openMenu(player) {
   }).catch(error => tell(player, "Ошибка меню: " + error));
 }
 
+function armorItemScore(item, rankList, suffix) {
+  if (!item || !item.typeId.endsWith(suffix)) return -1;
+  const rank = rankList.findIndex(material => item.typeId.endsWith(material + suffix));
+  if (rank < 0) return -1;
+  let durabilityPercent = 100;
+  try {
+    const durability = item.getComponent("minecraft:durability");
+    if (durability && durability.maxDurability > 0) {
+      durabilityPercent = Math.max(0, Math.min(100,
+        (durability.maxDurability - durability.damage) * 100 / durability.maxDurability));
+    }
+  } catch (error) {}
+  // Материал важнее износа; при одинаковом материале выбираем более целую вещь.
+  return rank * 1000 + durabilityPercent;
+}
+
 function equipBestArmor(player) {
   const inventory = player.getComponent("minecraft:inventory");
   const equippable = player.getComponent("minecraft:equippable");
   if (!inventory || !inventory.container || !equippable) return;
   const container = inventory.container;
+  const materials = ["leather", "golden", "chainmail", "iron", "diamond", "netherite"];
   const slots = [
-    { equipment: EquipmentSlot.Head, suffix: "_helmet", rank: ["leather", "golden", "chainmail", "iron", "diamond", "netherite"] },
-    { equipment: EquipmentSlot.Chest, suffix: "_chestplate", rank: ["leather", "golden", "chainmail", "iron", "diamond", "netherite"] },
-    { equipment: EquipmentSlot.Legs, suffix: "_leggings", rank: ["leather", "golden", "chainmail", "iron", "diamond", "netherite"] },
-    { equipment: EquipmentSlot.Feet, suffix: "_boots", rank: ["leather", "golden", "chainmail", "iron", "diamond", "netherite"] }
+    { equipment: EquipmentSlot.Head, suffix: "_helmet" },
+    { equipment: EquipmentSlot.Chest, suffix: "_chestplate" },
+    { equipment: EquipmentSlot.Legs, suffix: "_leggings" },
+    { equipment: EquipmentSlot.Feet, suffix: "_boots" }
   ];
   for (const slot of slots) {
     const current = equippable.getEquipment(slot.equipment);
     if (current && !setting(player, "autoarmor", "replace", true)) continue;
-    const currentType = current ? current.typeId : "";
-    const currentRank = slot.rank.findIndex(material => currentType.endsWith(material + slot.suffix));
-    let bestIndex = -1;
-    let bestRank = currentRank;
+    const currentScore = armorItemScore(current, materials, slot.suffix);
+    let bestSlot = -1;
+    let bestScore = currentScore;
     for (let i = 0; i < container.size; i++) {
       const item = container.getItem(i);
-      if (!item || !item.typeId.endsWith(slot.suffix)) continue;
-      const rank = slot.rank.findIndex(material => item.typeId.endsWith(material + slot.suffix));
-      if (rank > bestRank) { bestRank = rank; bestIndex = i; }
+      const score = armorItemScore(item, materials, slot.suffix);
+      if (score > bestScore) {
+        bestScore = score;
+        bestSlot = i;
+      }
     }
-    if (bestIndex < 0) continue;
-    const replacement = container.getItem(bestIndex);
+    if (bestSlot < 0) continue;
+    const replacement = container.getItem(bestSlot);
     try {
-      // setEquipment may return undefined when the slot was empty; the
-      // inventory swap must still happen or the armor item would be duplicated.
+      // Меняем только на строго более подходящую вещь; текущую броню кладём обратно в тот же слот.
       equippable.setEquipment(slot.equipment, replacement);
-      container.setItem(bestIndex, current);
+      container.setItem(bestSlot, current);
+      player.onScreenDisplay.setActionBar("§bCoCoS §7| §aAUTO ARMOR §f" +
+        replacement.typeId.replace("minecraft:", "").toUpperCase());
     } catch (error) {
       console.warn("[CoCoS Auto Armor] " + error);
     }

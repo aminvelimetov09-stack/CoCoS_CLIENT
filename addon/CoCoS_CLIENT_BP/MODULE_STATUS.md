@@ -181,3 +181,10 @@
 - The local player's view rotation is updated toward the target every tick. The gliding pose itself is supplied by Minecraft while Elytra gliding; the script does not force an animation pose.
 - Settings: search radius 16–128 blocks, steering strength 1–5, prediction 1–100%, vertical offset 0 to 8 blocks below (default 2 below), and forward offset 0–16 blocks (default 3).
 - Limitation: Bedrock Script API does not expose a reliable way to force a separate custom lying animation or guarantee camera/rotation behavior on every server. This update is source-level and still requires runtime testing on Bedrock 1.21.80; no claim of verified in-game behavior.
+
+
+## Auto Armor — improved selection
+- Compares armor by material tier first, then remaining durability when material tiers match.
+- Avoids swapping a more durable same-tier armor piece for a more worn one.
+- Keeps the existing `replace` setting: when disabled, occupied armor slots are left untouched.
+- Source updated in the addon and the embedded Android pack. Runtime verification in Bedrock 1.21.80 is still required.
