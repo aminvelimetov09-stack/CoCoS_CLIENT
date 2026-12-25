@@ -64,14 +64,10 @@ def validate_feature_catalog() -> None:
     for category in EXPECTED_COUNTS:
         if f'schema.category("{category}"' not in source:
             fail(f"missing Mod Menu category: {category}")
-    for required in (
-        'ConfigType::Toggle',
-        'setFloatingMenuButtonVisible(visible)',
-        'onConfigChanged(onSettingsChanged)',
-        '"Show floating coconut button"',
-    ):
-        if required not in source:
-            fail(f"missing working interface setting: {required}")
+    if '.moduleId(std::string(kSettingsModule))' not in source:
+        fail("floating coconut button must be controlled by the CoCoS Settings module")
+    if '.defaultEnabled(true)' not in source or '"CoCoS Settings"' not in source:
+        fail("CoCoS Settings module is missing or disabled by default")
 
 
 def validate_elf(binary: bytes) -> None:
