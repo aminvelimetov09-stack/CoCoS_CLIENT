@@ -319,7 +319,7 @@ public class MainActivity extends Activity {
   void showQuickSetup(){
     new AlertDialog.Builder(this)
       .setTitle("Быстрый старт CoCoS")
-      .setMessage("Сделаем почти всё автоматически.\n\n1. Нажми «Импортировать» и подтверди открытие пакета в Minecraft.\n2. Один раз открой настройки нужного мира → Наборы поведения → Активируй CoCoS_CLIENT.\n3. Запусти мир и напиши в чате !cocos menu.\n\nMinecraft не разрешает стороннему лаунчеру самостоятельно включать набор в мире — это единственный обязательный ручной шаг.")
+      .setMessage("Сделаем почти всё автоматически.\n\n1. Нажми «Импортировать» и подтверди открытие CoCoS Add-On (игровой и визуальный пакеты) в Minecraft.\n2. Один раз открой настройки нужного мира → Наборы поведения → Активируй CoCoS_CLIENT.\n3. Запусти мир и напиши в чате !cocos menu.\n\nMinecraft не разрешает стороннему лаунчеру самостоятельно включать набор в мире — это единственный обязательный ручной шаг.")
       .setNegativeButton("Позже",(d,w)->{})
       .setPositiveButton("Импортировать",(d,w)->installGameplayPack())
       .show();
@@ -339,10 +339,18 @@ public class MainActivity extends Activity {
     Toast.makeText(this,"Подготавливаем игровой пакет…",Toast.LENGTH_SHORT).show();
     new Thread(() -> {
       try {
-        File pack=new File(getCacheDir(),"CoCoS_CLIENT-Gameplay-Pack.mcpack");
+        File pack=new File(getCacheDir(),"CoCoS_CLIENT-Complete-Pack.mcaddon");
         try(ZipOutputStream zip=new ZipOutputStream(new FileOutputStream(pack))){
-          addAssetToZip(zip,"cocos_pack/manifest.json","manifest.json");
-          addAssetToZip(zip,"cocos_pack/scripts/main.js","scripts/main.js");
+          addAssetToZip(zip,"cocos_pack/manifest.json","CoCoS_CLIENT_BP/manifest.json");
+          addAssetToZip(zip,"cocos_pack/scripts/main.js","CoCoS_CLIENT_BP/scripts/main.js");
+          addAssetToZip(zip,"cocos_resource_pack/manifest.json","CoCoS_CLIENT_RP/manifest.json");
+          addAssetToZip(zip,"cocos_resource_pack/fogs/nofog.json","CoCoS_CLIENT_RP/fogs/nofog.json");
+          addAssetToZip(zip,"cocos_resource_pack/fogs/fog_cyan.json","CoCoS_CLIENT_RP/fogs/fog_cyan.json");
+          addAssetToZip(zip,"cocos_resource_pack/fogs/fog_blue.json","CoCoS_CLIENT_RP/fogs/fog_blue.json");
+          addAssetToZip(zip,"cocos_resource_pack/fogs/fog_green.json","CoCoS_CLIENT_RP/fogs/fog_green.json");
+          addAssetToZip(zip,"cocos_resource_pack/fogs/fog_yellow.json","CoCoS_CLIENT_RP/fogs/fog_yellow.json");
+          addAssetToZip(zip,"cocos_resource_pack/fogs/fog_red.json","CoCoS_CLIENT_RP/fogs/fog_red.json");
+          addAssetToZip(zip,"cocos_resource_pack/fogs/fog_purple.json","CoCoS_CLIENT_RP/fogs/fog_purple.json");
         }
         Uri uri=FileProvider.getUriForFile(this,getPackageName()+".fileprovider",pack);
         Intent intent=new Intent(Intent.ACTION_VIEW);
