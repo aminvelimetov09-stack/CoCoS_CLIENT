@@ -199,8 +199,8 @@ def validate_behavior_pack_catalog() -> None:
     missing = sorted(set(EXPECTED_FEATURE_LABELS) - set(labels))
     extra = sorted(set(labels) - set(EXPECTED_FEATURE_LABELS))
     if missing or extra:
-        fail("Behavior Pack catalog differs from the agreed 87-feature list; missing: "
-             + ", ".join(missing) + "; extra: " + ", ".join(extra))
+        fail("Behavior Pack missing feature labels: " + ", ".join(missing)
+             + "; unexpected extra labels: " + ", ".join(extra))
     if len(EXPECTED_FEATURE_LABELS) != 87 or len(set(EXPECTED_FEATURE_LABELS)) != 87:
         fail("expected feature label manifest must contain 87 unique entries")
 
