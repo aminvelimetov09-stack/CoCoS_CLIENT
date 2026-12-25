@@ -7,7 +7,7 @@ This branch contains the first native integration path for LeviLauncher Android.
 - A native Preloader mod entry built for Android `arm64-v8a`.
 - A branded cyan/brown coconut floating button registered through the in-game Mod Menu API.
 - The button requests the host Mod Menu to open; this is not an Android `SYSTEM_ALERT_WINDOW` overlay.
-- A native settings control can show or hide the floating coconut button through the Preloader Mod Menu API.
+- A separate `CoCoS Settings` module owns the button, so disabling that module hides the floating button and re-enabling it restores the button through the host Mod Menu's native module state.
 - A native Mod Menu V2 schema with the five requested categories: Combat, Movement, Render, Player, and World.
 - All 66 planned feature names are listed in their categories. They are deliberately registered as disabled informational entries until each gameplay implementation is separately connected and tested. They do not pretend to be working toggles.
 
