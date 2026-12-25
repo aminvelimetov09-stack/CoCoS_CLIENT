@@ -150,9 +150,15 @@ bool registerFeatureCatalog() {
         node.id = feature.id;
         node.category = feature.category;
         node.title = feature.title;
-        node.description = "Not connected yet — this entry is not an active gameplay feature.";
-        node.type = pl::modmenu::ConfigControlTypeV2::Info;
-        node.disabled = true;
+        if (std::string_view(feature.id) == "custom_crosshair") {
+            node.description = "Implemented by the native Custom Crosshair module. Adjust size, center gap, and thickness in its module settings.";
+            node.type = pl::modmenu::ConfigControlTypeV2::Info;
+            node.disabled = false;
+        } else {
+            node.description = "Not connected yet — this entry is not an active gameplay feature.";
+            node.type = pl::modmenu::ConfigControlTypeV2::Info;
+            node.disabled = true;
+        }
         schema.node(std::move(node));
     }
 
