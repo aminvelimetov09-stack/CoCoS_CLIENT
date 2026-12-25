@@ -59,7 +59,8 @@ const FEATURES = {
   step: { label: "Step", kind: "script", settings: [{ key: "height", label: "Сила преодоления препятствия", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
   spider: { label: "Spider", kind: "script", settings: [{ key: "speed", label: "Сила подъёма у стены", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
   noslow: { label: "NoSlow", kind: "client_pending", settings: [{ key: "items", label: "Убирать замедление от предметов", type: "toggle", default: true }] },
-  freecam: { label: "FreeCam", kind: "script", settings: [{ key: "speed", label: "Скорость камеры", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
+  // Bedrock camera preset has no Script API movement-speed control; do not expose a fake slider.
+  freecam: { label: "FreeCam", kind: "script", settings: [] },
   cameraclip: { label: "Camera Clip", kind: "client_pending", settings: [{ key: "distance", label: "Дальность камеры", type: "slider", min: 2, max: 12, step: 1, default: 6 }] },
   esp: { label: "ESP", kind: "script", settings: [{ key: "players", label: "Показывать игроков", type: "toggle", default: true }, { key: "mobs", label: "Показывать мобов", type: "toggle", default: false }, { key: "distance", label: "Дальность", type: "slider", min: 8, max: 64, step: 8, default: 32 }] },
   customcrosshair: { label: "Custom Crosshair", kind: "client_pending", settings: [{ key: "size", label: "Размер прицела", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
