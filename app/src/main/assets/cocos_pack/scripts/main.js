@@ -76,7 +76,7 @@ const FEATURES = {
   weatherchanger: { label: "Weather Changer", kind: "script", settings: [{ key: "weather", label: "Погода (0=ясно, 1=дождь, 2=гроза)", type: "slider", min: 0, max: 2, step: 1, default: 0 }] },
   chunkborders: { label: "Chunk Borders", kind: "script", settings: [{ key: "distance", label: "Дальность отображения", type: "slider", min: 8, max: 32, step: 8, default: 16 }] },
   lightoverlay: { label: "Light Overlay", kind: "script", settings: [{ key: "threshold", label: "Порог освещения", type: "slider", min: 1, max: 15, step: 1, default: 7 }] },
-  zoom: { label: "Zoom", kind: "client_pending", settings: [{ key: "level", label: "Уровень приближения", type: "slider", min: 2, max: 8, step: 1, default: 3 }] },
+  zoom: { label: "Zoom", kind: "script", settings: [{ key: "level", label: "Уровень приближения", type: "slider", min: 2, max: 8, step: 1, default: 3 }] },
   freelook: { label: "Freelook", kind: "client_pending", settings: [{ key: "sensitivity", label: "Чувствительность", type: "slider", min: 1, max: 10, step: 1, default: 5 }] },
   blockoutline: { label: "Block Outline", kind: "script", settings: [{ key: "color", label: "Цвет контура (1–6)", type: "slider", min: 1, max: 6, step: 1, default: 1 }] },
   breadcrumbs: { label: "Breadcrumbs", kind: "script", settings: [{ key: "interval", label: "Интервал меток", type: "slider", min: 1, max: 10, step: 1, default: 3 }] },
@@ -161,9 +161,24 @@ function applyFogModule(player, name, enabled) {
     return false;
   }
 }
+function applyZoom(player, enabled) {
+  try {
+    if (enabled) {
+      const level = setting(player, "zoom", "level", 3);
+      const fov = Math.max(8, Math.min(60, Math.round(70 / level)));
+      player.runCommand("camera @s fov_set " + fov + " 0.2 linear");
+    } else player.runCommand("camera @s fov_clear 0.2 linear");
+    return true;
+  } catch (error) {
+    player.setDynamicProperty("cocos_zoom", !enabled);
+    tell(player, "Не удалось применить Zoom. Команда камеры недоступна или нет игровых прав: " + error);
+    return false;
+  }
+}
 function setOn(player, name, value) {
   player.setDynamicProperty("cocos_" + name, value);
   if (name === "nofog" || name === "fogcolor") applyFogModule(player, name, value);
+  if (name === "zoom") applyZoom(player, value);
   if (value !== true) {
     // Feature IDs are normalized lowercase in FEATURES and command handling.
     // Match those exact IDs so disabling a module really clears its transient state.
@@ -289,6 +304,7 @@ function openSettings(player, feature) {
     if (feature === "timechanger" && isOn(player, feature)) applyWorldTime(player);
     if (feature === "weatherchanger" && isOn(player, feature)) applyWorldWeather(player);
     if (feature === "fogcolor" && isOn(player, feature)) applyFogModule(player, "fogcolor", true);
+    if (feature === "zoom" && isOn(player, feature)) applyZoom(player, true);
   }).catch(error => tell(player, "Не удалось открыть настройки: " + error));
 }
 
@@ -665,6 +681,7 @@ function command(player, raw) {
     }
     player.setDynamicProperty(propName(feature, key), value);
     if (feature === "fogcolor" && key === "color" && isOn(player, "fogcolor")) applyFogModule(player, "fogcolor", true);
+    if (feature === "zoom" && key === "level" && isOn(player, "zoom")) applyZoom(player, true);
     tell(player, cfg.label + " • " + key + " = " + value);
     return;
   }
