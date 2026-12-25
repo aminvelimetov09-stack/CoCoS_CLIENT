@@ -190,7 +190,7 @@ def validate_behavior_pack_catalog() -> None:
         fail(f"cannot read addon or embedded Behavior Pack script: {exc}")
     if addon != embedded:
         fail("launcher embedded Behavior Pack differs from addon script")
-    labels = set(re.findall(r'label:\\s*"([^"]+)"', addon))
+    labels = set(re.findall(r'label:\s*"([^"]+)"', addon))
     missing = [label for label in EXPECTED_FEATURE_LABELS if label not in labels]
     if missing:
         fail(f"Behavior Pack is missing feature labels: {', '.join(missing)}")
