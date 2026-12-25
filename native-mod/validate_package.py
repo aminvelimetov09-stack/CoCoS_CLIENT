@@ -68,9 +68,15 @@ def validate_feature_catalog() -> None:
         fail("cannot locate catalog registration loop")
     body = loop.group(1)
     if 'ConfigControlTypeV2::Info' not in body or 'node.disabled = true;' not in body:
-        fail("catalog-only features must remain disabled informational entries")
-    if 'Not connected yet' not in body:
-        fail("catalog entries must disclose their implementation status")
+        fail("unimplemented catalog features must remain disabled informational entries")
+    if 'Not connected yet' not in body or 'custom_crosshair' not in body:
+        fail("catalog entries must disclose status and identify the implemented crosshair")
+    # Custom Crosshair is the one implemented native feature in this build;
+    # all other catalog entries must remain explicitly disabled.
+    if 'node.disabled = false;' not in body:
+        fail("implemented Custom Crosshair must be represented as available")
+    if 'registerCrosshairModule' not in source or 'submitDrawCommands(kCrosshairModule, commands)' not in source:
+        fail("Custom Crosshair native HUD implementation is missing")
     for category in EXPECTED_COUNTS:
         if f'schema.category("{category}"' not in source:
             fail(f"missing Mod Menu category: {category}")
