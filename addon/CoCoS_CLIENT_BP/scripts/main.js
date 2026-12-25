@@ -11,7 +11,6 @@ const FEATURES = {
   nightvision: { label: "Night Vision", kind: "effect", id: "night_vision", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
   speed: { label: "Speed", kind: "effect", id: "speed", settings: [{ key: "level", label: "Уровень скорости", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
   highjump: { label: "High Jump", kind: "effect", id: "jump_boost", settings: [{ key: "level", label: "Высота прыжка", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
-  fastbreak: { label: "Fast Break", kind: "effect", id: "haste", settings: [{ key: "level", label: "Уровень копания", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
   strength: { label: "Strength", kind: "effect", id: "strength", settings: [{ key: "level", label: "Уровень силы", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
   resistance: { label: "Resistance", kind: "effect", id: "resistance", settings: [{ key: "level", label: "Уровень сопротивления", type: "slider", min: 1, max: 2, step: 1, default: 1 }] },
   waterbreathing: { label: "Water Breathing", kind: "effect", id: "water_breathing", settings: [{ key: "particles", label: "Частицы эффекта", type: "toggle", default: false }] },
@@ -49,7 +48,6 @@ const FEATURES = {
   combocounter: { label: "Combo Counter", kind: "combocounter", settings: [{ key: "window", label: "Окно между попаданиями (тики)", type: "slider", min: 10, max: 60, step: 5, default: 30 }, { key: "showBest", label: "Показывать лучший комбо", type: "toggle", default: true }] },
   targetstreak: { label: "Target Streak", kind: "targetstreak", settings: [{ key: "window", label: "Окно серии (тики)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
   hitrhythm: { label: "Hit Rhythm", kind: "hitrhythm", settings: [{ key: "showAverage", label: "Показывать средний интервал", type: "toggle", default: true }] },
-  targetlook: { label: "Target Look", kind: "targetlook", settings: [{ key: "range", label: "Дальность поиска цели", type: "slider", min: 3, max: 16, step: 1, default: 8 }, { key: "showHealth", label: "Показывать здоровье цели", type: "toggle", default: true }] },
   immortality: { label: "Immortality", kind: "immortality", settings: [{ key: "strength", label: "Уровень защиты (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 5 }, { key: "regeneration", label: "Включить регенерацию", type: "toggle", default: true }] },
   damageboost: { label: "Damage Boost", kind: "damageboost", settings: [{ key: "multiplier", label: "Множитель урона (×2–×10)", type: "slider", min: 2, max: 10, step: 1, default: 2 }] },
   dpsmeter: { label: "DPS Meter", kind: "dpsmeter", settings: [{ key: "window", label: "Окно расчёта (сек)", type: "slider", min: 3, max: 10, step: 1, default: 5 }] },
@@ -1423,27 +1421,6 @@ system.runInterval(() => {
           }).filter(Boolean).slice(0, 2);
         if (targets.length) lines.push("§cHP §f" + targets.map(t => t.name + " " + t.hp + "/" + t.max).join(" §7• §f"));
       }
-      if (isOn(player, "targetlook")) {
-        try {
-          const range = setting(player, "targetlook", "range", 8);
-          if (typeof player.getEntitiesFromViewDirection === "function") {
-            const hits = player.getEntitiesFromViewDirection({ maxDistance: range });
-            const hit = hits.length ? hits[0] : undefined;
-            const target = hit && hit.entity;
-            if (target && target.id !== player.id && target.isValid !== false) {
-              const name = target.nameTag || target.typeId.replace("minecraft:", "");
-              const health = target.getComponent("minecraft:health");
-              const hpText = setting(player, "targetlook", "showHealth", true) && health
-                ? " §c" + Math.ceil(health.currentValue) + "/" + Math.ceil(health.effectiveMax) + " HP" : "";
-              lines.push("§dTARGET LOOK §f" + name + " §7" + Math.round(hit.distance * 10) / 10 + "м" + hpText);
-            } else {
-              lines.push("§dTARGET LOOK §7цель не найдена");
-            }
-          } else {
-            lines.push("§dTARGET LOOK §7проверка направления недоступна");
-          }
-        } catch (error) { console.warn("[CoCoS Target Look] " + error); }
-      }
       if (isOn(player, "radar")) {
         const p = player.location, radius = setting(player, "radar", "distance", 16);
         const nearby = player.dimension.getEntities({ location: p, maxDistance: radius });
@@ -1483,7 +1460,7 @@ system.runInterval(() => {
       for (const key of Object.keys(FEATURES)) {
         const cfg = FEATURES[key];
         if (cfg.kind !== "effect" || !isOn(player, key)) continue;
-        const amplifier = Math.max(0, setting(player, key, "level", key === "speed" || key === "highjump" || key === "fastbreak" ? 2 : 1) - 1);
+        const amplifier = Math.max(0, setting(player, key, "level", key === "speed" || key === "highjump" ? 2 : 1) - 1);
         const particles = setting(player, key, "particles", false);
         const active = player.getEffect(cfg.id);
         if (!active || active.duration < 100 || active.amplifier !== amplifier) {
