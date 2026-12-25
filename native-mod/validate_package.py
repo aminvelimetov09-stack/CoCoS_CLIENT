@@ -195,7 +195,7 @@ def validate_behavior_pack_catalog() -> None:
         fail("launcher embedded Behavior Pack differs from addon script")
     labels = re.findall(r'^  [A-Za-z0-9_]+: \{ label: "([^"]+)", kind:', addon, re.M)
     if len(labels) != 87 or len(set(labels)) != 87:
-        fail("Behavior Pack must contain exactly 87 unique feature labels")
+        fail("Behavior Pack missing feature labels or contains duplicates; exactly 87 unique feature labels are required")
     missing = sorted(set(EXPECTED_FEATURE_LABELS) - set(labels))
     extra = sorted(set(labels) - set(EXPECTED_FEATURE_LABELS))
     if missing or extra:
