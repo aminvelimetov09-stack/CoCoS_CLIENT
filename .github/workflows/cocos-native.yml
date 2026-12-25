@@ -29,6 +29,8 @@ jobs:
       - name: Install NDK and CMake
         run: |
           sdkmanager "platforms;android-28" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Validate source manifest
+        run: python3 native-mod/validate_package.py
       - name: Configure native mod
         run: |
           cmake -S native-mod -B native-mod/build \
@@ -46,6 +48,8 @@ jobs:
           cp native-mod/build/libcocos_native.so native-mod/dist/cocos_client/libcocos_native.so
           cd native-mod/dist
           zip -r cocos-client-native-arm64-probe.levipack cocos_client
+          cd ../..
+          python3 native-mod/validate_package.py native-mod/dist/cocos-client-native-arm64-probe.levipack
       - name: Upload native probe
         uses: actions/upload-artifact@v4
         with:
