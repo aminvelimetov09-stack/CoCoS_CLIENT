@@ -35,46 +35,62 @@ struct FeatureInfo {
 };
 
 constexpr std::array<FeatureInfo, 87> kFeatures{{
-    // Combat (18)
+    // combat (18)
     {"kill_aura", "KillAura", "combat"},
-    {"target_aim", "Target Aim", "combat"},
-    {"aim_assist", "Aim Assist", "combat"},
     {"trigger_bot", "TriggerBot", "combat"},
-    {"auto_clicker", "AutoClicker", "combat"},
-    {"reach", "Reach", "combat"},
-    {"hit_box", "HitBox", "combat"},
-    {"criticals", "Criticals", "combat"},
-    {"anti_knockback", "AntiKnockback", "combat"},
-    {"velocity", "Velocity", "combat"},
     {"auto_totem", "AutoTotem", "combat"},
-    {"auto_weapon", "AutoWeapon", "combat"},
-    {"auto_shield", "AutoShield", "combat"},
     {"teams", "Teams", "combat"},
     {"target_hud", "Target HUD", "combat"},
-    {"cps_counter", "CPS Counter", "combat"},
-    {"hit_sounds", "Hit Sounds", "combat"},
-    {"kill_effects", "Kill Effects", "combat"},
+    {"dps_meter", "DPS Meter", "combat"},
+    {"combat_log", "Combat Log", "combat"},
+    {"combo_counter", "Combo Counter", "combat"},
+    {"target_streak", "Target Streak", "combat"},
+    {"hit_rhythm", "Hit Rhythm", "combat"},
+    {"damage_tracker", "Damage Tracker", "combat"},
+    {"damage_taken", "Damage Taken", "combat"},
+    {"kill_counter", "Kill Counter", "combat"},
+    {"death_counter", "Death Counter", "combat"},
+    {"crystal_aura", "Crystal Aura", "combat"},
+    {"immortality", "Immortality", "combat"},
+    {"damage_boost", "Damage Boost", "combat"},
+    {"low_health_alert", "Low Health Alert", "combat"},
 
-    // Movement (17)
-    {"elytra_fly", "Elytra Fly", "movement"},
+    // movement (17)
     {"elytra_target", "Elytra Target", "movement"},
-    {"fly", "Fly", "movement"},
     {"speed", "Speed", "movement"},
+    {"high_jump", "High Jump", "movement"},
+    {"click_tp", "Click TP", "movement"},
+    {"speedometer", "Speedometer", "movement"},
+    {"session_timer", "Session Timer", "movement"},
+    {"slow_falling", "Slow Falling", "movement"},
+    {"water_breathing", "Water Breathing", "movement"},
+    {"strength", "Strength", "movement"},
+    {"resistance", "Resistance", "movement"},
+    {"elytra_fly", "Elytra Fly", "movement"},
+    {"fly", "Fly", "movement"},
     {"sprint", "Sprint", "movement"},
     {"long_jump", "Long Jump", "movement"},
-    {"high_jump", "High Jump", "movement"},
     {"step", "Step", "movement"},
     {"spider", "Spider", "movement"},
     {"no_slow", "NoSlow", "movement"},
-    {"air_jump", "Air Jump", "movement"},
-    {"safe_walk", "Safe Walk", "movement"},
-    {"jesus", "Jesus", "movement"},
-    {"bunny_hop", "Bunny Hop", "movement"},
-    {"glide", "Glide", "movement"},
-    {"auto_sprint", "Auto Sprint", "movement"},
-    {"motion_control", "Motion Control", "movement"},
 
-      // Visuals (21) — catalog entries remain disabled until native rendering hooks are verified.
+    // render (14)
+    {"hud", "HUD", "render"},
+    {"health_hud", "Health HUD", "render"},
+    {"dimension_hud", "Dimension HUD", "render"},
+    {"position_hud", "Position HUD", "render"},
+    {"radar", "Radar", "render"},
+    {"compass_hud", "Compass HUD", "render"},
+    {"health_esp", "Health ESP", "render"},
+    {"waypoints", "Waypoints", "render"},
+    {"loot_radar", "Loot Radar", "render"},
+    {"entity_counter", "Entity Counter", "render"},
+    {"night_vision", "Night Vision", "render"},
+    {"freecam", "FreeCam", "render"},
+    {"camera_clip", "Camera Clip", "render"},
+    {"esp", "ESP", "render"},
+
+    // visuals (21)
     {"custom_crosshair", "Custom Crosshair", "visuals"},
     {"hit_color", "Hit Color", "visuals"},
     {"damage_indicator", "Damage Indicator", "visuals"},
@@ -97,43 +113,28 @@ constexpr std::array<FeatureInfo, 87> kFeatures{{
     {"breadcrumbs", "Breadcrumbs", "visuals"},
     {"attack_animation", "Attack Animation", "visuals"},
 
-  // Render (14)
-    {"esp", "ESP", "render"},
-    {"player_esp", "Player ESP", "render"},
-    {"entity_esp", "Entity ESP", "render"},
-    {"tracers", "Tracers", "render"},
-    {"nametags", "NameTags", "render"},
-    {"health_esp", "Health ESP", "render"},
-    {"item_esp", "Item ESP", "render"},
-    {"chams", "Chams", "render"},
-    {"fullbright", "FullBright", "render"},
-    {"xray", "X-Ray", "render"},
-    {"night_vision", "Night Vision", "render"},
-    {"freecam", "FreeCam", "render"},
-    {"camera_clip", "Camera Clip", "render"},
-    {"waypoints", "Waypoints", "render"},
-
-    // Player (9)
-    {"auto_eat", "Auto Eat", "player"},
+    // player (9)
     {"auto_armor", "Auto Armor", "player"},
+    {"armor_status", "Armor Status", "player"},
+    {"totem_counter", "Totem Counter", "player"},
+    {"inventory_hud", "Inventory HUD", "player"},
+    {"entity_inspector", "Entity Inspector", "player"},
+    {"auto_eat", "Auto Eat", "player"},
     {"auto_tool", "Auto Tool", "player"},
     {"auto_respawn", "Auto Respawn", "player"},
     {"inventory_manager", "Inventory Manager", "player"},
-    {"fast_place", "Fast Place", "player"},
-    {"fast_break", "Fast Break", "player"},
-    {"auto_fish", "Auto Fish", "player"},
-    {"chest_stealer", "Chest Stealer", "player"},
 
-    // World (8)
+    // world (8)
+    {"break_counter", "Break Counter", "world"},
+    {"block_inspector", "Block Inspector", "world"},
+    {"player_counter", "Player Counter", "world"},
     {"anti_afk", "AntiAFK", "world"},
     {"auto_reconnect", "Auto Reconnect", "world"},
     {"chat_translator", "Chat Translator", "world"},
-    {"spammer", "Spammer", "world"},
-    {"discord_rpc", "Discord RPC", "world"},
-    {"client_branding", "Client Branding", "world"},
     {"config_manager", "Config Manager", "world"},
     {"module_manager", "Module Manager", "world"},
-}};
+
+}};;
 
 bool registerFeatureCatalog() {
     pl::modmenu::ConfigSchemaBuilder schema;
