@@ -40,6 +40,7 @@ const FEATURES = {
   killcounter: { label: "Kill Counter", kind: "killcounter", settings: [{ key: "show", label: "Показывать число устранений", type: "toggle", default: true }] },
   damagetracker: { label: "Damage Tracker", kind: "damagetracker", settings: [{ key: "showLast", label: "Показывать последний урон", type: "toggle", default: true }, { key: "showTotal", label: "Показывать сумму урона", type: "toggle", default: true }] },
   damageindicator: { label: "Damage Indicator", kind: "damageindicator", settings: [{ key: "duration", label: "Время отображения (сек)", type: "slider", min: 1, max: 5, step: 1, default: 2 }, { key: "showTarget", label: "Показывать имя цели", type: "toggle", default: true }] },
+  tnttimer: { label: "TNT Timer", kind: "tnttimer", settings: [{ key: "distance", label: "Радиус отображения", type: "slider", min: 8, max: 48, step: 8, default: 32 }] },
   deathcounter: { label: "Death Counter", kind: "deathcounter", settings: [{ key: "show", label: "Показывать число смертей", type: "toggle", default: true }] },
   damagetaken: { label: "Damage Taken", kind: "damagetaken", settings: [{ key: "showLast", label: "Показывать последний полученный урон", type: "toggle", default: true }, { key: "showTotal", label: "Показывать сумму полученного урона", type: "toggle", default: true }] },
   inventoryhud: { label: "Inventory HUD", kind: "inventoryhud", settings: [{ key: "showSlots", label: "Показывать занятые слоты", type: "toggle", default: true }] },
@@ -64,6 +65,7 @@ const breakCounts = new Map();
 const killCounts = new Map();
 const damageTotals = new Map();
 const damageIndicatorStates = new Map();
+const tntFuseStates = new Map();
 const lastDamage = new Map();
 const deathCounts = new Map();
 const damageTakenTotals = new Map();
@@ -94,6 +96,7 @@ function setOn(player, name, value) {
     if (name === "dpsmeter") dpsSamples.delete(player.id);
     if (name === "combatlog") combatLogCooldown.delete(player.id);
     if (name === "damageindicator") damageIndicatorStates.delete(player.id);
+    if (name === "tnttimer") tntFuseStates.clear();
   }
 }
 function areTeammates(first, second) {
@@ -532,6 +535,20 @@ world.afterEvents.entityDie.subscribe(event => {
   } catch (error) { console.warn("[CoCoS Entity Death Counters] " + error); }
 });
 
+world.afterEvents.entitySpawn.subscribe(event => {
+  try {
+    const entity = event.entity;
+    if (!entity || entity.typeId !== "minecraft:tnt") return;
+    const location = entity.location;
+    tntFuseStates.set(entity.id, {
+      x: location.x, y: location.y, z: location.z,
+      dimension: entity.dimension.id,
+      spawned: system.currentTick,
+      expires: system.currentTick + 80
+    });
+  } catch (error) { console.warn("[CoCoS TNT Timer] " + error); }
+});
+
 world.afterEvents.entityHurt.subscribe(event => {
   try {
     const target = event.hurtEntity;
@@ -730,6 +747,20 @@ system.runInterval(() => {
           const targetText = setting(player, "damageindicator", "showTarget", true) ? " §7→ §f" + indicator.name : "";
           lines.push("§c✦ -" + indicator.amount.toFixed(1) + " HP" + targetText);
         } else if (indicator) damageIndicatorStates.delete(player.id);
+      }
+      if (isOn(player, "tnttimer")) {
+        const radius = setting(player, "tnttimer", "distance", 32);
+        let nearest = null, nearestDistance = radius + 1;
+        for (const fuse of tntFuseStates.values()) {
+          if (fuse.expires < system.currentTick || fuse.dimension !== player.dimension.id) continue;
+          const dx = fuse.x - player.location.x, dy = fuse.y - player.location.y, dz = fuse.z - player.location.z;
+          const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (distance <= radius && distance < nearestDistance) { nearest = fuse; nearestDistance = distance; }
+        }
+        if (nearest) {
+          const remaining = Math.max(0, (nearest.expires - system.currentTick) / 20);
+          lines.push("§6TNT §f" + remaining.toFixed(1) + "s §7• " + nearestDistance.toFixed(0) + "m");
+        }
       }
       if (isOn(player, "lowhealthalert")) {
         try {
@@ -1028,6 +1059,7 @@ system.runInterval(() => {
   for (const id of killCounts.keys()) { if (!onlineIds.has(id)) killCounts.delete(id); }
   for (const id of damageTotals.keys()) { if (!onlineIds.has(id)) damageTotals.delete(id); }
   for (const id of damageIndicatorStates.keys()) { if (!onlineIds.has(id)) damageIndicatorStates.delete(id); }
+  for (const [id, fuse] of tntFuseStates) { if (fuse.expires < system.currentTick) tntFuseStates.delete(id); }
   for (const id of lastDamage.keys()) { if (!onlineIds.has(id)) lastDamage.delete(id); }
   for (const id of deathCounts.keys()) { if (!onlineIds.has(id)) deathCounts.delete(id); }
   for (const id of damageTakenTotals.keys()) { if (!onlineIds.has(id)) damageTakenTotals.delete(id); }
