@@ -81,6 +81,10 @@ public final class BedrockCommandBridge {
       id="elytratarget"; key="distance"; min=16; max=128; step=16;
     } else if ("Health ESP".equalsIgnoreCase(name) && "Дистанция отображения".equals(label)) {
       id="healthesp"; key="distance"; min=4; max=48; step=4;
+    } else if ("DPS Meter".equalsIgnoreCase(name) && "Окно расчёта (сек)".equals(label)) {
+      id="dpsmeter"; key="window"; min=3; max=10;
+    } else if ("Combat Log".equalsIgnoreCase(name) && "Задержка уведомлений (сек)".equals(label)) {
+      id="combatlog"; key="cooldown"; min=1; max=10;
     }
     if (id == null || key == null) {
       Toast.makeText(context, "Этот параметр пока не связан с игровым пакетом.", Toast.LENGTH_LONG).show();
