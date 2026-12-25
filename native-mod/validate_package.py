@@ -64,6 +64,14 @@ def validate_feature_catalog() -> None:
     for category in EXPECTED_COUNTS:
         if f'schema.category("{category}"' not in source:
             fail(f"missing Mod Menu category: {category}")
+    for required in (
+        'ConfigType::Toggle',
+        'setFloatingMenuButtonVisible(visible)',
+        'onConfigChanged(onSettingsChanged)',
+        '"Show floating coconut button"',
+    ):
+        if required not in source:
+            fail(f"missing working interface setting: {required}")
 
 
 def validate_elf(binary: bytes) -> None:
