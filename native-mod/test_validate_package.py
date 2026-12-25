@@ -31,6 +31,30 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("return false;", rollback)
         self.assertIn("return true;", rollback)
 
+    def test_disable_removes_all_ui_registrations(self):
+        source = validator.SOURCE_CPP.read_text()
+        start = source.index("bool CoCoSMod::disable()")
+        end = source.index("bool CoCoSMod::unload()", start)
+        body = source[start:end]
+        cleanup = (
+            "unregisterButton(kOpenButton)",
+            "unregisterModule(kSettingsModule)",
+            "clearConfigSchema(kClientModule)",
+            "unregisterModule(kClientModule)",
+        )
+        positions = [body.index(call) for call in cleanup]
+        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(len(set(positions)), len(cleanup))
+        self.assertIn("return true;", body)
+
+    def test_menu_button_only_opens_on_click(self):
+        source = validator.SOURCE_CPP.read_text()
+        start = source.index("void onMenuButton(")
+        end = source.index("CoCoSMod& CoCoSMod::instance()", start)
+        callback = source[start:end]
+        self.assertIn("event == pl::modmenu::ButtonEvent::Click", callback)
+        self.assertEqual(callback.count("pl::modmenu::requestOpenMenu()"), 1)
+
     def test_enabled_placeholder_is_rejected(self):
         source = validator.SOURCE_CPP.read_text()
         changed = source.replace("node.disabled = true;", "node.disabled = false;")
