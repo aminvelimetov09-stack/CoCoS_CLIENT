@@ -11,6 +11,8 @@ This branch contains the first native integration path for LeviLauncher Android.
 - A native Mod Menu V2 schema with the five requested categories: Combat, Movement, Render, Player, and World.
 - All 66 planned feature names are listed in their categories. They are deliberately registered as disabled informational entries until each gameplay implementation is separately connected and tested. They do not pretend to be working toggles.
 
+See [COMPATIBILITY.md](COMPATIBILITY.md) for the important Minecraft 1.21.80 runtime-signature gap and the required device checks.
+
 ## Build target
 
 - Android NDK 28.2.13676358 with CMake 3.22+
