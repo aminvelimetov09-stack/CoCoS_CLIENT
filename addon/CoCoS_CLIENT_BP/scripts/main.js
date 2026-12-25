@@ -79,7 +79,13 @@ const targetStreakStates = new Map();
 const hitRhythmStates = new Map();
 const dpsSamples = new Map();
 const combatLogCooldown = new Map();
+const combatHudLines = new Map();
 
+function queueCombatHudLine(player, key, message, duration = 30) {
+  const current = combatHudLines.get(player.id) || new Map();
+  current.set(key, { message, expires: system.currentTick + duration });
+  combatHudLines.set(player.id, current);
+}
 function featureConfig(name) {
   return typeof name === "string" && Object.prototype.hasOwnProperty.call(FEATURES, name) ? FEATURES[name] : undefined;
 }
@@ -593,14 +599,14 @@ world.afterEvents.entityHurt.subscribe(event => {
         const best = Math.max(previous ? previous.best : 0, count);
         comboStates.set(attacker.id, { count, best, lastTick: now });
         const bestText = setting(attacker, "combocounter", "showBest", true) ? " §7• рекорд " + best : "";
-        attacker.onScreenDisplay.setActionBar("§bCoCoS §7| §dCOMBO x" + count + bestText);
+        queueCombatHudLine(attacker, "combo", "§dCOMBO x" + count + bestText);
       }
       if (isOn(attacker, "targetstreak")) {
         const previous = targetStreakStates.get(attacker.id);
         const windowTicks = setting(attacker, "targetstreak", "window", 30);
         const count = previous && previous.targetId === target.id && now - previous.lastTick <= windowTicks ? previous.count + 1 : 1;
         targetStreakStates.set(attacker.id, { targetId: target.id, count, lastTick: now });
-        attacker.onScreenDisplay.setActionBar("§bCoCoS §7| §cTARGET STREAK x" + count + " §7→ §f" + (target.nameTag || target.typeId.replace("minecraft:", "")));
+        queueCombatHudLine(attacker, "streak", "§cTARGET STREAK x" + count + " §7→ §f" + (target.nameTag || target.typeId.replace("minecraft:", "")));
       }
       if (isOn(attacker, "hitrhythm")) {
         const previous = hitRhythmStates.get(attacker.id);
@@ -609,7 +615,7 @@ world.afterEvents.entityHurt.subscribe(event => {
         const total = previous ? previous.total + gap : 0;
         hitRhythmStates.set(attacker.id, { lastTick: now, samples, total });
         if (setting(attacker, "hitrhythm", "showAverage", true) && samples > 1) {
-          attacker.onScreenDisplay.setActionBar("§bCoCoS §7| §eHIT RHYTHM §f" + (total / (samples - 1) / 20).toFixed(2) + "с между ударами");
+          queueCombatHudLine(attacker, "rhythm", "§eHIT RHYTHM §f" + (total / (samples - 1) / 20).toFixed(2) + "с между ударами");
         }
       }
     }
@@ -677,6 +683,14 @@ system.runInterval(() => {
     try {
       if (!sessionStarts.has(player.id)) sessionStarts.set(player.id, system.currentTick);
       const lines = [];
+      const combatLines = combatHudLines.get(player.id);
+      if (combatLines) {
+        for (const [key, entry] of combatLines) {
+          if (entry.expires <= system.currentTick) combatLines.delete(key);
+          else lines.push(entry.message);
+        }
+        if (combatLines.size === 0) combatHudLines.delete(player.id);
+      }
       if (isOn(player, "dpsmeter")) {
         const windowSeconds = setting(player, "dpsmeter", "window", 5);
         const cutoff = system.currentTick - windowSeconds * 20;
