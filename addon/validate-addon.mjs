@@ -127,7 +127,7 @@ if (commandStart < 0 || commandEnd < 0) throw new Error("Gameplay command handle
 const commandSource = source.slice(commandStart, commandEnd + 2);
 const makeCommand = new Function(
   "featureConfig", "setOn", "tell", "openMenu", "resetPlayerStats",
-  "readCounter", "loadWaypoints", "saveWaypoints", "incrementCounter",
+  "readCounter", "loadWaypoints", "saveWaypoints", "incrementCounter", "propName",
   `return (${commandSource});`
 );
 const mockPlayer = {
@@ -144,7 +144,8 @@ const testedCommand = makeCommand(
   } : undefined,
   (player, name, enabled) => player.setDynamicProperty("cocos_" + name, enabled),
   (player, message) => commandMessages.push(message),
-  () => {}, () => {}, () => 0, () => [], () => {}, () => {}
+  () => {}, () => {}, () => 0, () => [], () => {}, () => {},
+  (feature, key) => "cocos_" + feature + "_" + key
 );
 testedCommand(mockPlayer, "!cocos dpsmeter on");
 if (mockPlayer.getDynamicProperty("cocos_dpsmeter") !== true) throw new Error("DPS Meter ON command did not reach feature state");
