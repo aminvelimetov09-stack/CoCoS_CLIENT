@@ -6,6 +6,7 @@
 - Native binary ABI: Android arm64-v8a.
 - Preloader API revision: `cc08b40a31471d3e2dedb267f5f17b28da2b0604`, the revision bundled with LeviLauncher Android v1.7.8.
 - Build and package validation do not prove runtime compatibility.
+- LeviLauncher Android's published requirement is Minecraft 1.21.80 or later; this is a launcher/game-start requirement, not proof that every Preloader menu hook has signatures for every accepted game version ([Android requirements](https://levimc.org/LeviLauncher/android/guide/getting-started), [native-mod developer guide](https://docs.levimc.org/LeviLauncher/android/guide/developer)).
 
 ## Important 1.21.80 runtime-hook gap
 
@@ -13,7 +14,7 @@ The signature-rules asset shipped by the pinned LeviLauncher Android v1.7.8 rele
 
 The Preloader runtime uses these signatures to identify Minecraft menu/HUD functions. When the signatures are unavailable or incomplete, its own runtime code logs that game-only overlays remain hidden. Therefore this branch must not claim that its floating control, HUD, or in-game menu is verified on Minecraft 1.21.80.
 
-The native library may still compile and may be loadable by a compatible host, but actual visibility and interaction on 1.21.80 remain unverified. Do not invent offsets or copy signatures from another game version. A real 1.21.80 signature set must be derived and tested against the exact target `libminecraftpe.so` before enabling game hooks.
+The native library may still compile and may be loadable by a compatible host, but actual visibility and interaction on 1.21.80 remain unverified. LeviLauncher documents native Android mods as `.so` libraries loaded inside the game process; it also recommends testing mods in an isolated version ([native-mod loading](https://levimc.org/LeviLauncher/concepts/mod-loading), [Android mod workflow](https://levimc.org/LeviLauncher/guide/mods-integrations?platform=android)). Do not invent offsets or copy signatures from another game version. A real 1.21.80 signature set must be derived and tested against the exact target `libminecraftpe.so` before enabling game hooks.
 
 ## Required device verification
 
