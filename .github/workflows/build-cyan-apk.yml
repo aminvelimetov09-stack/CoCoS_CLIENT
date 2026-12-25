@@ -2,7 +2,7 @@ name: Build CoCoS_CLIENT — single APK
 on:
   workflow_dispatch:
   push:
-    branches: [fresh-cyan-rebuild]
+    branches: [native-levilauncher-prototype]
 jobs:
   build:
     runs-on: ubuntu-latest
