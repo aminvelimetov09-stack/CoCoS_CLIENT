@@ -188,7 +188,7 @@ bool CoCoSMod::enable() {
             .registerButton();
 
     mSelf.getLogger().info(
-        "CoCoS_CLIENT native UI registration: module={}, schema={}, settings={}, button={}, feature_entries={}",
+        "CoCoS_CLIENT native UI registration: module={}, schema={}, settings={}, branding={}, button={}, feature_entries={}",
         moduleOk, schemaOk, settingsOk, buttonOk, kFeatures.size());
     if (!buttonOk) {
         // Roll back successful registrations so failed enable leaves no partial UI.
