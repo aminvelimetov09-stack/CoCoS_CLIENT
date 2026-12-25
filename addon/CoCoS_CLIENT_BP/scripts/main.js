@@ -39,6 +39,7 @@ const FEATURES = {
   breakcounter: { label: "Break Counter", kind: "breakcounter", settings: [{ key: "show", label: "Показывать число блоков", type: "toggle", default: true }] },
   killcounter: { label: "Kill Counter", kind: "killcounter", settings: [{ key: "show", label: "Показывать число устранений", type: "toggle", default: true }] },
   damagetracker: { label: "Damage Tracker", kind: "damagetracker", settings: [{ key: "showLast", label: "Показывать последний урон", type: "toggle", default: true }, { key: "showTotal", label: "Показывать сумму урона", type: "toggle", default: true }] },
+  damageindicator: { label: "Damage Indicator", kind: "damageindicator", settings: [{ key: "duration", label: "Время отображения (сек)", type: "slider", min: 1, max: 5, step: 1, default: 2 }, { key: "showTarget", label: "Показывать имя цели", type: "toggle", default: true }] },
   deathcounter: { label: "Death Counter", kind: "deathcounter", settings: [{ key: "show", label: "Показывать число смертей", type: "toggle", default: true }] },
   damagetaken: { label: "Damage Taken", kind: "damagetaken", settings: [{ key: "showLast", label: "Показывать последний полученный урон", type: "toggle", default: true }, { key: "showTotal", label: "Показывать сумму полученного урона", type: "toggle", default: true }] },
   inventoryhud: { label: "Inventory HUD", kind: "inventoryhud", settings: [{ key: "showSlots", label: "Показывать занятые слоты", type: "toggle", default: true }] },
@@ -62,6 +63,7 @@ const nextHealthAlert = new Map();
 const breakCounts = new Map();
 const killCounts = new Map();
 const damageTotals = new Map();
+const damageIndicatorStates = new Map();
 const lastDamage = new Map();
 const deathCounts = new Map();
 const damageTakenTotals = new Map();
@@ -91,6 +93,7 @@ function setOn(player, name, value) {
     if (name === "targetstreak") targetStreakStates.delete(player.id);
     if (name === "dpsmeter") dpsSamples.delete(player.id);
     if (name === "combatlog") combatLogCooldown.delete(player.id);
+    if (name === "damageindicator") damageIndicatorStates.delete(player.id);
   }
 }
 function areTeammates(first, second) {
@@ -557,6 +560,14 @@ world.afterEvents.entityHurt.subscribe(event => {
     if (isOn(attacker, "damagetracker") && Number.isFinite(amount) && amount > 0) {
       playerStatDamage(attacker, amount);
     }
+    if (isOn(attacker, "damageindicator") && Number.isFinite(amount) && amount > 0) {
+      damageIndicatorStates.set(attacker.id, {
+        name: target.nameTag || target.name || target.typeId.replace("minecraft:", ""),
+        amount,
+        dimension: attacker.dimension.id,
+        expires: system.currentTick + setting(attacker, "damageindicator", "duration", 2) * 20
+      });
+    }
     if (Number.isFinite(amount) && amount > 0) {
       const now = system.currentTick;
       if (isOn(attacker, "combocounter")) {
@@ -712,6 +723,13 @@ system.runInterval(() => {
         if (setting(player, "damagetracker", "showLast", true) && player.getDynamicProperty("cocos_stat_last_damage") !== undefined) parts.push("последний " + Number(player.getDynamicProperty("cocos_stat_last_damage")).toFixed(1));
         if (setting(player, "damagetracker", "showTotal", true)) parts.push("всего " + readCounter(player, "damage_dealt_total").toFixed(1));
         if (parts.length) lines.push("§cDAMAGE §f" + parts.join(" • "));
+      }
+      if (isOn(player, "damageindicator")) {
+        const indicator = damageIndicatorStates.get(player.id);
+        if (indicator && indicator.expires >= system.currentTick && indicator.dimension === player.dimension.id) {
+          const targetText = setting(player, "damageindicator", "showTarget", true) ? " §7→ §f" + indicator.name : "";
+          lines.push("§c✦ -" + indicator.amount.toFixed(1) + " HP" + targetText);
+        } else if (indicator) damageIndicatorStates.delete(player.id);
       }
       if (isOn(player, "lowhealthalert")) {
         try {
@@ -1009,6 +1027,7 @@ system.runInterval(() => {
   for (const id of breakCounts.keys()) { if (!onlineIds.has(id)) breakCounts.delete(id); }
   for (const id of killCounts.keys()) { if (!onlineIds.has(id)) killCounts.delete(id); }
   for (const id of damageTotals.keys()) { if (!onlineIds.has(id)) damageTotals.delete(id); }
+  for (const id of damageIndicatorStates.keys()) { if (!onlineIds.has(id)) damageIndicatorStates.delete(id); }
   for (const id of lastDamage.keys()) { if (!onlineIds.has(id)) lastDamage.delete(id); }
   for (const id of deathCounts.keys()) { if (!onlineIds.has(id)) deathCounts.delete(id); }
   for (const id of damageTakenTotals.keys()) { if (!onlineIds.has(id)) damageTakenTotals.delete(id); }
