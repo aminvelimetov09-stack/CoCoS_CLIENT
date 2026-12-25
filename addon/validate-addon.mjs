@@ -115,3 +115,10 @@ if (!launcher.includes("игра не подтверждает состояни�
   throw new Error("Launcher must disclose that copied commands are not confirmed by Minecraft");
 }
 console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 66 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), and floating overlay mappings.`);
+
+
+// Guard the settings reset workflow and menu-page bounds against regressions.
+if (!source.includes("function resetAllFeatureSettings(player)")) throw new Error("Global settings reset implementation is missing");
+if (!source.includes("function confirmResetAllFeatureSettings(player)")) throw new Error("Global settings reset confirmation is missing");
+if (!source.includes("↺ Сбросить все настройки")) throw new Error("Settings menu does not expose the global reset action");
+if (!source.includes("pageCount - 1")) throw new Error("Launcher menu page index is not clamped to the actual last page");

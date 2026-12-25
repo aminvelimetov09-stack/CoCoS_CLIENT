@@ -186,6 +186,32 @@ function openSettings(player, feature) {
   }).catch(error => tell(player, "Не удалось открыть настройки: " + error));
 }
 
+function resetAllFeatureSettings(player) {
+  let resetCount = 0;
+  for (const [feature, cfg] of Object.entries(FEATURES)) {
+    for (const spec of cfg.settings) {
+      player.setDynamicProperty(propName(feature, spec.key), spec.default);
+      resetCount++;
+    }
+  }
+  player.setDynamicProperty("cocos_theme", "cyan");
+  player.setDynamicProperty("cocos_menu_page", 0);
+  tell(player, "Настройки сброшены к значениям по умолчанию (" + resetCount + " параметров).");
+}
+
+function confirmResetAllFeatureSettings(player) {
+  const count = Object.values(FEATURES).reduce((total, cfg) => total + cfg.settings.length, 0);
+  const form = new ActionFormData().title(themeColor(player) + "CoCoS • Сброс настроек")
+    .body("Будут сброшены " + count + " параметров всех функций, тема и страница меню. Сами функции не будут выключены.");
+  form.button("§cСбросить настройки");
+  form.button("Оставить как есть");
+  form.show(player).then(result => {
+    if (result.canceled || result.selection !== 0) return;
+    resetAllFeatureSettings(player);
+    system.run(() => openSettingsList(player));
+  }).catch(error => tell(player, "Не удалось выполнить сброс: " + error));
+}
+
 function openSettingsList(player, page = 0) {
   const keys = Object.keys(FEATURES).filter(key => FEATURES[key].settings.length > 0);
   const pageSize = 8;
@@ -207,6 +233,8 @@ function openSettingsList(player, page = 0) {
   }
   form.button("🎨 Цвет игрового меню");
   actions.push(() => openThemeSettings(player));
+  form.button("↺ Сбросить все настройки");
+  actions.push(() => confirmResetAllFeatureSettings(player));
   form.show(player).then(result => {
     if (result.canceled || !Number.isInteger(result.selection)) return;
     const action = actions[result.selection];
@@ -303,7 +331,9 @@ function openMenu(player) {
   const keys = Object.keys(FEATURES);
   const color = themeColor(player);
   const pageSize = 10;
-  const page = Math.max(0, Math.min(Math.floor(keys.length / pageSize), player.getDynamicProperty("cocos_menu_page") || 0));
+  const pageCount = Math.max(1, Math.ceil(keys.length / pageSize));
+  const storedPage = player.getDynamicProperty("cocos_menu_page");
+  const page = Number.isInteger(storedPage) ? Math.max(0, Math.min(pageCount - 1, storedPage)) : 0;
   const visible = keys.slice(page * pageSize, (page + 1) * pageSize);
   const form = new ActionFormData().title(color + "♛ CoCoS_CLIENT").body("Наши функции • " + (page + 1) + "/" + Math.ceil(keys.length / pageSize));
   for (const key of visible) form.button((isOn(player, key) ? "§a● " : "§7○ ") + color + FEATURES[key].label + "  ›");
