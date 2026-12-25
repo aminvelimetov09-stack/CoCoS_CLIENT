@@ -9,13 +9,13 @@ constexpr std::string_view kBootstrapModule = "cocos.bootstrap";
 constexpr std::string_view kOpenButton = "cocos.menu_button";
 
 void onBootstrapToggle(std::string_view, bool) {
-    // The bootstrap entry is a loader-integration diagnostic, not a gameplay feature.
+    // Loader integration diagnostic only; not a gameplay feature.
 }
 
-void onMenuButton(std::string_view, pl::modmenu::ButtonEvent, float) {
-    // Menu visibility control is not part of the published 0.2.2 SDK.
-    // The native button proves runtime button registration without pretending
-    // that an unsupported menu-opening API exists.
+void onMenuButton(std::string_view, pl::modmenu::ButtonEvent event, float) {
+    if (event == pl::modmenu::ButtonEvent::Click) {
+        pl::modmenu::requestOpenMenu();
+    }
 }
 }
 
@@ -41,6 +41,7 @@ bool CoCoSMod::enable() {
             .registerModule();
 
     const bool buttonOk =
+        moduleOk &&
         pl::modmenu::ButtonBuilder(std::string(kOpenButton), "CoCoS_CLIENT button")
             .modId(mSelf.getId())
             .moduleId(std::string(kBootstrapModule))
@@ -55,8 +56,8 @@ bool CoCoSMod::enable() {
 }
 
 bool CoCoSMod::disable() {
-    pl::modmenu::unregisterButton(std::string(kOpenButton));
-    pl::modmenu::unregisterModule(std::string(kBootstrapModule));
+    pl::modmenu::unregisterButton(kOpenButton);
+    pl::modmenu::unregisterModule(kBootstrapModule);
     return true;
 }
 
