@@ -201,6 +201,21 @@ def validate_behavior_pack_catalog() -> None:
     if missing or extra:
         fail("Behavior Pack missing feature labels: " + ", ".join(missing)
              + "; unexpected extra labels: " + ", ".join(extra))
+    # Pending modules must stay visibly non-functional until a real handler is connected.
+    pending = re.findall(
+        r'^  ([A-Za-z0-9_]+): \\{ label: "[^"]+", kind: "client_pending"',
+        addon, re.M
+    )
+    expected_pending = {
+        "noslow", "cameraclip", "customcrosshair", "itemphysics", "viewmodel",
+        "motionblur", "freelook", "attackanimation", "autoreconnect", "chattranslator",
+    }
+    if set(pending) != expected_pending or len(pending) != len(expected_pending):
+        fail("Behavior Pack pending-feature set changed; review every new or removed handler")
+    if addon.count('FEATURES[key].kind === "client_pending"') < 2:
+        fail("menu and module manager must block activation of pending features")
+    if 'cfg.kind === "client_pending"' not in addon:
+        fail("chat command must block activation of pending features")
     if len(EXPECTED_FEATURE_LABELS) != 87 or len(set(EXPECTED_FEATURE_LABELS)) != 87:
         fail("expected feature label manifest must contain 87 unique entries")
 
