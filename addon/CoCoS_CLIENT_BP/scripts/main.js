@@ -1855,3 +1855,39 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     }, 5);
   }
 });
+
+// CoCoS world controls: apply configured time/weather only when a player enables the module.
+const cocosWorldControlState = { time: undefined, weather: undefined };
+system.runInterval(() => {
+  try {
+    const players = world.getPlayers();
+    const timeOwner = players.find(player => isOn(player, "timechanger"));
+    if (timeOwner) {
+      const mode = Math.max(0, Math.min(3, Math.floor(setting(timeOwner, "timechanger", "time", 1))));
+      const ticks = [0, 6000, 12000, 18000][mode];
+      if (cocosWorldControlState.time !== ticks) {
+        world.setTimeOfDay(ticks);
+        cocosWorldControlState.time = ticks;
+        tell(timeOwner, "Time Changer: время мира изменено.");
+      }
+    } else {
+      cocosWorldControlState.time = undefined;
+    }
+
+    const weatherOwner = players.find(player => isOn(player, "weatherchanger"));
+    if (weatherOwner) {
+      const mode = Math.max(0, Math.min(2, Math.floor(setting(weatherOwner, "weatherchanger", "weather", 0))));
+      const weather = ["clear", "rain", "thunder"][mode];
+      const key = weatherOwner.dimension.id + ":" + weather;
+      if (cocosWorldControlState.weather !== key) {
+        weatherOwner.dimension.setWeather(weather, 1000000);
+        cocosWorldControlState.weather = key;
+        tell(weatherOwner, "Weather Changer: погода изменена в текущем измерении.");
+      }
+    } else {
+      cocosWorldControlState.weather = undefined;
+    }
+  } catch (error) {
+    console.warn("[CoCoS World Controls] " + error);
+  }
+}, 20);
