@@ -134,8 +134,35 @@ function featureConfig(name) {
 }
 function propName(feature, key) { return "cocos_" + feature + "_" + key; }
 function isOn(player, name) { return player.getDynamicProperty("cocos_" + name) === true; }
+function fogPresetId(color) {
+  const ids = ["cocos:fog_cyan", "cocos:fog_blue", "cocos:fog_green", "cocos:fog_yellow", "cocos:fog_red", "cocos:fog_purple"];
+  return ids[Math.max(0, Math.min(ids.length - 1, Math.round(color) - 1))];
+}
+function applyFogModule(player, name, enabled) {
+  const ids = ["cocos_nofog", "cocos_fogcolor"];
+  try {
+    if (name === "nofog") {
+      if (enabled) {
+        player.runCommand("fog @s remove cocos_fogcolor");
+        player.runCommand("fog @s push cocos:nofog cocos_nofog");
+      } else player.runCommand("fog @s remove cocos_nofog");
+    } else {
+      if (enabled) {
+        player.runCommand("fog @s remove cocos_nofog");
+        player.runCommand("fog @s remove cocos_fogcolor");
+        player.runCommand("fog @s push " + fogPresetId(setting(player, "fogcolor", "color", 1)) + " cocos_fogcolor");
+      } else player.runCommand("fog @s remove cocos_fogcolor");
+    }
+    return true;
+  } catch (error) {
+    player.setDynamicProperty("cocos_" + name, !enabled);
+    tell(player, "Не удалось применить " + (name === "nofog" ? "No Fog" : "Fog Color") + ". Нужны включённые читы и активный CoCoS Visual Pack. " + error);
+    return false;
+  }
+}
 function setOn(player, name, value) {
   player.setDynamicProperty("cocos_" + name, value);
+  if (name === "nofog" || name === "fogcolor") applyFogModule(player, name, value);
   if (value !== true) {
     // Feature IDs are normalized lowercase in FEATURES and command handling.
     // Match those exact IDs so disabling a module really clears its transient state.
@@ -260,6 +287,7 @@ function openSettings(player, feature) {
     tell(player, "Настройки " + cfg.label + " сохранены.");
     if (feature === "timechanger" && isOn(player, feature)) applyWorldTime(player);
     if (feature === "weatherchanger" && isOn(player, feature)) applyWorldWeather(player);
+    if (feature === "fogcolor" && isOn(player, feature)) applyFogModule(player, "fogcolor", true);
   }).catch(error => tell(player, "Не удалось открыть настройки: " + error));
 }
 
@@ -635,6 +663,7 @@ function command(player, raw) {
       value = spec.min + Math.round((value - spec.min) / spec.step) * spec.step;
     }
     player.setDynamicProperty(propName(feature, key), value);
+    if (feature === "fogcolor" && key === "color" && isOn(player, "fogcolor")) applyFogModule(player, "fogcolor", true);
     tell(player, cfg.label + " • " + key + " = " + value);
     return;
   }
@@ -647,7 +676,7 @@ function command(player, raw) {
   setOn(player, args[1], on);
   if (!on && cfg.kind === "effect") { try { player.removeEffect(cfg.id); } catch (e) {} }
   tell(player, cfg.label + ": " + (on ? "ON" : "OFF"));
-  if (on && cfg.kind === "client_pending") tell(player, "Модуль добавлен в каталог; его игровой обработчик ещё не подключён.");
+  if (on && cfg.kind === "client_pending" && args[1] !== "nofog" && args[1] !== "fogcolor") tell(player, "Модуль добавлен в каталог; его игровой обработчик ещё не подключён.");
 }
 
 world.afterEvents.playerBreakBlock.subscribe(event => {
