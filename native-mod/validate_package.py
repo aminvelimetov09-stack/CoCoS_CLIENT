@@ -20,9 +20,10 @@ EXPECTED_COUNTS = {
     "render": 14,
     "player": 9,
     "world": 8,
+    "visuals": 21,
 }
 FEATURE_PATTERN = re.compile(
-    r'\{"([a-z0-9_]+)",\s*"([^"]+)",\s*"(combat|movement|render|player|world)"\}'
+    r'\{"([a-z0-9_]+)",\s*"([^"]+)",\s*"(combat|movement|render|player|world|visuals)"\}'
 )
 
 
@@ -54,8 +55,8 @@ def validate_feature_catalog() -> None:
         fail(f"cannot read native feature catalog: {exc}")
     features = FEATURE_PATTERN.findall(source)
     ids = [feature[0] for feature in features]
-    if len(features) != 66:
-        fail(f"expected 66 catalog entries, found {len(features)}")
+    if len(features) != 87:
+        fail(f"expected 87 catalog entries, found {len(features)}")
     if len(ids) != len(set(ids)):
         fail("feature catalog contains duplicate IDs")
     counts = Counter(feature[2] for feature in features)
@@ -121,7 +122,7 @@ if __name__ == "__main__":
     if len(sys.argv) == 1:
         print(
             f"Manifest OK: {manifest['name']} for Minecraft {EXPECTED_VERSION}; "
-            "66 catalog entries in 5 categories"
+            "87 catalog entries in 6 categories"
         )
     elif len(sys.argv) == 2:
         validate_package(pathlib.Path(sys.argv[1]))
