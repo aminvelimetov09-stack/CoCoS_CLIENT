@@ -172,3 +172,12 @@
 - Не наносит урон, не атакует и не изменяет боевую механику.
 
 Обе функции добавлены в Combat, доступны через команду !cocos hitsounds on/off и !cocos killeffects on/off, а также подключены к переключателям Android-лаунчера. Runtime-проверка API и поведения на Bedrock 1.21.80 ещё требуется.
+
+
+## Elytra Target — updated behavior
+- Selects the nearest online player in the same dimension within the configured radius.
+- While the local player is gliding with Elytra, it gently steers toward a predicted follow point **below and ahead** of the target.
+- The forward offset follows the target's horizontal velocity; if the target is nearly stationary, it falls back to the target's horizontal view direction.
+- The local player's view rotation is updated toward the target every tick. The gliding pose itself is supplied by Minecraft while Elytra gliding; the script does not force an animation pose.
+- Settings: search radius 16–128 blocks, steering strength 1–5, prediction 1–100%, vertical offset 0 to 8 blocks below (default 2 below), and forward offset 0–16 blocks (default 3).
+- Limitation: Bedrock Script API does not expose a reliable way to force a separate custom lying animation or guarantee camera/rotation behavior on every server. This update is source-level and still requires runtime testing on Bedrock 1.21.80; no claim of verified in-game behavior.

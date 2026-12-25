@@ -24,7 +24,7 @@ const FEATURES = {
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }, { key: "maxItems", label: "Сколько ближайших предметов показывать", type: "slider", min: 1, max: 5, step: 1, default: 3 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "showPlayers", label: "Считать игроков", type: "toggle", default: true }, { key: "showMobs", label: "Считать мобов и сущности", type: "toggle", default: true }] },
-  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }, { key: "prediction", label: "Prediction", type: "slider", min: 1, max: 100, step: 1, default: 75 }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
+  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }, { key: "prediction", label: "Prediction", type: "slider", min: 1, max: 100, step: 1, default: 75 }, { key: "height", label: "Положение ниже цели (блоки)", type: "slider", min: -8, max: 0, step: 1, default: -2 }, { key: "ahead", label: "Положение впереди цели (блоки)", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
   triggerbot: { label: "Trigger Bot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }] },
   crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 10, max: 40, step: 5, default: 20 }] },
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
@@ -1380,18 +1380,19 @@ system.runInterval(() => {
   }
 }, 2);
 
-// Elytra Target: мягкая коррекция скорости в сторону ближайшего игрока.
-// Работает только во время реального планирования на элитрах; не меняет камеру.
+// Elytra Target: удерживает игрока ниже и впереди выбранной цели во время планирования.
+// Поворачивает взгляд к цели через Entity.setRotation; поза планирования сохраняется элитрами.
 system.runInterval(() => {
   const activePlayers = world.getPlayers();
   for (const player of activePlayers) {
     if (!isOn(player, "elytratarget")) continue;
     try {
+      // Не вмешиваемся в обычное передвижение: модуль активен только при раскрытых элитрах.
       if (!player.isGliding) continue;
       const radius = setting(player, "elytratarget", "distance", 64);
       const strength = setting(player, "elytratarget", "strength", 2);
       const origin = player.location;
-      let target = undefined;
+      let target;
       let bestDistance = radius;
       for (const candidate of activePlayers) {
         if (candidate.id === player.id || candidate.dimension.id !== player.dimension.id) continue;
@@ -1406,27 +1407,51 @@ system.runInterval(() => {
       }
       if (!target) continue;
 
-      // Прогноз по текущей скорости цели, ограниченный для плавного перехвата.
       const targetVelocity = target.getVelocity();
       const prediction = setting(player, "elytratarget", "prediction", 75) / 100;
-      const height = setting(player, "elytratarget", "height", 0);
+      const below = Math.min(0, setting(player, "elytratarget", "height", -2));
       const ahead = setting(player, "elytratarget", "ahead", 3);
       const horizontalSpeed = Math.hypot(targetVelocity.x, targetVelocity.z);
       const leadTicks = Math.min(12, bestDistance / 1.35) * prediction;
-      // Отдельное смещение перед целью по направлению её полёта.
-      const aheadX = horizontalSpeed > 0.01 ? targetVelocity.x / horizontalSpeed * ahead : 0;
-      const aheadZ = horizontalSpeed > 0.01 ? targetVelocity.z / horizontalSpeed * ahead : 0;
-      const tx = target.location.x + targetVelocity.x * leadTicks + aheadX;
-      const ty = target.location.y + targetVelocity.y * leadTicks + height;
-      const tz = target.location.z + targetVelocity.z * leadTicks + aheadZ;
+
+      // Смещаем точку сопровождения вперёд по фактическому движению цели.
+      // Если цель почти стоит, используем направление её взгляда.
+      let forwardX = 0;
+      let forwardZ = 0;
+      if (horizontalSpeed > 0.05) {
+        forwardX = targetVelocity.x / horizontalSpeed;
+        forwardZ = targetVelocity.z / horizontalSpeed;
+      } else {
+        const view = target.getViewDirection();
+        const viewLength = Math.hypot(view.x, view.z);
+        if (viewLength > 0.001) {
+          forwardX = view.x / viewLength;
+          forwardZ = view.z / viewLength;
+        }
+      }
+
+      const tx = target.location.x + targetVelocity.x * leadTicks + forwardX * ahead;
+      const ty = target.location.y + targetVelocity.y * leadTicks + below;
+      const tz = target.location.z + targetVelocity.z * leadTicks + forwardZ * ahead;
       const dx = tx - origin.x;
       const dy = ty - origin.y;
       const dz = tz - origin.z;
       const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (!Number.isFinite(length)) continue;
 
+      // Постоянно разворачиваем взгляд на текущую позицию цели.
+      const lookX = target.location.x - origin.x;
+      const lookY = target.location.y - (origin.y + 0.8);
+      const lookZ = target.location.z - origin.z;
+      const lookHorizontal = Math.hypot(lookX, lookZ);
+      const yaw = Math.atan2(-lookX, lookZ) * 180 / Math.PI;
+      const pitch = -Math.atan2(lookY, Math.max(0.001, lookHorizontal)) * 180 / Math.PI;
+      if ([yaw, pitch].every(Number.isFinite)) {
+        player.setRotation({ x: pitch, y: yaw });
+      }
+
       const current = player.getVelocity();
-      // Плавное торможение у точки: без разворотов туда-сюда при близкой цели.
+      // Плавный подход к точке ниже/впереди без резких рывков.
       const correctionSpeed = Math.min(1.35, Math.max(0, length - 0.5) * 0.25);
       const correctionScale = length > 0.001 ? correctionSpeed / length : 0;
       const feedScale = Math.min(1, Math.max(0, (length - 0.5) / 2));
