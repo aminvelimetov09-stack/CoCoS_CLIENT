@@ -3,6 +3,9 @@
 #include <pl/ModMenuConfig.hpp>
 
 #include <array>
+#include <algorithm>
+#include <cstdlib>
+#include <vector>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -157,6 +160,71 @@ bool registerFeatureCatalog() {
     return pl::modmenu::setConfigSchemaJson(kClientModule, json);
 }
 
+
+// Native HUD crosshair: four cyan rectangles centered on the active HUD surface.
+// The overlay renderer keeps these commands visible without polling the game.
+bool gCrosshairEnabled = true;
+int gCrosshairSize = 8;
+int gCrosshairGap = 4;
+int gCrosshairThickness = 2;
+constexpr std::string_view kCrosshairModule = "cocos.crosshair";
+
+void refreshCrosshair() {
+    if (!gCrosshairEnabled) {
+        pl::modmenu::submitDrawCommands(kCrosshairModule, {});
+        return;
+    }
+    const auto surface = pl::modmenu::getHudSurfaceSize();
+    if (surface.width <= 0.0f || surface.height <= 0.0f) return;
+
+    const float cx = surface.width * 0.5f;
+    const float cy = surface.height * 0.5f;
+    const float size = static_cast<float>(std::clamp(gCrosshairSize, 4, 24));
+    const float gap = static_cast<float>(std::clamp(gCrosshairGap, 1, 12));
+    const float thick = static_cast<float>(std::clamp(gCrosshairThickness, 1, 5));
+    constexpr std::uint32_t cyan = 0xFF35E8FF;
+
+    std::vector<pl::modmenu::DrawCommand> commands;
+    commands.reserve(4);
+    auto rect = [&](float x, float y, float w, float h) {
+        pl::modmenu::DrawCommand command{};
+        command.type = pl::modmenu::DrawCommandType::RectFilled;
+        command.x = x;
+        command.y = y;
+        command.w = w;
+        command.h = h;
+        command.color = cyan;
+        commands.push_back(std::move(command));
+    };
+    rect(cx - thick * 0.5f, cy - gap - size, thick, size);
+    rect(cx - thick * 0.5f, cy + gap, thick, size);
+    rect(cx - gap - size, cy - thick * 0.5f, size, thick);
+    rect(cx + gap, cy - thick * 0.5f, size, thick);
+    pl::modmenu::submitDrawCommands(kCrosshairModule, commands);
+}
+
+bool registerCrosshairModule(const std::string& modId) {
+    return pl::modmenu::ModuleBuilder(std::string(kCrosshairModule), "Custom Crosshair")
+        .modId(modId)
+        .description("Native centered crosshair overlay with adjustable size, gap, and thickness.")
+        .defaultEnabled(true)
+        .config("size", "Size", pl::modmenu::ConfigType::SliderInt, "8", "4", "24")
+        .config("gap", "Center Gap", pl::modmenu::ConfigType::SliderInt, "4", "1", "12")
+        .config("thickness", "Thickness", pl::modmenu::ConfigType::SliderInt, "2", "1", "5")
+        .onToggle([](std::string_view, bool enabled) {
+            gCrosshairEnabled = enabled;
+            refreshCrosshair();
+        })
+        .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
+            const int parsed = std::atoi(std::string(value).c_str());
+            if (key == "size") gCrosshairSize = std::clamp(parsed, 4, 24);
+            else if (key == "gap") gCrosshairGap = std::clamp(parsed, 1, 12);
+            else if (key == "thickness") gCrosshairThickness = std::clamp(parsed, 1, 5);
+            refreshCrosshair();
+        })
+        .registerModule();
+}
+
 bool registerSettingsModule(const std::string& modId) {
     return pl::modmenu::ModuleBuilder(std::string(kSettingsModule), "CoCoS Settings")
         .modId(modId)
@@ -194,9 +262,11 @@ bool CoCoSMod::enable() {
 
     const bool schemaOk = moduleOk && registerFeatureCatalog();
     const bool settingsOk = schemaOk && registerSettingsModule(mSelf.getId());
+    const bool crosshairOk = settingsOk && registerCrosshairModule(mSelf.getId());
+    refreshCrosshair();
 
     const bool buttonOk =
-        settingsOk &&
+        crosshairOk &&
         pl::modmenu::ButtonBuilder(std::string(kOpenButton), "CoCoS_CLIENT")
             .modId(mSelf.getId())
             .moduleId(std::string(kSettingsModule))
@@ -216,6 +286,7 @@ bool CoCoSMod::enable() {
         moduleOk, schemaOk, settingsOk, buttonOk, kFeatures.size());
     if (!buttonOk) {
         // Roll back successful registrations so failed enable leaves no partial UI.
+        if (crosshairOk) pl::modmenu::unregisterModule(kCrosshairModule);
         if (settingsOk) pl::modmenu::unregisterModule(kSettingsModule);
         if (schemaOk) pl::modmenu::clearConfigSchema(kClientModule);
         if (moduleOk) pl::modmenu::unregisterModule(kClientModule);
@@ -227,6 +298,8 @@ bool CoCoSMod::enable() {
 
 bool CoCoSMod::disable() {
     pl::modmenu::unregisterButton(kOpenButton);
+    pl::modmenu::submitDrawCommands(kCrosshairModule, {});
+    pl::modmenu::unregisterModule(kCrosshairModule);
     pl::modmenu::unregisterModule(kSettingsModule);
     pl::modmenu::clearConfigSchema(kClientModule);
     pl::modmenu::unregisterModule(kClientModule);
