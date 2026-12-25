@@ -50,6 +50,8 @@ const FEATURES = {
   targetlook: { label: "Target Look", kind: "targetlook", settings: [{ key: "range", label: "Дальность поиска цели", type: "slider", min: 3, max: 16, step: 1, default: 8 }, { key: "showHealth", label: "Показывать здоровье цели", type: "toggle", default: true }] },
   immortality: { label: "Immortality", kind: "immortality", settings: [{ key: "strength", label: "Уровень защиты (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 5 }, { key: "regeneration", label: "Включить регенерацию", type: "toggle", default: true }] },
   damageboost: { label: "Damage Boost", kind: "damageboost", settings: [{ key: "multiplier", label: "Множитель урона (×2–×10)", type: "slider", min: 2, max: 10, step: 1, default: 2 }] },
+  dpsmeter: { label: "DPS Meter", kind: "dpsmeter", settings: [{ key: "window", label: "Окно расчёта (сек)", type: "slider", min: 3, max: 10, step: 1, default: 5 }] },
+  combatlog: { label: "Combat Log", kind: "combatlog", settings: [{ key: "cooldown", label: "Задержка уведомлений (сек)", type: "slider", min: 1, max: 10, step: 1, default: 3 }] },
 };
 
 const previousPositions = new Map();
@@ -71,6 +73,8 @@ const crystalAuraNextHit = new Map();
 const comboStates = new Map();
 const targetStreakStates = new Map();
 const hitRhythmStates = new Map();
+const dpsSamples = new Map();
+const combatLogCooldown = new Map();
 
 function featureConfig(name) {
   return typeof name === "string" && Object.prototype.hasOwnProperty.call(FEATURES, name) ? FEATURES[name] : undefined;
@@ -531,7 +535,23 @@ world.afterEvents.entityHurt.subscribe(event => {
       playerStatLastDamageTaken(target, amount);
     }
     const attacker = event.damageSource && event.damageSource.damagingEntity;
+    if (target && target.typeId === "minecraft:player" && isOn(target, "combatlog") &&
+        attacker && attacker.typeId === "minecraft:player" && attacker.id !== target.id) {
+      const nextNotice = combatLogCooldown.get(target.id) || 0;
+      if (system.currentTick >= nextNotice) {
+        try {
+          target.sendMessage("§b[CoCoS] §cВас атаковал §f" + (attacker.name || "игрок") +
+            " §7(урон: " + Math.max(0, Number(event.damage) || 0).toFixed(1) + " HP)");
+          combatLogCooldown.set(target.id, system.currentTick + setting(target, "combatlog", "cooldown", 3) * 20);
+        } catch (error) { console.warn("[CoCoS Combat Log] " + error); }
+      }
+    }
     if (!attacker || attacker.typeId !== "minecraft:player" || !target || target.id === attacker.id) return;
+    if (Number.isFinite(Number(event.damage)) && Number(event.damage) > 0 && isOn(attacker, "dpsmeter")) {
+      const samples = dpsSamples.get(attacker.id) || [];
+      samples.push({ tick: system.currentTick, damage: Number(event.damage) });
+      dpsSamples.set(attacker.id, samples);
+    }
     if (isOn(attacker, "damagetracker") && Number.isFinite(amount) && amount > 0) {
       playerStatDamage(attacker, amount);
     }
@@ -628,6 +648,14 @@ system.runInterval(() => {
     try {
       if (!sessionStarts.has(player.id)) sessionStarts.set(player.id, system.currentTick);
       const lines = [];
+      if (isOn(player, "dpsmeter")) {
+        const windowSeconds = setting(player, "dpsmeter", "window", 5);
+        const cutoff = system.currentTick - windowSeconds * 20;
+        const samples = (dpsSamples.get(player.id) || []).filter(sample => sample.tick >= cutoff);
+        dpsSamples.set(player.id, samples);
+        const totalDamage = samples.reduce((sum, sample) => sum + sample.damage, 0);
+        lines.push("§cDPS §f" + (totalDamage / windowSeconds).toFixed(1) + " §7за " + windowSeconds + "с");
+      }
       if (isOn(player, "inventoryhud")) {
         try {
           const inventory = player.getComponent("minecraft:inventory");
@@ -986,6 +1014,8 @@ system.runInterval(() => {
   for (const id of comboStates.keys()) { if (!onlineIds.has(id)) comboStates.delete(id); }
   for (const id of targetStreakStates.keys()) { if (!onlineIds.has(id)) targetStreakStates.delete(id); }
   for (const id of hitRhythmStates.keys()) { if (!onlineIds.has(id)) hitRhythmStates.delete(id); }
+  for (const id of dpsSamples.keys()) { if (!onlineIds.has(id)) dpsSamples.delete(id); }
+  for (const id of combatLogCooldown.keys()) { if (!onlineIds.has(id)) combatLogCooldown.delete(id); }
   // Remove cooldown entries for disconnected players so long-running worlds do not retain stale IDs.
   for (const map of [triggerNextAttack, killauraNextAttack, clickTpNextUse, crystalAuraNextHit]) {
     for (const id of map.keys()) { if (!onlineIds.has(id)) map.delete(id); }
