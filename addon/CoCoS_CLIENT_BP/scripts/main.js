@@ -1328,7 +1328,8 @@ system.runInterval(() => {
       let target = undefined;
       let bestDistance = radius;
       for (const candidate of activePlayers) {
-        if (candidate.id === player.id || candidate.dimension.id !== player.dimension.id) continue;
+        if (candidate.id === player.id || candidate.isValid === false ||
+            candidate.dimension.id !== player.dimension.id) continue;
         const dx = candidate.location.x - origin.x;
         const dy = candidate.location.y - origin.y;
         const dz = candidate.location.z - origin.z;
@@ -1338,7 +1339,10 @@ system.runInterval(() => {
           target = candidate;
         }
       }
-      if (!target) continue;
+      if (!target || target.isValid === false) continue;
+
+      // Повторно проверяем цель перед чтением скорости: игрок мог выйти или сменить измерение.
+      if (target.dimension.id !== player.dimension.id) continue;
 
       // Прогноз по текущей скорости цели, ограниченный для плавного перехвата.
       const targetVelocity = target.getVelocity();
