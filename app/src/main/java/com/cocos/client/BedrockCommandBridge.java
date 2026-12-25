@@ -57,6 +57,11 @@ public final class BedrockCommandBridge {
     IDS.put("slow falling","slowfall"); IDS.put("compass hud","compass");
     IDS.put("session timer","sessiontimer"); IDS.put("loot radar","lootradar");
     IDS.put("entity counter","entitycounter");
+    IDS.put("hud","hud"); IDS.put("health hud","healthhud");
+    IDS.put("dimension hud","dimensionhud"); IDS.put("position hud","positionhud");
+    IDS.put("speedometer","speedometer"); IDS.put("dps meter","dpsmeter");
+    IDS.put("combat log","combatlog"); IDS.put("strength","strength");
+    IDS.put("resistance","resistance"); IDS.put("radar","radar");
   }
 
   private BedrockCommandBridge() {}
