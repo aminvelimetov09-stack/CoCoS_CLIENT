@@ -20,6 +20,11 @@ public class ClientOverlayService extends Service {
   private View overlay, bubble;
   private WindowManager.LayoutParams bubbleParams;
   private boolean expanded=false;
+  private void reportOverlayStatus(String action){
+    Intent status=new Intent(action);
+    status.setPackage(getPackageName());
+    sendBroadcast(status);
+  }
   private int bg=Color.rgb(5,13,27), panel=Color.rgb(8,24,44), cyan=Color.rgb(0,190,255), white=Color.rgb(230,245,255);
   private void applyTheme(){
     String theme=getSharedPreferences("cocos_settings",0).getString("ui_theme","cyan");
@@ -34,6 +39,7 @@ public class ClientOverlayService extends Service {
   @Override public void onCreate(){
     super.onCreate();
     if(!Settings.canDrawOverlays(this)){
+      reportOverlayStatus("com.cocos.client.OVERLAY_FAILED");
       Toast.makeText(this,"CoCoS_CLIENT: разрешение поверх других приложений отключено.",Toast.LENGTH_LONG).show();
       stopSelf();
       return;
@@ -42,7 +48,9 @@ public class ClientOverlayService extends Service {
     wm=(WindowManager)getSystemService(WINDOW_SERVICE);
     try {
       showBubble();
+      reportOverlayStatus("com.cocos.client.OVERLAY_READY");
     } catch(RuntimeException error) {
+      reportOverlayStatus("com.cocos.client.OVERLAY_FAILED");
       Toast.makeText(this,"Не удалось открыть плавающее меню: "+error.getMessage(),Toast.LENGTH_LONG).show();
       stopSelf();
     }
@@ -156,6 +164,11 @@ public class ClientOverlayService extends Service {
   private WindowManager.LayoutParams params;
   @Override public int onStartCommand(Intent intent,int flags,int startId){
     if(intent!=null && "com.cocos.client.STOP_OVERLAY".equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
+    if(bubble!=null && bubble.isAttachedToWindow()) reportOverlayStatus("com.cocos.client.OVERLAY_READY");
+    else if(wm!=null && bubble==null && overlay==null){
+      try{showBubble();reportOverlayStatus("com.cocos.client.OVERLAY_READY");}
+      catch(RuntimeException error){reportOverlayStatus("com.cocos.client.OVERLAY_FAILED");stopSelf();}
+    }
     return START_STICKY;
   }
   @Override public void onDestroy(){if(wm!=null){if(overlay!=null)try{wm.removeView(overlay);}catch(Exception ignored){}if(bubble!=null)try{wm.removeView(bubble);}catch(Exception ignored){}}overlay=null;bubble=null;super.onDestroy();}
