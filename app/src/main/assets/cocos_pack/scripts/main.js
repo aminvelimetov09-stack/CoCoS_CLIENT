@@ -39,7 +39,7 @@ const FEATURES = {
   armorstatus: { label: "Armor Status", kind: "armorstatus", settings: [{ key: "showPercent", label: "Показывать проценты прочности", type: "toggle", default: true }, { key: "showEmpty", label: "Показывать пустые слоты", type: "toggle", default: true }, { key: "warningAt", label: "Порог предупреждения о низкой прочности (%)", type: "slider", min: 10, max: 50, step: 5, default: 25 }] },
   totemcounter: { label: "Totem Counter", kind: "totemcounter", settings: [{ key: "showZero", label: "Показывать, если тотемов нет", type: "toggle", default: true }] },
   entityinspector: { label: "Entity Inspector", kind: "entityinspector", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }, { key: "showType", label: "Показывать тип сущности", type: "toggle", default: true }] },
-  lowhealthalert: { label: "Low Health Alert", kind: "lowhealthalert", settings: [{ key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 4, max: 16, step: 2, default: 8 }, { key: "cooldown", label: "Интервал предупреждений (сек)", type: "slider", min: 2, max: 10, step: 1, default: 4 }] },
+  lowhealthalert: { label: "Low Health Alert", kind: "lowhealthalert", settings: [{ key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 4, max: 16, step: 2, default: 8 }, { key: "recoveryMargin", label: "Запас восстановления для сброса предупреждения (HP)", type: "slider", min: 0, max: 6, step: 1, default: 2 }, { key: "cooldown", label: "Интервал повторных предупреждений (сек)", type: "slider", min: 2, max: 10, step: 1, default: 4 }] },
   breakcounter: { label: "Break Counter", kind: "breakcounter", settings: [{ key: "show", label: "Показывать число блоков", type: "toggle", default: true }] },
   killcounter: { label: "Kill Counter", kind: "killcounter", settings: [{ key: "show", label: "Показывать число устранений", type: "toggle", default: true }] },
   damagetracker: { label: "Damage Tracker", kind: "damagetracker", settings: [{ key: "showLast", label: "Показывать последний урон", type: "toggle", default: true }, { key: "showTotal", label: "Показывать сумму урона", type: "toggle", default: true }] },
@@ -891,6 +891,7 @@ system.runInterval(() => {
         try {
           const health = player.getComponent("minecraft:health");
           const threshold = setting(player, "lowhealthalert", "threshold", 8);
+          const recoveryMargin = setting(player, "lowhealthalert", "recoveryMargin", 2);
           const currentHealth = health ? health.currentValue : Infinity;
           if (currentHealth <= threshold) {
             const nextTick = nextHealthAlert.get(player.id) || 0;
@@ -898,7 +899,11 @@ system.runInterval(() => {
               player.sendMessage("§c⚠ CoCoS: мало здоровья — " + Math.ceil(currentHealth) + " HP!");
               nextHealthAlert.set(player.id, system.currentTick + setting(player, "lowhealthalert", "cooldown", 4) * 20);
             }
-          } else nextHealthAlert.delete(player.id);
+          } else if (currentHealth > threshold + recoveryMargin) {
+            // Сбрасываем предупреждение только после заметного восстановления,
+            // чтобы здоровье на границе порога не вызывало частые сообщения.
+            nextHealthAlert.delete(player.id);
+          }
         } catch (error) { console.warn("[CoCoS Low Health Alert] " + error); }
       } else nextHealthAlert.delete(player.id);
       if (isOn(player, "positionhud")) {
