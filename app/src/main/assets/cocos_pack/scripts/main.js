@@ -1238,13 +1238,16 @@ system.runInterval(() => {
       const dy = ty - origin.y;
       const dz = tz - origin.z;
       const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (length < 0.001) continue;
+      if (!Number.isFinite(length)) continue;
 
       const current = player.getVelocity();
-      const desiredSpeed = 1.35;
-      const desiredX = dx / length * desiredSpeed;
-      const desiredY = dy / length * desiredSpeed;
-      const desiredZ = dz / length * desiredSpeed;
+      // Плавное торможение у точки: без разворотов туда-сюда при близкой цели.
+      const correctionSpeed = Math.min(1.35, Math.max(0, length - 0.5) * 0.25);
+      const correctionScale = length > 0.001 ? correctionSpeed / length : 0;
+      const feedScale = Math.min(1, Math.max(0, (length - 0.5) / 2));
+      const desiredX = dx * correctionScale + targetVelocity.x * feedScale;
+      const desiredY = dy * correctionScale + targetVelocity.y * feedScale;
+      const desiredZ = dz * correctionScale + targetVelocity.z * feedScale;
       let ix = (desiredX - current.x) * 0.10;
       let iy = (desiredY - current.y) * 0.10;
       let iz = (desiredZ - current.z) * 0.10;
@@ -1254,7 +1257,7 @@ system.runInterval(() => {
         const scale = maxImpulse / impulseLength;
         ix *= scale; iy *= scale; iz *= scale;
       }
-      player.applyImpulse({ x: ix, y: iy, z: iz });
+      if ([ix, iy, iz].every(Number.isFinite)) player.applyImpulse({ x: ix, y: iy, z: iz });
     } catch (error) {
       console.warn("[CoCoS Elytra Target] " + error);
     }
