@@ -139,15 +139,16 @@ function fogPresetId(color) {
   return ids[Math.max(0, Math.min(ids.length - 1, Math.round(color) - 1))];
 }
 function applyFogModule(player, name, enabled) {
-  const ids = ["cocos_nofog", "cocos_fogcolor"];
   try {
     if (name === "nofog") {
       if (enabled) {
+        player.setDynamicProperty("cocos_fogcolor", false);
         player.runCommand("fog @s remove cocos_fogcolor");
         player.runCommand("fog @s push cocos:nofog cocos_nofog");
       } else player.runCommand("fog @s remove cocos_nofog");
     } else {
       if (enabled) {
+        player.setDynamicProperty("cocos_nofog", false);
         player.runCommand("fog @s remove cocos_nofog");
         player.runCommand("fog @s remove cocos_fogcolor");
         player.runCommand("fog @s push " + fogPresetId(setting(player, "fogcolor", "color", 1)) + " cocos_fogcolor");
