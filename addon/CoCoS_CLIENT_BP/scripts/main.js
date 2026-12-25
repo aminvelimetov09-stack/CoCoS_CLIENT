@@ -76,7 +76,7 @@ const FEATURES = {
   fogcolor: { label: "Fog Color", kind: "client_pending", settings: [{ key: "color", label: "Цвет тумана (1–6)", type: "slider", min: 1, max: 6, step: 1, default: 1 }] },
   timechanger: { label: "Time Changer", kind: "client_pending", settings: [{ key: "time", label: "Время суток (0–3)", type: "slider", min: 0, max: 3, step: 1, default: 0 }] },
   weatherchanger: { label: "Weather Changer", kind: "client_pending", settings: [{ key: "weather", label: "Погода (0–2)", type: "slider", min: 0, max: 2, step: 1, default: 0 }] },
-  chunkborders: { label: "Chunk Borders", kind: "client_pending", settings: [{ key: "distance", label: "Дальность отображения", type: "slider", min: 8, max: 32, step: 8, default: 16 }] },
+  chunkborders: { label: "Chunk Borders", kind: "script", settings: [{ key: "distance", label: "Дальность отображения", type: "slider", min: 8, max: 32, step: 8, default: 16 }] },
   lightoverlay: { label: "Light Overlay", kind: "script", settings: [{ key: "threshold", label: "Порог освещения", type: "slider", min: 1, max: 15, step: 1, default: 7 }] },
   zoom: { label: "Zoom", kind: "client_pending", settings: [{ key: "level", label: "Уровень приближения", type: "slider", min: 2, max: 8, step: 1, default: 3 }] },
   freelook: { label: "Freelook", kind: "client_pending", settings: [{ key: "sensitivity", label: "Чувствительность", type: "slider", min: 1, max: 10, step: 1, default: 5 }] },
@@ -85,7 +85,7 @@ const FEATURES = {
   attackanimation: { label: "Attack Animation", kind: "client_pending", settings: [{ key: "style", label: "Стиль анимации (1–5)", type: "slider", min: 1, max: 5, step: 1, default: 1 }] },
   autoeat: { label: "Auto Eat", kind: "client_pending", settings: [{ key: "threshold", label: "Порог голода", type: "slider", min: 1, max: 20, step: 1, default: 14 }] },
   autotool: { label: "Auto Tool", kind: "client_pending", settings: [{ key: "prefer", label: "Приоритет инструмента (1–3)", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
-  autorespawn: { label: "Auto Respawn", kind: "client_pending", settings: [] },
+  autorespawn: { label: "Auto Respawn", kind: "respawnnotice", settings: [] },
   inventorymanager: { label: "Inventory Manager", kind: "client_pending", settings: [{ key: "sort", label: "Автосортировка", type: "toggle", default: false }] },
   antiafk: { label: "AntiAFK", kind: "script", settings: [{ key: "interval", label: "Интервал активности (сек)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
   autoreconnect: { label: "Auto Reconnect", kind: "client_pending", settings: [{ key: "delay", label: "Задержка повторного подключения (сек)", type: "slider", min: 5, max: 60, step: 5, default: 15 }] },
@@ -937,6 +937,33 @@ system.runInterval(() => {
           lines.push("§dENTITIES §f" + playerCount + " игроков §7• §f" + mobCount + " сущностей");
         } catch (error) { console.warn("[CoCoS Entity Counter] " + error); }
       }
+      if (isOn(player, "chunkborders")) {
+        try {
+          const chunkX = Math.floor(player.location.x / 16) * 16;
+          const chunkZ = Math.floor(player.location.z / 16) * 16;
+          const radius = setting(player, "chunkborders", "distance", 16);
+          const centerX = Math.floor(player.location.x / 16) * 16 + 8;
+          const centerZ = Math.floor(player.location.z / 16) * 16 + 8;
+          const minChunkX = Math.floor((centerX - radius) / 16);
+          const maxChunkX = Math.floor((centerX + radius) / 16);
+          const minChunkZ = Math.floor((centerZ - radius) / 16);
+          const maxChunkZ = Math.floor((centerZ + radius) / 16);
+          const y = Math.floor(player.location.y) + 0.15;
+          for (let cx = minChunkX; cx <= maxChunkX; cx++) {
+            for (let cz = minChunkZ; cz <= maxChunkZ; cz++) {
+              const x0 = cx * 16, x1 = x0 + 16, z0 = cz * 16, z1 = z0 + 16;
+              for (let step = 0; step <= 16; step += 4) {
+                const offset = step;
+                for (const point of [
+                  { x: x0 + offset, y, z: z0 }, { x: x0 + offset, y, z: z1 },
+                  { x: x0, y, z: z0 + offset }, { x: x1, y, z: z0 + offset }
+                ]) player.dimension.spawnParticle("minecraft:basic_crit_particle", point);
+              }
+            }
+          }
+          lines.push("§bCHUNK BORDERS §fграницы чанков отмечены частицами");
+        } catch (error) { console.warn("[CoCoS Chunk Borders] " + error); }
+      }
       if (isOn(player, "playercounter")) {
         try {
           const radius = setting(player, "playercounter", "distance", 64);
@@ -1626,4 +1653,9 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn) system.runTimeout(() => {
     try { tell(player, "Gameplay Pack загружен. Напиши !cocos menu для игрового меню."); } catch (e) {}
   }, 40);
+  if (!initialSpawn && isOn(player, "autorespawn")) {
+    system.runTimeout(() => {
+      try { tell(player, "Auto Respawn: вы возродились. Повторное появление Minecraft обработал самостоятельно."); } catch (e) {}
+    }, 5);
+  }
 });
