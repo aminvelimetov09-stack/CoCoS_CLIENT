@@ -256,13 +256,13 @@ public class MainActivity extends Activity {
     scroll.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
     // Header: exact hierarchy from the supplied launcher reference.
     LinearLayout header=row();header.setPadding(10,0,8,0);
-    TextView crown=homeLabel("♛",38,Color.rgb(25,130,255),true);crown.setShadowLayer(13,0,0,Color.rgb(0,105,255));
+    TextView crown=homeLabel("♛",38,Color.rgb(25,130,255),true);crown.getPaint().setShadowLayer(13,0,0,Color.rgb(0,105,255));
     header.addView(crown,new LinearLayout.LayoutParams(48,-1));
     LinearLayout heading=column();heading.setGravity(Gravity.CENTER_VERTICAL);heading.setPadding(7,0,0,0);
     TextView brand=homeLabel("CoCoS_CLIENT",27,TEXT,true);
     android.text.SpannableString brandSpan=new android.text.SpannableString("CoCoS_CLIENT");
     brandSpan.setSpan(new android.text.style.ForegroundColorSpan(CYAN),6,12,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-    brand.setText(brandSpan);brand.setShadowLayer(8,0,0,Color.rgb(0,90,220));
+    brand.setText(brandSpan);brand.getPaint().setShadowLayer(8,0,0,Color.rgb(0,90,220));
     heading.addView(brand);
     heading.addView(homeLabel("Лучший клиент для Minecraft Bedrock",11,MUTED,false));
     header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
@@ -282,7 +282,7 @@ public class MainActivity extends Activity {
     for(int i=0;i<navLabels.length;i++){
       TextView b=homeLabel(navLabels[i],14,i==0?Color.WHITE:MUTED,true);b.setGravity(Gravity.CENTER_VERTICAL);b.setPadding(12,0,6,0);
       b.setBackground(i==0?homeGradient(Color.rgb(0,111,255),Color.rgb(0,52,155),Color.rgb(0,190,255)):shape(Color.TRANSPARENT,Color.rgb(25,48,78)));
-      if(i==0)b.setShadowLayer(9,0,0,Color.rgb(0,110,255));
+      if(i==0)b.getPaint().setShadowLayer(9,0,0,Color.rgb(0,110,255));
       LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,i==1?57:49);bp.setMargins(0,2,0,3);nav.addView(b,bp);
       final int ix=i;b.setOnClickListener(v->navActions[ix].run());
     }
@@ -290,7 +290,7 @@ public class MainActivity extends Activity {
     LinearLayout miniBrand=column();miniBrand.setGravity(Gravity.CENTER);miniBrand.setPadding(4,6,4,5);
     GradientDrawable miniBg=homeGradient(Color.rgb(5,17,38),Color.rgb(2,10,24),Color.rgb(28,105,190));miniBg.setCornerRadius(14*d);
     miniBrand.setBackground(miniBg);miniBrand.setElevation(5*d);
-    TextView miniCrown=homeLabel("♛",27,CYAN,true);miniCrown.setShadowLayer(12,0,0,BLUE);miniBrand.addView(miniCrown);
+    TextView miniCrown=homeLabel("♛",27,CYAN,true);miniCrown.getPaint().setShadowLayer(12,0,0,BLUE);miniBrand.addView(miniCrown);
     miniBrand.addView(homeLabel("CoCoS_CLIENT",13,TEXT,true));
     miniBrand.addView(homeLabel("Играйте с комфортом\nи побеждайте!",10,MUTED,false));
     nav.addView(miniBrand,new LinearLayout.LayoutParams(-1,92));
@@ -300,10 +300,10 @@ public class MainActivity extends Activity {
     LinearLayout welcome=homePanel();welcome.setPadding(16,10,12,8);welcome.setBackground(homeGradient(Color.rgb(8,22,48),Color.rgb(3,12,29),Color.rgb(25,82,150)));welcome.setElevation(7*d);
     LinearLayout welcomeRow=row();
     LinearLayout welcomeText=column();welcomeText.setGravity(Gravity.CENTER_VERTICAL);
-    TextView welcomeTitle=homeLabel("Добро пожаловать\nв CoCoS_CLIENT!",22,TEXT,true);welcomeTitle.setShadowLayer(5,0,0,Color.rgb(0,80,170));welcomeText.addView(welcomeTitle);
+    TextView welcomeTitle=homeLabel("Добро пожаловать\nв CoCoS_CLIENT!",22,TEXT,true);welcomeTitle.getPaint().setShadowLayer(5,0,0,Color.rgb(0,80,170));welcomeText.addView(welcomeTitle);
     welcomeText.addView(homeLabel("Твой путь к новым возможностям\nв Minecraft Bedrock  ♥",12,MUTED,false));
     welcomeRow.addView(welcomeText,new LinearLayout.LayoutParams(0,-1,1));
-    TextView grass=homeLabel("▦",61,Color.rgb(75,210,95),true);grass.setGravity(Gravity.CENTER);grass.setShadowLayer(15,0,0,Color.rgb(0,105,255));
+    TextView grass=homeLabel("▦",61,Color.rgb(75,210,95),true);grass.setGravity(Gravity.CENTER);grass.getPaint().setShadowLayer(15,0,0,Color.rgb(0,105,255));
     welcomeRow.addView(grass,new LinearLayout.LayoutParams(85,-1));
     welcome.addView(welcomeRow,new LinearLayout.LayoutParams(-1,-1));
     LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,116);wp.setMargins(0,0,0,6);center.addView(welcome,wp);
@@ -311,7 +311,7 @@ public class MainActivity extends Activity {
     status.addView(homeLabel("⬟  Статус ключа",14,TEXT,true));
     LinearLayout statusRow=row();
     boolean active=hasClientAccess();long expires=prefs.getLong("key_expires_at",0L);
-    TextView check=homeLabel(active?"✓":"○",42,active?Color.rgb(35,245,185):MUTED,true);check.setGravity(Gravity.CENTER);if(active)check.setShadowLayer(13,0,0,Color.rgb(0,255,185));
+    TextView check=homeLabel(active?"✓":"○",42,active?Color.rgb(35,245,185):MUTED,true);check.setGravity(Gravity.CENTER);if(active)check.getPaint().setShadowLayer(13,0,0,Color.rgb(0,255,185));
     statusRow.addView(check,new LinearLayout.LayoutParams(92,-1));
     LinearLayout statusText=column();statusText.setGravity(Gravity.CENTER_VERTICAL);
     statusText.addView(homeLabel(active?"Ключ активирован!":"Ключ не активирован",18,active?Color.rgb(20,235,155):MUTED,true));
@@ -319,7 +319,7 @@ public class MainActivity extends Activity {
     statusText.addView(homeLabel("Срок действия:  "+duration,12,TEXT,false));
     statusRow.addView(statusText,new LinearLayout.LayoutParams(0,-1,1));status.addView(statusRow,new LinearLayout.LayoutParams(-1,0,1));
     LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,91);kp.setMargins(0,0,0,6);center.addView(status,kp);
-    TextView play=button("▶     ИГРАТЬ",true);play.setTextSize(25);play.setBackground(homeGradient(Color.rgb(0,135,255),Color.rgb(0,75,220),Color.rgb(0,195,255)));play.setElevation(12*d);play.setShadowLayer(9,0,0,Color.rgb(0,105,255));
+    TextView play=button("▶     ИГРАТЬ",true);play.setTextSize(25);play.setBackground(homeGradient(Color.rgb(0,135,255),Color.rgb(0,75,220),Color.rgb(0,195,255)));play.setElevation(12*d);play.getPaint().setShadowLayer(9,0,0,Color.rgb(0,105,255));
     LinearLayout.LayoutParams playp=new LinearLayout.LayoutParams(-1,52);playp.setMargins(10,4,10,7);center.addView(play,playp);
     play.setOnClickListener(v->{if(!requireClientAccess())return;showQuickSetup();});
     LinearLayout shortcuts=row();String[] labels={"◉\nТемы","☷\nНастройки\nинтерфейса","ϟ\nДоп. функции","♛\nО проекте"};
