@@ -212,10 +212,12 @@ public class ClientOverlayService extends Service {
     LinearLayout brandBox=new LinearLayout(this);brandBox.setOrientation(LinearLayout.VERTICAL);
     TextView brand=menuText("CoCoS_Client ᵛ¹",18,0xFF72A9FF,true);
     brand.setShadowLayer(px(7),0,0,0xFF126BFF);brandBox.addView(brand);
-    brandBox.addView(menuText("v1.0 | Android 12+",10,0xFFD2DFF8,false));
+    brandBox.addView(menuText("Minecraft Bedrock | Android "+Build.VERSION.RELEASE,10,0xFFD2DFF8,false));
     header.addView(brandBox,new LinearLayout.LayoutParams(0,-2,1));
-    TextView stats=menuText("FPS: 60     ▮▮▮  Ping: —",12,Color.WHITE,true);
-    header.addView(stats,new LinearLayout.LayoutParams(-2,-1));
+    TextView stats=menuText("FPS: —   Ping: —",10,0xFFDCE8FF,true);
+    stats.setSingleLine(true);stats.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    stats.setGravity(Gravity.CENTER);stats.setMaxWidth((int)(sw*.24f));
+    header.addView(stats,new LinearLayout.LayoutParams(0,-1,0.75f));
     TextView settings=menuText("⚙",23,0xFFBFD8FF,true);settings.setGravity(Gravity.CENTER);
     header.addView(settings,new LinearLayout.LayoutParams(px(43),-1));
     root.addView(header,new LinearLayout.LayoutParams(-1,px(43)));
@@ -227,7 +229,7 @@ public class ClientOverlayService extends Service {
     LinearLayout player=new LinearLayout(this);player.setOrientation(LinearLayout.VERTICAL);
     player.setGravity(Gravity.CENTER_HORIZONTAL);player.setPadding(px(5),px(5),px(5),px(5));
     player.setBackground(panelShape(0xD9071831,0xFF287DFF,13));
-    TextView playerTitle=menuText("Игрок:\nSteve",14,Color.WHITE,true);playerTitle.setGravity(Gravity.CENTER);
+    TextView playerTitle=menuText("Игрок:\n—",14,Color.WHITE,true);playerTitle.setGravity(Gravity.CENTER);
     player.addView(playerTitle,new LinearLayout.LayoutParams(-1,px(42)));
     View playerRule=glowLine();player.addView(playerRule,new LinearLayout.LayoutParams(-1,px(1)));
     View steve=new View(this){
@@ -249,7 +251,7 @@ public class ClientOverlayService extends Service {
       }
     };
     LinearLayout.LayoutParams steveP=new LinearLayout.LayoutParams(-1,0,1);steveP.setMargins(0,px(7),0,px(5));player.addView(steve,steveP);
-    TextView aura=menuText("◎ Aura: 5 m",12,Color.WHITE,true);aura.setGravity(Gravity.CENTER);
+    TextView aura=menuText("◎ Aura: выкл.",11,Color.WHITE,true);aura.setGravity(Gravity.CENTER);
     player.addView(aura,new LinearLayout.LayoutParams(-1,px(30)));
     content.addView(player,new LinearLayout.LayoutParams(playerWidth,-1));
     LinearLayout columns=new LinearLayout(this);columns.setOrientation(LinearLayout.HORIZONTAL);
@@ -264,8 +266,8 @@ public class ClientOverlayService extends Service {
       column.setBackground(panelShape(0xD9071831,0xFF246BCB,13));
       LinearLayout.LayoutParams colp=new LinearLayout.LayoutParams(colWidth,-1);
       colp.setMargins(px(4),0,0,0);
-      TextView heading=menuText(groupNames[g],14,0xFF76A9FF,true);
-      heading.setGravity(Gravity.CENTER);heading.setShadowLayer(px(5),0,0,0xFF146EFF);
+      TextView heading=menuText(groupNames[g],11,0xFF76A9FF,true);
+      heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);heading.setGravity(Gravity.CENTER);heading.setShadowLayer(px(5),0,0,0xFF146EFF);
       column.addView(heading,new LinearLayout.LayoutParams(-1,px(34)));
       column.addView(glowLine(),new LinearLayout.LayoutParams(-1,px(1)));
       ScrollView listScroll=new ScrollView(this);listScroll.setFillViewport(false);
@@ -273,8 +275,9 @@ public class ClientOverlayService extends Service {
       LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
       for(String name:groups[g]){
         LinearLayout itemRow=new LinearLayout(this);itemRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView item=menuText(name,12,BedrockCommandBridge.supportsModule(name)?Color.WHITE:0xFFB9C8DD,false);
-        item.setPadding(px(4),0,0,0);itemRow.addView(item,new LinearLayout.LayoutParams(0,px(29),1));
+        TextView item=menuText(name,11,BedrockCommandBridge.supportsModule(name)?Color.WHITE:0xFFB9C8DD,false);
+        item.setSingleLine(true);item.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        item.setPadding(px(3),0,0,0);itemRow.addView(item,new LinearLayout.LayoutParams(0,px(29),1));
         TextView arrow=menuText("›",22,0xFF6DA5FF,true);arrow.setGravity(Gravity.CENTER);
         itemRow.addView(arrow,new LinearLayout.LayoutParams(px(20),px(29)));
         itemRow.setOnClickListener(v->openModuleSettings(name));
