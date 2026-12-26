@@ -3,6 +3,8 @@ package com.cocos.client;
 import android.app.*;
 import android.content.*;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.text.SpannableString;
@@ -17,7 +19,8 @@ import android.widget.*;
 
 public class ClientOverlayService extends Service {
   private WindowManager wm;
-  private View overlay, bubble;
+  private View overlay, bubble, crosshair;
+  private boolean crosshairEnabled=false;
   private WindowManager.LayoutParams bubbleParams;
   private boolean expanded=false;
   private void reportOverlayStatus(String action){
@@ -46,8 +49,10 @@ public class ClientOverlayService extends Service {
     }
     startClientForeground();
     wm=(WindowManager)getSystemService(WINDOW_SERVICE);
+    crosshairEnabled=getSharedPreferences("cocos_overlay",0).getBoolean("Custom Crosshair",false);
     try {
       showBubble();
+      if (crosshairEnabled) showCrosshair();
       reportOverlayStatus("com.cocos.client.OVERLAY_READY");
     } catch(RuntimeException error) {
       reportOverlayStatus("com.cocos.client.OVERLAY_FAILED");
@@ -73,6 +78,40 @@ public class ClientOverlayService extends Service {
     if(Build.VERSION.SDK_INT>=34){
       startForeground(4401,n,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
     } else startForeground(4401,n);
+  }
+  private final class CrosshairView extends View {
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    CrosshairView(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+    @Override protected void onDraw(Canvas canvas) {
+      super.onDraw(canvas);
+      float d = getResources().getDisplayMetrics().density;
+      float cx = getWidth() / 2f, cy = getHeight() / 2f;
+      paint.setColor(Color.WHITE); paint.setStyle(Paint.Style.STROKE);
+      paint.setStrokeWidth(2f * d); paint.setStrokeCap(Paint.Cap.ROUND);
+      float gap = 4f * d, arm = 8f * d;
+      canvas.drawLine(cx-arm,cy,cx-gap,cy,paint);
+      canvas.drawLine(cx+gap,cy,cx+arm,cy,paint);
+      canvas.drawLine(cx,cy-arm,cx,cy-gap,paint);
+      canvas.drawLine(cx,cy+gap,cx,cy+arm,paint);
+      paint.setStyle(Paint.Style.FILL);
+      canvas.drawCircle(cx,cy,1.4f*d,paint);
+    }
+  }
+  private void showCrosshair() {
+    if (wm == null || crosshair != null) return;
+    CrosshairView view = new CrosshairView(this);
+    WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+      WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+      Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
+      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+      PixelFormat.TRANSLUCENT);
+    p.gravity = Gravity.TOP | Gravity.LEFT;
+    try { wm.addView(view, p); crosshair = view; }
+    catch (RuntimeException error) { Toast.makeText(this, "Прицел CoCoS не удалось показать: " + error.getMessage(), Toast.LENGTH_LONG).show(); }
+  }
+  private void hideCrosshair() {
+    if (wm != null && crosshair != null) try { wm.removeView(crosshair); } catch (Exception ignored) {}
+    crosshair = null;
   }
   private GradientDrawable shape(int color){
     GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(18);
@@ -122,7 +161,7 @@ public class ClientOverlayService extends Service {
     root.addView(header);
     TextView hint=label("COMMAND HANDOFF • PASTE INTO MINECRAFT CHAT",9);hint.setTextColor(cyan);root.addView(hint);
     LinearLayout modules=new LinearLayout(this);modules.setOrientation(1);
-    String[] names={"HUD","Radar","Night Vision","Speed","High Jump","Waypoints"};
+    String[] names={"HUD","Radar","Night Vision","Speed","High Jump","Waypoints","Custom Crosshair"};
     for(String name:names){
       LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
       TextView text=label(name,13);text.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
@@ -130,6 +169,12 @@ public class ClientOverlayService extends Service {
       Switch toggle=new Switch(this);
       toggle.setChecked(getSharedPreferences("cocos_overlay",0).getBoolean(name,false));
       toggle.setOnCheckedChangeListener((button,on)->{
+        if ("Custom Crosshair".equals(name)) {
+          getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,on).apply();
+          crosshairEnabled=on;
+          if (on) showCrosshair(); else hideCrosshair();
+          return;
+        }
         boolean sent=BedrockCommandBridge.copyToggle(this,name,on);
         getSharedPreferences("cocos_overlay",0).edit().putBoolean(name,sent&&on).apply();
       });
@@ -171,6 +216,6 @@ public class ClientOverlayService extends Service {
     }
     return START_STICKY;
   }
-  @Override public void onDestroy(){if(wm!=null){if(overlay!=null)try{wm.removeView(overlay);}catch(Exception ignored){}if(bubble!=null)try{wm.removeView(bubble);}catch(Exception ignored){}}overlay=null;bubble=null;super.onDestroy();}
+  @Override public void onDestroy(){if(wm!=null){if(overlay!=null)try{wm.removeView(overlay);}catch(Exception ignored){}if(bubble!=null)try{wm.removeView(bubble);}catch(Exception ignored){}}overlay=null;bubble=null;hideCrosshair();super.onDestroy();}
   @Override public IBinder onBind(Intent intent){return null;}
 }
