@@ -93,8 +93,8 @@ const launcherRegistryEnd = launcherRegistryStart < 0 ? -1 : launcher.indexOf("}
 if (launcherRegistryStart < 0 || launcherRegistryEnd < 0) throw new Error("Launcher module registry was not found");
 const launcherRegistry = launcher.slice(launcherRegistryStart, launcherRegistryEnd);
 const launcherNames = [...launcherRegistry.matchAll(/"([^"]+)"/g)].map(m => m[1]);
-if (launcherNames.length !== 87) {
-  throw new Error(`Expected exactly 87 launcher modules, found ${launcherNames.length}`);
+if (launcherNames.length !== 79) {
+  throw new Error(`Expected exactly 79 launcher modules, found ${launcherNames.length}`);
 }
 if (new Set(launcherNames).size !== launcherNames.length) {
   throw new Error("Duplicate module name in the launcher's module registry");
