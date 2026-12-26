@@ -638,26 +638,99 @@ public class MainActivity extends Activity {
     TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
   }
   void showSettingsHome(){
-    page("LAUNCHER SETTINGS");
-    LinearLayout p=column();p.setPadding(18,16,18,16);p.setBackground(shape(PANEL,LINE));
-    p.addView(text("Настройки лаунчера",22,CYAN));
-    p.addView(text("Тема лаунчера и оверлея; игровое меню настраивается отдельно.",13,MUTED));
-    p.addView(text("ВЫБЕРИ ЦВЕТОВОЕ ОФОРМЛЕНИЕ",12,CYAN));
-    String[] themeIds={"black","white","transparent","cyan","green","lime"};
-    String[] themeLabels={"Чёрный","Белый","Прозрачный","Синий","Зелёный","Салатовый"};
+    page("НАСТРОЙКИ");
+    ScrollView settingsScroll=new ScrollView(this);
+    settingsScroll.setFillViewport(false);
+    settingsScroll.setVerticalScrollBarEnabled(true);
+    LinearLayout content=column();
+    content.setPadding(dp(2),dp(8),dp(2),dp(14));
+    settingsScroll.addView(content,new ScrollView.LayoutParams(-1,-2));
+
+    LinearLayout intro=homePanel();
+    intro.setPadding(dp(14),dp(12),dp(14),dp(12));
+    intro.setBackground(homeGradient(PANEL,PANEL2,LINE));
+    intro.addView(homeLabel("Оформление CoCoS_CLIENT",19,CYAN,true));
+    intro.addView(homeLabel("Настрой внешний вид лаунчера. Выбранная тема применяется сразу.",12,MUTED,false));
+    LinearLayout.LayoutParams introLp=new LinearLayout.LayoutParams(-1,-2);
+    introLp.setMargins(0,0,0,dp(9));
+    content.addView(intro,introLp);
+
+    LinearLayout themes=homePanel();
+    themes.setPadding(dp(12),dp(11),dp(12),dp(12));
+    themes.addView(homeLabel("ЦВЕТОВАЯ ТЕМА",12,CYAN,true));
+    String[] themeIds={"cyan","black","white","transparent","green","lime","rainbow"};
+    String[] themeLabels={"Синий","Чёрный","Белый","Прозрачный","Зелёный","Салатовый","Радужный"};
+    int[] swatches={Color.rgb(0,160,255),Color.rgb(35,35,35),Color.rgb(235,241,247),Color.rgb(75,125,165),Color.rgb(30,175,85),Color.rgb(145,220,40),Color.rgb(205,65,190)};
     String currentTheme=prefs.getString("ui_theme","cyan");
-    for(int i=0;i<themeIds.length;i++){
-      final String id=themeIds[i];
-      TextView choice=button((id.equals(currentTheme)?"✓  ":"")+" "+themeLabels[i],id.equals(currentTheme));
-      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,42);cp.setMargins(0,4,0,4);p.addView(choice,cp);
-      choice.setOnClickListener(v->{prefs.edit().putString("ui_theme",id).apply();showSettingsHome();});
+    for(int rowIndex=0;rowIndex<4;rowIndex++){
+      LinearLayout themeRow=row();
+      LinearLayout.LayoutParams rowLp=new LinearLayout.LayoutParams(-1,dp(50));
+      rowLp.setMargins(0,dp(6),0,0);
+      themes.addView(themeRow,rowLp);
+      for(int col=0;col<2;col++){
+        final int index=rowIndex*2+col;
+        if(index>=themeIds.length) break;
+        final String id=themeIds[index];
+        boolean selected=id.equals(currentTheme);
+        LinearLayout tile=column();
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setPadding(dp(9),dp(4),dp(6),dp(4));
+        tile.setBackground(shape(selected?PANEL2:PANEL,selected?CYAN:LINE));
+        LinearLayout.LayoutParams tileLp=new LinearLayout.LayoutParams(0,-1,1);
+        tileLp.setMargins(dp(2),0,dp(4),0);
+        themeRow.addView(tile,tileLp);
+        LinearLayout inner=row();
+        TextView dot=text("●",21,swatches[index]);
+        dot.setGravity(Gravity.CENTER);
+        inner.addView(dot,new LinearLayout.LayoutParams(dp(28),-1));
+        TextView label=homeLabel(themeLabels[index],12,TEXT,selected);
+        inner.addView(label,new LinearLayout.LayoutParams(0,-1,1));
+        if(selected){
+          TextView check=homeLabel("✓",16,CYAN,true);
+          check.setGravity(Gravity.CENTER);
+          inner.addView(check,new LinearLayout.LayoutParams(dp(20),-1));
+        }
+        tile.addView(inner,new LinearLayout.LayoutParams(-1,-1));
+        tile.setClickable(true);tile.setFocusable(true);
+        tile.setOnClickListener(v->{
+          prefs.edit().putString("ui_theme",id).apply();
+          applyTheme();
+          showSettingsHome();
+        });
+      }
     }
-    p.addView(text("Режим экрана: альбомный",15,TEXT));
-    p.addView(text("Прозрачность видна поверх фона оверлея.",12,MUTED));
-    p.addView(text("Обнаружение Minecraft: "+compatibilityText(),15,TEXT));
-    p.addView(text("Распознавание версии не означает, что игровые модули уже поддерживаются.",12,MUTED));
-    root.addView(p,new LinearLayout.LayoutParams(-1,0,1));
-    TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
+    LinearLayout.LayoutParams themeLp=new LinearLayout.LayoutParams(-1,-2);
+    themeLp.setMargins(0,0,0,dp(9));
+    content.addView(themes,themeLp);
+
+    LinearLayout preview=homePanel();
+    preview.setPadding(dp(12),dp(10),dp(12),dp(10));
+    preview.addView(homeLabel("ПРЕДПРОСМОТР",12,CYAN,true));
+    LinearLayout sample=column();
+    sample.setPadding(dp(11),dp(9),dp(11),dp(9));
+    sample.setBackground(homeGradient(PANEL2,BG,LINE));
+    sample.addView(homeLabel("CoCoS_CLIENT",16,TEXT,true));
+    sample.addView(homeLabel("Так будут выглядеть панели и акценты выбранной темы.",11,MUTED,false));
+    LinearLayout.LayoutParams sampleLp=new LinearLayout.LayoutParams(-1,dp(62));
+    sampleLp.setMargins(0,dp(7),0,0);
+    preview.addView(sample,sampleLp);
+    LinearLayout.LayoutParams previewLp=new LinearLayout.LayoutParams(-1,-2);
+    previewLp.setMargins(0,0,0,dp(9));
+    content.addView(preview,previewLp);
+
+    LinearLayout game=homePanel();
+    game.setPadding(dp(12),dp(10),dp(12),dp(10));
+    game.addView(homeLabel("СОВМЕСТИМОСТЬ",12,CYAN,true));
+    game.addView(homeLabel(compatibilityText(),13,TEXT,false));
+    game.addView(homeLabel("Обнаружение версии не подтверждает работу всех игровых модулей.",11,MUTED,false));
+    content.addView(game,new LinearLayout.LayoutParams(-1,-2));
+
+    root.addView(settingsScroll,new LinearLayout.LayoutParams(-1,0,1));
+    TextView back=button("←  НАЗАД",false);
+    LinearLayout.LayoutParams backLp=new LinearLayout.LayoutParams(-1,dp(44));
+    backLp.setMargins(0,dp(7),0,0);
+    root.addView(back,backLp);
+    back.setOnClickListener(v->showHome());
   }
   void showMenu(){
     if(!requireClientAccess()) return;
