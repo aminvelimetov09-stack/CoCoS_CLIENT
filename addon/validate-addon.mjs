@@ -16,8 +16,8 @@ if (new Set(keys).size !== keys.length) throw new Error("Duplicate gameplay modu
 
 const bridgePath = "app/src/main/java/com/cocos/client/BedrockCommandBridge.java";
 const bridge = fs.readFileSync(bridgePath, "utf8");
-const bridgePairs = [...bridge.matchAll(/\{"([a-z][a-z0-9 ]*)","([a-z][a-z0-9]*)"\}/g)];
-const bridgeAliases = [...bridge.matchAll(/IDS\.put\("([a-z][a-z0-9 ]*)","([a-z][a-z0-9]*)"\)/g)];
+const bridgePairs = [...bridge.matchAll(/\{"([a-z][a-z0-9 ]*)",\s*"([a-z][a-z0-9]*)"\}/g)];
+const bridgeAliases = [...bridge.matchAll(/IDS\.put\("([a-z][a-z0-9 ]*)",\s*"([a-z][a-z0-9]*)"\)/g)];
 const bridgeIds = new Set([...bridgePairs, ...bridgeAliases].map(m => m[2]));
 const missingBridge = keys.filter(key => !bridgeIds.has(key));
 if (missingBridge.length) {
