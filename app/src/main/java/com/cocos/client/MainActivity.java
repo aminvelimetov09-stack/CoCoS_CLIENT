@@ -400,7 +400,6 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);
     rp.setMargins(0,dp(2),0,dp(12));workspace.addView(right,rp);
     shell.addView(workspace,new LinearLayout.LayoutParams(-1,-2));
-    scroll.addView(shell,new android.widget.ScrollView.LayoutParams(-1,-2));
     root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
   }
   // Responsive phone layout: never squeeze three desktop columns into a narrow display.
