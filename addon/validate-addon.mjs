@@ -113,7 +113,7 @@ if (unsupportedLauncherModules.some(name => ["DPS Meter","Combat Log","HUD","Hea
   throw new Error("A selected implemented module is missing a launcher bridge mapping");
 const supportedBlock = bridge.match(/SUPPORTED_IDS = new java\.util\.HashSet<>\(java\.util\.Arrays\.asList\(([\s\S]*?)\)\);/);
 if (!supportedBlock) throw new Error("Launcher supported-module allowlist is missing");
-const pendingIds = [...registry.matchAll(/^  ([a-z][a-z0-9]*): \\{ label: "[^"]+", kind: "client_pending"/gm)].map(m => m[1]);
+const pendingIds = [...registry.matchAll(/^  ([a-z][a-z0-9]*): \{ label: "[^"]+", kind: "client_pending"/gm)].map(m => m[1]);
 const falselyEnabled = pendingIds.filter(id => explicitlySupported.has(id));
 if (falselyEnabled.length) throw new Error("Client-pending modules must not be enabled by launcher: " + falselyEnabled.join(", "));
 if (explicitlySupported.size < 70) throw new Error("Expected the launcher allowlist to contain the implemented gameplay modules");
@@ -225,4 +225,3 @@ if (!launcher.includes("CoCoS_CLIENT-Complete-Pack.mcaddon") ||
   throw new Error("Launcher must package both behavior and visual packs into the .mcaddon");
 }
 console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 79 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), floating overlay mappings, and DPS/Combat/TNT command-path tests.`);
-console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 87 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), floating overlay mappings, and DPS/Combat/TNT command-path tests.`);
