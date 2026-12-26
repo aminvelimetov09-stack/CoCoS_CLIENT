@@ -61,10 +61,10 @@ public class MainActivity extends Activity {
   final String[][] names={
     {"KillAura","TriggerBot","AutoTotem","Teams","Target HUD","DPS Meter","Combat Log","Combo Counter","Target Streak","Hit Rhythm","Damage Tracker","Damage Taken","Kill Counter","Death Counter","Crystal Aura","Immortality","Damage Boost","Low Health Alert"},
     {"Elytra Target","Speed","High Jump","Click TP","Speedometer","Session Timer","Slow Falling","Water Breathing","Strength","Resistance","Elytra Fly","Fly","Sprint","Long Jump","Step","Spider","NoSlow"},
-    {"HUD","Health HUD","Dimension HUD","Position HUD","Radar","Compass HUD","Health ESP","Waypoints","Loot Radar","Entity Counter","Night Vision","FreeCam","Camera Clip","ESP"},
-    {"Custom Crosshair","Hit Color","Damage Indicator","Hit Particles","NameTags","Item Physics","View Model","Motion Blur","FullBright","No Fog","Fog Color","Time Changer","Weather Changer","Chunk Borders","Light Overlay","TNT Timer","Zoom","Freelook","Block Outline","Breadcrumbs","Attack Animation"},
+    {"HUD","Health HUD","Dimension HUD","Position HUD","Radar","Compass HUD","Health ESP","Waypoints","Loot Radar","Entity Counter","Night Vision","FreeCam","ESP"},
+    {"Custom Crosshair","Hit Color","Damage Indicator","Hit Particles","NameTags","FullBright","No Fog","Fog Color","Time Changer","Weather Changer","Chunk Borders","Light Overlay","TNT Timer","Zoom","Block Outline","Breadcrumbs"},
     {"Auto Armor","Armor Status","Totem Counter","Inventory HUD","Entity Inspector","Auto Eat","Auto Tool","Auto Respawn","Inventory Manager"},
-    {"Break Counter","Block Inspector","Player Counter","AntiAFK","Auto Reconnect","Chat Translator","Config Manager","Module Manager"}};
+    {"Break Counter","Block Inspector","Player Counter","AntiAFK","Config Manager","Module Manager"}};
   int category=0;
   LinearLayout root;
   SharedPreferences prefs;
@@ -608,7 +608,7 @@ public class MainActivity extends Activity {
     else opts=new String[0];
     if(opts.length==0){
       panel.addView(text("Для этого модуля пока нет подключённой игровой реализации. Личные параметры ниже сохраняются в лаунчере и не меняют анимацию в Minecraft до подключения нативного рендер-хука.",12,MUTED));
-     if(module.equals("Attack Animation")){
+     if(module.equals()){
        panel.addView(text("РЕЖИМ АНИМАЦИИ УДАРА",12,CYAN));
        String[] modes={"Side Swing","Vanilla","Reverse Swing","Low Swing","Overhead Swing","Fast Swing","Smooth Swing"};
        Spinner modePicker=new Spinner(this);
