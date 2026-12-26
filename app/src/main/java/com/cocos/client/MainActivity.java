@@ -245,6 +245,7 @@ public class MainActivity extends Activity {
     panel.addView(homeLabel("Срок действия:  "+duration,12,MUTED,false));
   }
   void showHome(){
+    if(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density < 600f){ showHomePhoneLayout(); return; }
     applyTheme();
     getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
     final float d=getResources().getDisplayMetrics().density;
@@ -401,6 +402,74 @@ public class MainActivity extends Activity {
     rp.setMargins(0,dp(1),0,dp(4));workspace.addView(right,rp);
     shell.addView(workspace,new LinearLayout.LayoutParams(-1,0,1));
     root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
+  }
+  // Responsive phone layout: never squeeze three desktop columns into a narrow display.
+  void showHomePhoneLayout(){
+    applyTheme();
+    getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+    root=column(); root.setPadding(dp(8),dp(6),dp(8),dp(6)); root.setBackgroundColor(BG); setContentView(root);
+    ScrollView pageScroll=new ScrollView(this); pageScroll.setFillViewport(false); pageScroll.setVerticalScrollBarEnabled(true);
+    LinearLayout page=column(); page.setPadding(dp(2),dp(2),dp(2),dp(12)); pageScroll.addView(page,new ScrollView.LayoutParams(-1,-2));
+    LinearLayout header=row(); header.setPadding(dp(8),dp(4),dp(8),dp(4)); header.setBackground(shape(PANEL,LINE));
+    ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.cocos_app_icon); logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    header.addView(logo,new LinearLayout.LayoutParams(dp(38),dp(38)));
+    LinearLayout brandBox=column(); brandBox.setGravity(Gravity.CENTER_VERTICAL); brandBox.setPadding(dp(8),0,0,0);
+    brandBox.addView(homeLabel("CoCoS_CLIENT",18,TEXT,true)); brandBox.addView(homeLabel("Minecraft Bedrock",10,MUTED,false));
+    header.addView(brandBox,new LinearLayout.LayoutParams(0,-2,1));
+    TextView close=homeLabel("×",26,TEXT,true); close.setGravity(Gravity.CENTER);
+    header.addView(close,new LinearLayout.LayoutParams(dp(36),dp(40)));
+    close.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("CoCoS_CLIENT").setMessage("Закрыть лаунчер?").setNegativeButton("Отмена",null).setPositiveButton("Закрыть",(a,b)->finish()).show());
+    page.addView(header,new LinearLayout.LayoutParams(-1,dp(48)));
+    String[] navNames={"Главная","Minecraft","Ключ","Настройки","О нас"};
+    Runnable[] navDo={()->showHome(),()->showQuickSetup(),()->showKeys(),()->showSettingsHome(),()->showAbout()};
+    for(int rowIndex=0;rowIndex<2;rowIndex++){
+      LinearLayout navRow=row(); LinearLayout.LayoutParams nr=new LinearLayout.LayoutParams(-1,dp(36)); nr.setMargins(0,dp(5),0,0); page.addView(navRow,nr);
+      int start=rowIndex==0?0:3, end=rowIndex==0?3:5;
+      for(int i=start;i<end;i++){
+        final int ix=i; TextView b=button(navNames[i],i==0); b.setTextSize(11);
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-1,1); bp.setMargins(dp(2),0,dp(2),0); navRow.addView(b,bp);
+        b.setOnClickListener(v->navDo[ix].run());
+      }
+    }
+    LinearLayout welcome=homePanel(); welcome.setPadding(dp(12),dp(8),dp(12),dp(8));
+    welcome.addView(homeLabel("Добро пожаловать в CoCoS_CLIENT!",16,TEXT,true));
+    welcome.addView(homeLabel("Лаунчер Minecraft Bedrock",11,MUTED,false));
+    LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(66)); wp.setMargins(0,dp(7),0,0); page.addView(welcome,wp);
+    LinearLayout status=homePanel(); status.setPadding(dp(12),dp(7),dp(12),dp(7));
+    status.addView(homeLabel("⬟  Статус ключа",13,TEXT,true));
+    boolean active=hasClientAccess(); long expires=prefs.getLong("key_expires_at",0L);
+    status.addView(homeLabel(active?"✓  Ключ активирован!":"○  Ключ не активирован",15,active?Color.rgb(40,225,155):MUTED,true));
+    String duration=active?(expires==0?"∞  Бессрочный":new java.text.SimpleDateFormat("dd.MM.yyyy",java.util.Locale.getDefault()).format(new Date(expires))):"—";
+    status.addView(homeLabel("Срок действия: "+duration,11,MUTED,false));
+    LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,dp(76)); kp.setMargins(0,dp(6),0,0); page.addView(status,kp);
+    TextView play=button("▶   ИГРАТЬ",true); play.setTextSize(16);
+    LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(42)); pp.setMargins(0,dp(6),0,0); page.addView(play,pp);
+    play.setOnClickListener(v->{if(!requireClientAccess())return;showQuickSetup();});
+    LinearLayout quick=homePanel(); quick.setPadding(dp(8),dp(7),dp(8),dp(7));
+    quick.addView(homeLabel("Быстрый доступ",13,CYAN,true));
+    String[] quickLabels={"Темы","Интерфейс","Функции","О проекте"};
+    Runnable[] quickActions={()->showSettingsHome(),()->showSettingsHome(),()->showMenu(),()->showAbout()};
+    for(int r=0;r<2;r++){
+      LinearLayout qr=row(); LinearLayout.LayoutParams qrp=new LinearLayout.LayoutParams(-1,dp(36)); qrp.setMargins(0,dp(4),0,0); quick.addView(qr,qrp);
+      for(int c=0;c<2;c++){final int ix=r*2+c; TextView b=button(quickLabels[ix],false); b.setTextSize(11); LinearLayout.LayoutParams qbp=new LinearLayout.LayoutParams(0,-1,1); qbp.setMargins(dp(2),0,dp(2),0); qr.addView(b,qbp); b.setOnClickListener(v->quickActions[ix].run());}
+    }
+    LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(-1,-2); qp.setMargins(0,dp(6),0,0); page.addView(quick,qp);
+    LinearLayout activation=homePanel(); activation.setPadding(dp(12),dp(9),dp(12),dp(9));
+    activation.addView(homeLabel("⚿  Активация ключа",14,TEXT,true));
+    EditText input=new EditText(this); input.setSingleLine(true); input.setTextColor(TEXT); input.setHintTextColor(MUTED); input.setTextSize(13); input.setHint("Введите ключ доступа"); input.setPadding(dp(10),0,dp(10),0); input.setBackground(shape(PANEL2,LINE));
+    LinearLayout.LayoutParams inp=new LinearLayout.LayoutParams(-1,dp(42)); inp.setMargins(0,dp(6),0,dp(6)); activation.addView(input,inp);
+    TextView activate=button("✓  Активировать",true); activation.addView(activate,new LinearLayout.LayoutParams(-1,dp(40)));
+    activate.setOnClickListener(v->{String key=input.getText().toString().trim(); if(key.isEmpty()){input.setError("Введите ключ");return;} activate.setEnabled(false);activate.setText("Проверяем…");KeyActivationClient.activate(this,key,(ok,message,expiresAt)->runOnUiThread(()->{activate.setEnabled(true);activate.setText("✓  Активировать");if(ok){prefs.edit().putBoolean("key_verified",true).putLong("key_expires_at",expiresAt).apply();showHome();}else Toast.makeText(this,message,Toast.LENGTH_LONG).show();}));});
+    LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2); ap.setMargins(0,dp(6),0,0); page.addView(activation,ap);
+    LinearLayout help=homePanel(); help.setPadding(dp(12),dp(8),dp(12),dp(8));
+    help.addView(homeLabel("●  Как получить ключ?",13,TEXT,true));
+    help.addView(homeLabel("1. Получить ключ у владельца проекта.\n2. Ввести его в поле активации.\n3. Нажать «Активировать».",11,MUTED,false));
+    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2); hp.setMargins(0,dp(6),0,0); page.addView(help,hp);
+    LinearLayout support=homePanel(); support.setPadding(dp(12),dp(8),dp(12),dp(8));
+    support.addView(homeLabel("ϟ  Поддержка",13,TEXT,true));
+    support.addView(homeLabel("Если возникли вопросы, обратись к владельцу проекта.",11,MUTED,false));
+    LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2); sp.setMargins(0,dp(6),0,0); page.addView(support,sp);
+    root.addView(pageScroll,new LinearLayout.LayoutParams(-1,-1));
   }
   void showAbout(){
     page("О нас");
