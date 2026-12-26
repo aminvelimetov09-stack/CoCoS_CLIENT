@@ -2015,6 +2015,24 @@ world.afterEvents.entityHurt.subscribe(event => {
   }
 });
 
+// Открытие основного меню CoCoS компасом. Используется единое меню и общий реестр состояний функций.
+const cocosMenuCooldown = new Map();
+world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
+  try {
+    if (!source || source.typeId !== "minecraft:player" || !itemStack || itemStack.typeId !== "minecraft:compass") return;
+    const now = system.currentTick;
+    const lastOpen = cocosMenuCooldown.get(source.id) || -1000;
+    if (now - lastOpen < 10) return;
+    cocosMenuCooldown.set(source.id, now);
+    system.run(() => {
+      try { openMenu(source); }
+      catch (error) { tell(source, "Не удалось открыть меню CoCoS: " + error); }
+    });
+  } catch (error) {
+    try { tell(source, "Ошибка открытия меню CoCoS: " + error); } catch (_) {}
+  }
+});
+
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn) sessionStarts.set(player.id, system.currentTick);
   if (initialSpawn) system.runTimeout(() => {
