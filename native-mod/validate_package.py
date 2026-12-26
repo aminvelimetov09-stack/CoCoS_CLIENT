@@ -186,7 +186,7 @@ def validate_behavior_pack_catalog() -> None:
     if addon != embedded:
         fail("launcher embedded Behavior Pack differs from addon script")
     labels = re.findall(r'^  [A-Za-z0-9_]+: \{ label: "([^"]+)", kind:', addon, re.M)
-    if len(labels) != 79 or len(set(labels)) != 87:
+    if len(labels) != 79 or len(set(labels)) != 79:
         fail("Behavior Pack missing feature labels or contains duplicates; exactly 79 unique feature labels are required")
     missing = sorted(set(EXPECTED_FEATURE_LABELS) - set(labels))
     extra = sorted(set(labels) - set(EXPECTED_FEATURE_LABELS))
@@ -207,8 +207,8 @@ def validate_behavior_pack_catalog() -> None:
         fail("menu and module manager must block activation of pending features")
     if 'cfg.kind === "client_pending"' not in addon:
         fail("chat command must block activation of pending features")
-    if len(EXPECTED_FEATURE_LABELS) != 79 or len(set(EXPECTED_FEATURE_LABELS)) != 87:
-        fail("expected feature label manifest must contain 87 unique entries")
+    if len(EXPECTED_FEATURE_LABELS) != 79 or len(set(EXPECTED_FEATURE_LABELS)) != 79:
+        fail("expected feature label manifest must contain 79 unique entries")
 
 
 
