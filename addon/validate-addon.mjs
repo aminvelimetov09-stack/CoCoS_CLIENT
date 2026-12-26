@@ -11,7 +11,7 @@ if (!match) throw new Error("FEATURES registry was not found");
 
 const registry = match[1];
 const keys = [...registry.matchAll(/^  ([a-z][a-z0-9]*): \{ label:/gm)].map(m => m[1]);
-if (keys.length < 30) throw new Error(`Expected at least 30 gameplay modules, found ${keys.length}`);
+if (keys.length !== 79) throw new Error(`Expected exactly 79 gameplay modules, found ${keys.length}`);
 if (new Set(keys).size !== keys.length) throw new Error("Duplicate gameplay module key");
 
 const bridgePath = "app/src/main/java/com/cocos/client/BedrockCommandBridge.java";
@@ -111,10 +111,10 @@ if (supportedLauncherModules.length < 30) {
 }
 if (unsupportedLauncherModules.some(name => ["DPS Meter","Combat Log","HUD","Health HUD","Dimension HUD","Position HUD","Radar","Compass HUD","Speedometer","Session Timer","Click TP","Slow Falling","Water Breathing","Strength","Resistance","Combo Counter","Target Streak","Hit Rhythm","Damage Tracker","Damage Taken","Kill Counter","Death Counter","Armor Status","Totem Counter","Entity Inspector","Low Health Alert","Break Counter","Block Inspector","Player Counter","Loot Radar","Entity Counter","Immortality","Damage Boost","Night Vision","Health ESP","Waypoints","Auto Armor","AutoTotem","Teams","KillAura","TriggerBot","Elytra Target","Speed","High Jump","Fast Break"].includes(name))) {
   throw new Error("A selected implemented module is missing a launcher bridge mapping");
-}
+const supportedBlock = bridge.match(/SUPPORTED_IDS = new java\.util\.HashSet<>\(java\.util\.Arrays\.asList\(([\s\S]*?)\)\);/);
 const supportedBlock = bridge.match(/SUPPORTED_IDS = new java\\.util\\.HashSet<>\\(java\\.util\\.Arrays\\.asList\\(([\\s\\S]*?)\\)\\);/);
 if (!supportedBlock) throw new Error("Launcher supported-module allowlist is missing");
-const explicitlySupported = new Set([...supportedBlock[1].matchAll(/"([a-z][a-z0-9]*)"/g)].map(m => m[1]));
+const pendingIds = [...registry.matchAll(/^  ([a-z][a-z0-9]*): \{ label: "[^"]+", kind: "client_pending"/gm)].map(m => m[1]);
 const pendingIds = [...registry.matchAll(/^  ([a-z][a-z0-9]*): \\{ label: "[^"]+", kind: "client_pending"/gm)].map(m => m[1]);
 const falselyEnabled = pendingIds.filter(id => explicitlySupported.has(id));
 if (falselyEnabled.length) throw new Error("Client-pending modules must not be enabled by launcher: " + falselyEnabled.join(", "));
@@ -226,5 +226,5 @@ if (!launcher.includes("CoCoS_CLIENT-Complete-Pack.mcaddon") ||
     !launcher.includes("CoCoS_CLIENT_RP/fogs/fog_purple.json")) {
   throw new Error("Launcher must package both behavior and visual packs into the .mcaddon");
 }
-
+console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 79 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), floating overlay mappings, and DPS/Combat/TNT command-path tests.`);
 console.log(`Validated ${keys.length} gameplay modules, ${settingCount} settings, 87 launcher entries (${supportedLauncherModules.length} connected / ${unsupportedLauncherModules.length} not implemented), floating overlay mappings, and DPS/Combat/TNT command-path tests.`);
