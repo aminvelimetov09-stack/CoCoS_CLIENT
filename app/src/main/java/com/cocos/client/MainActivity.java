@@ -402,6 +402,50 @@ public class MainActivity extends Activity {
     shell.addView(workspace,new LinearLayout.LayoutParams(-1,-2));
     root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
   }
+  // Pixel-art isometric grass block inspired by the vanilla Bedrock block proportions.
+  View createGrassBlockView(){
+    final float den=getResources().getDisplayMetrics().density;
+    return new View(this){
+      final Paint p=new Paint();
+      void poly(Canvas c,int color,float... v){
+        p.setColor(color);p.setStyle(Paint.Style.FILL);Path q=new Path();
+        q.moveTo(v[0],v[1]);for(int i=2;i<v.length;i+=2)q.lineTo(v[i],v[i+1]);q.close();c.drawPath(q,p);
+      }
+      @Override protected void onDraw(Canvas c){
+        super.onDraw(c);float w=getWidth(),h=getHeight(),u=Math.min(w/2.35f,h/1.95f);
+        float ox=(w-2*u)/2f, oy=(h-1.72f*u)/2f;
+        c.save();c.translate(ox,oy);
+        p.setColor(0x55000000);p.setShadowLayer(den*5,0,den*3,0x99000000);
+        poly(c,0xFF6B9E35, u,0, 2*u*.0f+2*u, u*.50f, u, u, 0,u*.50f);
+        p.clearShadowLayer();
+        // Front-left and front-right dirt faces, with crisp 16px-like texture.
+        poly(c,0xFF765034,0,u*.50f,u,u, u,u*1.72f,0,u*1.22f);
+        poly(c,0xFF8B603C,u,u,2*u,u*.50f,2*u,u*1.22f,u,u*1.72f);
+        // Grass cap: diamond top and narrow grass rim.
+        poly(c,0xFF4B9A2D,0,u*.50f,u,u,2*u,u*.50f,u,0);
+        poly(c,0xFF347A25,0,u*.50f,u,u,u,u*1.10f,0,u*.60f);
+        poly(c,0xFF286B22,u,u,2*u,u*.50f,2*u,u*.60f,u,u*1.10f);
+        int[] greens={0xFF55A936,0xFF68B83E,0xFF438D2C,0xFF79C64B,0xFF367F28};
+        int[] browns={0xFF5D3D29,0xFF986943,0xFF7C5133,0xFFAA784B,0xFF69452D};
+        // Small square pixels clipped to the diamond's two visible planes.
+        for(int y=0;y<8;y++)for(int x=0;x<8;x++){
+          float px=x*u/8f, py=y*u/16f;
+          p.setColor(greens[(x*5+y*3+x*y)%greens.length]);
+          c.drawRect(px,py,px+u/8f+0.5f,py+u/16f+0.5f,p);
+          float lx=x*u/8f, ly=u*.62f+y*u*.075f;
+          p.setColor(browns[(x*3+y*5)%browns.length]);
+          c.drawRect(lx,ly,lx+u/8f+0.5f,ly+u*.075f+0.5f,p);
+          float rx=u+lx, ry=u*.62f+y*u*.075f;
+          p.setColor(browns[(x*7+y*2+1)%browns.length]);
+          c.drawRect(rx,ry,rx+u/8f+0.5f,ry+u*.075f+0.5f,p);
+        }
+        // Dark outline keeps the cube readable at small launcher sizes.
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,den));p.setColor(0xFF263D20);
+        Path outline=new Path();outline.moveTo(0,u*.50f);outline.lineTo(u,0);outline.lineTo(2*u,u*.50f);outline.lineTo(2*u,u*1.22f);outline.lineTo(u,u*1.72f);outline.lineTo(0,u*1.22f);outline.close();c.drawPath(outline,p);
+        c.restore();
+      }
+    };
+  }
   // Responsive phone layout: never squeeze three desktop columns into a narrow display.
   void showHomePhoneLayout(){
     applyTheme();
@@ -431,9 +475,14 @@ public class MainActivity extends Activity {
       }
     }
     LinearLayout welcome=homePanel(); welcome.setPadding(dp(12),dp(8),dp(12),dp(8));
-    welcome.addView(homeLabel("Добро пожаловать в CoCoS_CLIENT!",16,TEXT,true));
-    welcome.addView(homeLabel("Лаунчер Minecraft Bedrock",11,MUTED,false));
-    LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(66)); wp.setMargins(0,dp(7),0,0); page.addView(welcome,wp);
+    LinearLayout welcomeRow=row();
+    LinearLayout welcomeText=column();welcomeText.setGravity(Gravity.CENTER_VERTICAL);
+    welcomeText.addView(homeLabel("Добро пожаловать\\nв CoCoS_CLIENT!",15,TEXT,true));
+    welcomeText.addView(homeLabel("Minecraft Bedrock",10,MUTED,false));
+    welcomeRow.addView(welcomeText,new LinearLayout.LayoutParams(0,-1,1));
+    welcomeRow.addView(createGrassBlockView(),new LinearLayout.LayoutParams(dp(58),dp(58)));
+    welcome.addView(welcomeRow,new LinearLayout.LayoutParams(-1,dp(66)));
+    LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(78)); wp.setMargins(0,dp(7),0,0); page.addView(welcome,wp);
     LinearLayout status=homePanel(); status.setPadding(dp(12),dp(7),dp(12),dp(7));
     status.addView(homeLabel("⬟  Статус ключа",13,TEXT,true));
     boolean active=hasClientAccess(); long expires=prefs.getLong("key_expires_at",0L);
