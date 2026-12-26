@@ -34,7 +34,7 @@ struct FeatureInfo {
     const char* category;
 };
 
-constexpr std::array<FeatureInfo, 87> kFeatures{{
+constexpr std::array<FeatureInfo, 79> kFeatures{{
     // combat (18)
     {"kill_aura", "KillAura", "combat"},
     {"trigger_bot", "TriggerBot", "combat"},
@@ -87,7 +87,6 @@ constexpr std::array<FeatureInfo, 87> kFeatures{{
     {"entity_counter", "Entity Counter", "render"},
     {"night_vision", "Night Vision", "render"},
     {"freecam", "FreeCam", "render"},
-    {"camera_clip", "Camera Clip", "render"},
     {"esp", "ESP", "render"},
 
     // visuals (21)
@@ -96,9 +95,6 @@ constexpr std::array<FeatureInfo, 87> kFeatures{{
     {"damage_indicator", "Damage Indicator", "visuals"},
     {"hit_particles", "Hit Particles", "visuals"},
     {"nametags_visual", "NameTags", "visuals"},
-    {"item_physics", "Item Physics", "visuals"},
-    {"view_model", "View Model", "visuals"},
-    {"motion_blur", "Motion Blur", "visuals"},
     {"fullbright_visual", "FullBright", "visuals"},
     {"no_fog", "No Fog", "visuals"},
     {"fog_color", "Fog Color", "visuals"},
@@ -108,10 +104,8 @@ constexpr std::array<FeatureInfo, 87> kFeatures{{
     {"light_overlay", "Light Overlay", "visuals"},
     {"tnt_timer", "TNT Timer", "visuals"},
     {"zoom", "Zoom", "visuals"},
-    {"freelook_visual", "Freelook", "visuals"},
     {"block_outline", "Block Outline", "visuals"},
     {"breadcrumbs", "Breadcrumbs", "visuals"},
-    {"attack_animation", "Attack Animation", "visuals"},
 
     // player (9)
     {"auto_armor", "Auto Armor", "player"},
@@ -129,8 +123,6 @@ constexpr std::array<FeatureInfo, 87> kFeatures{{
     {"block_inspector", "Block Inspector", "world"},
     {"player_counter", "Player Counter", "world"},
     {"anti_afk", "AntiAFK", "world"},
-    {"auto_reconnect", "Auto Reconnect", "world"},
-    {"chat_translator", "Chat Translator", "world"},
     {"config_manager", "Config Manager", "world"},
     {"module_manager", "Module Manager", "world"},
 
