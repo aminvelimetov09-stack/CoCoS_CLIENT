@@ -256,8 +256,10 @@ public class MainActivity extends Activity {
     scroll.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
     // Header: exact hierarchy from the supplied launcher reference.
     LinearLayout header=row();header.setPadding(10,0,8,0);
-    TextView crown=homeLabel("♛",38,Color.rgb(25,130,255),true);crown.getPaint().setShadowLayer(13,0,0,Color.rgb(0,105,255));
-    header.addView(crown,new LinearLayout.LayoutParams(48,-1));
+    ImageView crown=new ImageView(this);crown.setImageResource(R.drawable.cocos_app_icon);
+    crown.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    crown.setElevation(7*d);
+    header.addView(crown,new LinearLayout.LayoutParams(52,52));
     LinearLayout heading=column();heading.setGravity(Gravity.CENTER_VERTICAL);heading.setPadding(7,0,0,0);
     TextView brand=homeLabel("CoCoS_CLIENT",27,TEXT,true);
     android.text.SpannableString brandSpan=new android.text.SpannableString("CoCoS_CLIENT");
@@ -303,8 +305,27 @@ public class MainActivity extends Activity {
     TextView welcomeTitle=homeLabel("Добро пожаловать\nв CoCoS_CLIENT!",22,TEXT,true);welcomeTitle.getPaint().setShadowLayer(5,0,0,Color.rgb(0,80,170));welcomeText.addView(welcomeTitle);
     welcomeText.addView(homeLabel("Твой путь к новым возможностям\nв Minecraft Bedrock  ♥",12,MUTED,false));
     welcomeRow.addView(welcomeText,new LinearLayout.LayoutParams(0,-1,1));
-    TextView grass=homeLabel("▦",61,Color.rgb(75,210,95),true);grass.setGravity(Gravity.CENTER);grass.getPaint().setShadowLayer(15,0,0,Color.rgb(0,105,255));
-    welcomeRow.addView(grass,new LinearLayout.LayoutParams(85,-1));
+    View grass=new View(this){
+      final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+      void face(Canvas c,int color,float... xy){p.setColor(color);p.setStyle(Paint.Style.FILL);Path path=new Path();path.moveTo(xy[0],xy[1]);for(int k=2;k<xy.length;k+=2)path.lineTo(xy[k],xy[k+1]);path.close();c.drawPath(path,p);}
+      @Override protected void onDraw(Canvas c){
+        super.onDraw(c);float w=getWidth(),h=getHeight(),u=Math.min(w*.48f,h*.48f);
+        float x=(w-u*1.45f)/2f,y=(h-u*1.35f)/2f;
+        c.save();c.translate(x,y);
+        p.setShadowLayer(12*d,0,0,Color.rgb(0,100,255));
+        face(c,0xFF55B93F,0,u*.25f,u*.95f,0,u*1.55f,u*.32f,u*.60f,u*.60f);
+        p.clearShadowLayer();
+        face(c,0xFF317A32,0,u*.25f,u*.60f,u*.60f,u*.60f,u*1.55f,0,u*.95f);
+        face(c,0xFF68442D,0,u*.25f,u*.60f,u*.60f,u*.60f,u*1.55f,0,u*1.18f);
+        face(c,0xFF8B5B3B,u*.60f,u*.60f,u*1.55f,u*.32f,u*1.55f,u*1.08f,u*.60f,u*1.35f);
+        for(int row=0;row<4;row++)for(int col=0;col<4;col++){
+          p.setColor(((row+col)%3==0)?0xFF70D34C:0xFF4CAF3E);
+          c.drawRect(col*u*.14f,row*u*.07f,col*u*.14f+u*.13f,row*u*.07f+u*.06f,p);
+        }
+        c.restore();
+      }
+    };
+    welcomeRow.addView(grass,new LinearLayout.LayoutParams(94,-1));
     welcome.addView(welcomeRow,new LinearLayout.LayoutParams(-1,-1));
     LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,116);wp.setMargins(0,0,0,6);center.addView(welcome,wp);
     LinearLayout status=homePanel();status.setPadding(13,7,12,6);status.setBackground(homeGradient(Color.rgb(7,22,42),Color.rgb(4,13,27),Color.rgb(25,75,135)));status.setElevation(5*d);
