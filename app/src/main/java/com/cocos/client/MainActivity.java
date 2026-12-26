@@ -252,18 +252,18 @@ public class MainActivity extends Activity {
     frame.setCornerRadius(20*d);frame.setStroke(Math.max(1,(int)(1.4f*d)),Color.rgb(30,105,190));
     root.setBackground(frame);root.setElevation(8*d);setContentView(root);
     HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setFillViewport(true);scroll.setHorizontalScrollBarEnabled(false);
-    LinearLayout shell=column();shell.setPadding(5,3,5,3);
+    LinearLayout shell=column();shell.setPadding(dp(5),dp(3),dp(5),dp(3));
     // Fit the complete three-column launcher to the actual screen width.
     // Do not impose a huge dp minimum: that made most of the launcher scroll off-screen on phones.
     shell.setMinimumWidth(getResources().getDisplayMetrics().widthPixels);
     scroll.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
     // Header: exact hierarchy from the supplied launcher reference.
-    LinearLayout header=row();header.setPadding(10,0,8,0);
+    LinearLayout header=row();header.setPadding(dp(10),0,dp(8),0);
     ImageView crown=new ImageView(this);crown.setImageResource(R.drawable.cocos_app_icon);
     crown.setScaleType(ImageView.ScaleType.FIT_CENTER);
     crown.setElevation(7*d);
     header.addView(crown,new LinearLayout.LayoutParams(dp(68),dp(68)));
-    LinearLayout heading=column();heading.setGravity(Gravity.CENTER_VERTICAL);heading.setPadding(7,0,0,0);
+    LinearLayout heading=column();heading.setGravity(Gravity.CENTER_VERTICAL);heading.setPadding(dp(7),0,0,0);
     TextView brand=homeLabel("CoCoS_CLIENT",27,TEXT,true);
     android.text.SpannableString brandSpan=new android.text.SpannableString("CoCoS_CLIENT");
     brandSpan.setSpan(new android.text.style.ForegroundColorSpan(CYAN),6,12,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -273,36 +273,36 @@ public class MainActivity extends Activity {
     header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
     TextView minimize=homeLabel("—",23,MUTED,true);minimize.setGravity(Gravity.CENTER);
     TextView close=homeLabel("×",25,TEXT,true);close.setGravity(Gravity.CENTER);
-    header.addView(minimize,new LinearLayout.LayoutParams(38,42));
-    header.addView(close,new LinearLayout.LayoutParams(38,42));
+    header.addView(minimize,new LinearLayout.LayoutParams(dp(38),dp(42)));
+    header.addView(close,new LinearLayout.LayoutParams(dp(38),dp(42)));
     minimize.setOnClickListener(v->{moveTaskToBack(true);});
     close.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("CoCoS_CLIENT").setMessage("Закрыть лаунчер?").setNegativeButton("Отмена",null).setPositiveButton("Закрыть",(a,b)->finish()).show());
     shell.addView(header,new LinearLayout.LayoutParams(-1,dp(78)));
     View topLine=new View(this);topLine.setBackgroundColor(Color.rgb(18,75,145));shell.addView(topLine,new LinearLayout.LayoutParams(-1,1));
     LinearLayout body=row();body.setGravity(Gravity.TOP);
     // Left navigation column.
-    LinearLayout nav=column();nav.setPadding(7,8,7,7);nav.setBackground(homeGradient(Color.rgb(7,17,34),Color.rgb(4,12,25),LINE));nav.setElevation(5*d);
+    LinearLayout nav=column();nav.setPadding(dp(7),dp(8),dp(7),dp(7));nav.setBackground(homeGradient(Color.rgb(7,17,34),Color.rgb(4,12,25),LINE));nav.setElevation(5*d);
     String[] navLabels={"⌂   Главная","♧   Соединить\n      с Minecraft","⚿   Ключ доступа","⚙   Настройки","ⓘ   О нас"};
     Runnable[] navActions={()->showHome(),()->showQuickSetup(),()->showKeys(),()->showSettingsHome(),()->showAbout()};
     for(int i=0;i<navLabels.length;i++){
-      TextView b=homeLabel(navLabels[i],14,i==0?Color.WHITE:MUTED,true);b.setGravity(Gravity.CENTER_VERTICAL);b.setPadding(12,0,6,0);
+      TextView b=homeLabel(navLabels[i],14,i==0?Color.WHITE:MUTED,true);b.setGravity(Gravity.CENTER_VERTICAL);b.setPadding(dp(12),0,dp(6),0);
       b.setBackground(i==0?homeGradient(Color.rgb(0,111,255),Color.rgb(0,52,155),Color.rgb(0,190,255)):shape(Color.TRANSPARENT,Color.rgb(25,48,78)));
       if(i==0)b.getPaint().setShadowLayer(9,0,0,Color.rgb(0,110,255));
-      LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(i==1?57:49));bp.setMargins(0,2,0,3);nav.addView(b,bp);
+      LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(i==1?57:49));bp.setMargins(0,dp(2),0,dp(3));nav.addView(b,bp);
       final int ix=i;b.setOnClickListener(v->navActions[ix].run());
     }
-    View navSpace=new View(this);nav.addView(navSpace,new LinearLayout.LayoutParams(1,0,1));
-    LinearLayout miniBrand=column();miniBrand.setGravity(Gravity.CENTER);miniBrand.setPadding(4,6,4,5);
+    View navSpace=new View(this);nav.addView(navSpace,new LinearLayout.LayoutParams(dp(1),0,1));
+    LinearLayout miniBrand=column();miniBrand.setGravity(Gravity.CENTER);miniBrand.setPadding(dp(4),dp(6),dp(4),dp(5));
     GradientDrawable miniBg=homeGradient(Color.rgb(5,17,38),Color.rgb(2,10,24),Color.rgb(28,105,190));miniBg.setCornerRadius(14*d);
     miniBrand.setBackground(miniBg);miniBrand.setElevation(5*d);
     TextView miniCrown=homeLabel("♛",27,CYAN,true);miniCrown.getPaint().setShadowLayer(12,0,0,BLUE);miniBrand.addView(miniCrown);
     miniBrand.addView(homeLabel("CoCoS_CLIENT",13,TEXT,true));
     miniBrand.addView(homeLabel("Играйте с комфортом\nи побеждайте!",10,MUTED,false));
     nav.addView(miniBrand,new LinearLayout.LayoutParams(-1,dp(104)));
-    LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-1,1.05f);np.setMargins(0,5,6,4);body.addView(nav,np);
+    LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-1,1.05f);np.setMargins(0,dp(5),dp(6),dp(4));body.addView(nav,np);
     // Main centre: welcome banner, key status, play and quick actions.
-    LinearLayout center=column();center.setPadding(0,5,0,4);
-    LinearLayout welcome=homePanel();welcome.setPadding(16,10,12,8);welcome.setBackground(homeGradient(Color.rgb(8,22,48),Color.rgb(3,12,29),Color.rgb(25,82,150)));welcome.setElevation(7*d);
+    LinearLayout center=column();center.setPadding(0,dp(5),0,dp(4));
+    LinearLayout welcome=homePanel();welcome.setPadding(dp(16),dp(10),dp(12),dp(8));welcome.setBackground(homeGradient(Color.rgb(8,22,48),Color.rgb(3,12,29),Color.rgb(25,82,150)));welcome.setElevation(7*d);
     LinearLayout welcomeRow=row();
     LinearLayout welcomeText=column();welcomeText.setGravity(Gravity.CENTER_VERTICAL);
     TextView welcomeTitle=homeLabel("Добро пожаловать\nв CoCoS_CLIENT!",22,TEXT,true);welcomeTitle.getPaint().setShadowLayer(5,0,0,Color.rgb(0,80,170));welcomeText.addView(welcomeTitle);
@@ -328,54 +328,54 @@ public class MainActivity extends Activity {
         c.restore();
       }
     };
-    welcomeRow.addView(grass,new LinearLayout.LayoutParams(94,-1));
+    welcomeRow.addView(grass,new LinearLayout.LayoutParams(dp(94),-1));
     welcome.addView(welcomeRow,new LinearLayout.LayoutParams(-1,-1));
-    LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(116));wp.setMargins(0,0,0,6);center.addView(welcome,wp);
-    LinearLayout status=homePanel();status.setPadding(13,7,12,6);status.setBackground(homeGradient(Color.rgb(7,22,42),Color.rgb(4,13,27),Color.rgb(25,75,135)));status.setElevation(5*d);
+    LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(116));wp.setMargins(0,0,0,dp(6));center.addView(welcome,wp);
+    LinearLayout status=homePanel();status.setPadding(dp(13),dp(7),dp(12),dp(6));status.setBackground(homeGradient(Color.rgb(7,22,42),Color.rgb(4,13,27),Color.rgb(25,75,135)));status.setElevation(5*d);
     status.addView(homeLabel("⬟  Статус ключа",14,TEXT,true));
     LinearLayout statusRow=row();
     boolean active=hasClientAccess();long expires=prefs.getLong("key_expires_at",0L);
     TextView check=homeLabel(active?"✓":"○",42,active?Color.rgb(35,245,185):MUTED,true);check.setGravity(Gravity.CENTER);if(active)check.getPaint().setShadowLayer(13,0,0,Color.rgb(0,255,185));
-    statusRow.addView(check,new LinearLayout.LayoutParams(92,-1));
+    statusRow.addView(check,new LinearLayout.LayoutParams(dp(92),-1));
     LinearLayout statusText=column();statusText.setGravity(Gravity.CENTER_VERTICAL);
     statusText.addView(homeLabel(active?"Ключ активирован!":"Ключ не активирован",18,active?Color.rgb(20,235,155):MUTED,true));
     String duration=active?(expires==0?"∞  Бессрочный":new java.text.SimpleDateFormat("dd.MM.yyyy",java.util.Locale.getDefault()).format(new Date(expires))):"—";
     statusText.addView(homeLabel("Срок действия:  "+duration,12,TEXT,false));
     statusRow.addView(statusText,new LinearLayout.LayoutParams(0,-1,1));status.addView(statusRow,new LinearLayout.LayoutParams(-1,0,1));
-    LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,dp(91));kp.setMargins(0,0,0,6);center.addView(status,kp);
+    LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,dp(91));kp.setMargins(0,0,0,dp(6));center.addView(status,kp);
     TextView play=button("▶     ИГРАТЬ",true);play.setTextSize(25);play.setBackground(homeGradient(Color.rgb(0,135,255),Color.rgb(0,75,220),Color.rgb(0,195,255)));play.setElevation(12*d);play.getPaint().setShadowLayer(9,0,0,Color.rgb(0,105,255));
-    LinearLayout.LayoutParams playp=new LinearLayout.LayoutParams(-1,dp(52));playp.setMargins(10,4,10,7);center.addView(play,playp);
+    LinearLayout.LayoutParams playp=new LinearLayout.LayoutParams(-1,dp(52));playp.setMargins(dp(10),dp(4),dp(10),dp(7));center.addView(play,playp);
     play.setOnClickListener(v->{if(!requireClientAccess())return;showQuickSetup();});
     LinearLayout shortcuts=row();String[] labels={"◉\nТемы","☷\nНастройки\nинтерфейса","ϟ\nДоп. функции","♛\nО проекте"};
     Runnable[] actions={()->showSettingsHome(),()->showSettingsHome(),()->showMenu(),()->showAbout()};
     for(int i=0;i<labels.length;i++){
       TextView b=button(labels[i],false);b.setTextSize(11);b.setBackground(homeGradient(Color.rgb(8,20,39),Color.rgb(5,13,28),Color.rgb(30,65,108)));
-      b.setElevation(3*d);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(63),1);p.setMargins(3,1,3,0);shortcuts.addView(b,p);
+      b.setElevation(3*d);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(63),1);p.setMargins(dp(3),dp(1),dp(3),0);shortcuts.addView(b,p);
       final int ix=i;b.setOnClickListener(v->actions[ix].run());
     }
     center.addView(shortcuts);
-    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,2.35f);cp.setMargins(0,5,6,4);body.addView(center,cp);
+    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,2.35f);cp.setMargins(0,dp(5),dp(6),dp(4));body.addView(center,cp);
     // Right rail: activation, key instructions, support.
     LinearLayout right=column();right.setPadding(0,5,0,4);
-    LinearLayout activation=homePanel();activation.setPadding(12,8,12,8);activation.setBackground(homeGradient(Color.rgb(8,19,38),Color.rgb(4,12,26),Color.rgb(28,72,125)));activation.setElevation(5*d);
+    LinearLayout activation=homePanel();activation.setPadding(dp(12),dp(8),dp(12),dp(8));activation.setBackground(homeGradient(Color.rgb(8,19,38),Color.rgb(4,12,26),Color.rgb(28,72,125)));activation.setElevation(5*d);
     activation.addView(homeLabel("⚿  Активация ключа",15,TEXT,true));
-    EditText input=new EditText(this);input.setSingleLine(true);input.setTextColor(TEXT);input.setHintTextColor(MUTED);input.setTextSize(13);input.setHint("▤   Введите ключ...");input.setPadding(10,0,10,0);input.setBackground(shape(PANEL2,LINE));
-    LinearLayout.LayoutParams inp=new LinearLayout.LayoutParams(-1,dp(39));inp.setMargins(0,7,0,5);activation.addView(input,inp);
+    EditText input=new EditText(this);input.setSingleLine(true);input.setTextColor(TEXT);input.setHintTextColor(MUTED);input.setTextSize(13);input.setHint("▤   Введите ключ...");input.setPadding(dp(10),0,dp(10),0);input.setBackground(shape(PANEL2,LINE));
+    LinearLayout.LayoutParams inp=new LinearLayout.LayoutParams(-1,dp(39));inp.setMargins(0,dp(7),0,dp(5));activation.addView(input,inp);
     TextView activate=button("✓  Активировать",true);activate.setBackground(homeGradient(Color.rgb(0,132,255),Color.rgb(0,65,205),Color.rgb(0,185,255)));activate.setElevation(7*d);
-    activation.addView(activate,new LinearLayout.LayoutParams(-1,39));
+    activation.addView(activate,new LinearLayout.LayoutParams(-1,dp(39)));
     activate.setOnClickListener(v->{String key=input.getText().toString().trim();if(key.isEmpty()){input.setError("Введите ключ");return;}activate.setEnabled(false);activate.setText("Проверяем…");KeyActivationClient.activate(this,key,(ok,message,expiresAt)->runOnUiThread(()->{activate.setEnabled(true);if(ok){prefs.edit().putBoolean("key_verified",true).putLong("key_expires_at",expiresAt).apply();showHome();}else{activate.setText("✓  Активировать");Toast.makeText(this,message,Toast.LENGTH_LONG).show();}}));});
     right.addView(activation,new LinearLayout.LayoutParams(-1,dp(143)));
-    LinearLayout help=homePanel();help.setPadding(12,8,10,6);help.setBackground(homeGradient(Color.rgb(7,18,36),Color.rgb(4,12,25),Color.rgb(24,68,120)));help.setElevation(4*d);
+    LinearLayout help=homePanel();help.setPadding(dp(12),dp(8),dp(10),dp(6));help.setBackground(homeGradient(Color.rgb(7,18,36),Color.rgb(4,12,25),Color.rgb(24,68,120)));help.setElevation(4*d);
     help.addView(homeLabel("●  Как получить ключ?",14,TEXT,true));
     help.addView(homeLabel("①  Приобрести ключ у владельца\n     проекта",11,MUTED,false));
     help.addView(homeLabel("②  Ввести ключ в поле выше",11,MUTED,false));
     help.addView(homeLabel("③  Нажать «Активировать»",11,MUTED,false));
-    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.setMargins(0,6,0,6);right.addView(help,hp);
-    LinearLayout support=homePanel();support.setPadding(12,7,10,5);support.setBackground(homeGradient(Color.rgb(7,18,36),Color.rgb(4,12,25),Color.rgb(24,68,120)));
+    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.setMargins(0,dp(6),0,dp(6));right.addView(help,hp);
+    LinearLayout support=homePanel();support.setPadding(dp(12),dp(7),dp(10),dp(5));support.setBackground(homeGradient(Color.rgb(7,18,36),Color.rgb(4,12,25),Color.rgb(24,68,120)));
     support.addView(homeLabel("ϟ  Остались вопросы?",14,TEXT,true));
     support.addView(homeLabel("Обратитесь к владельцу проекта\nдля помощи.",11,MUTED,false));
-    right.addView(support,new LinearLayout.LayoutParams(-1,72));
-    LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-1,1.48f);rp.setMargins(0,5,0,4);body.addView(right,rp);
+    right.addView(support,new LinearLayout.LayoutParams(-1,dp(72)));
+    LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-1,1.48f);rp.setMargins(0,dp(5),0,dp(4));body.addView(right,rp);
     shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));
     root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
   }
