@@ -58,7 +58,7 @@ const FEATURES = {
   longjump: { label: "Long Jump", kind: "effect", id: "jump_boost", settings: [{ key: "level", label: "Усиление прыжка (приближение)", type: "slider", min: 1, max: 3, step: 1, default: 2 }] },
   step: { label: "Step", kind: "script", settings: [{ key: "height", label: "Сила преодоления препятствия", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
   spider: { label: "Spider", kind: "script", settings: [{ key: "speed", label: "Сила подъёма у стены", type: "slider", min: 1, max: 5, step: 1, default: 2 }] },
-  noslow: { label: "NoSlow", kind: "client_pending", settings: [{ key: "items", label: "Убирать замедление от предметов", type: "toggle", default: true }] },
+  noslow: { label: "NoSlow", kind: "noslow", settings: [{ key: "items", label: "Компенсация замедления при использовании", type: "toggle", default: true }] },
   // Bedrock camera preset has no Script API movement-speed control; do not expose a fake slider.
   freecam: { label: "FreeCam", kind: "script", settings: [] },
   cameraclip: { label: "Camera Clip", kind: "client_pending", settings: [{ key: "distance", label: "Дальность камеры", type: "slider", min: 2, max: 12, step: 1, default: 6 }] },
@@ -1822,6 +1822,23 @@ system.runInterval(() => {
   }
 }, 2);
 
+// NoSlow: approximate compensation only; never remove an existing Speed effect.
+const noSlowUsing = new Set();
+world.afterEvents.itemStartUse.subscribe(({ source }) => {
+  if (source.typeId === "minecraft:player") noSlowUsing.add(source.id);
+});
+world.afterEvents.itemStopUse.subscribe(({ source }) => noSlowUsing.delete(source.id));
+system.runInterval(() => {
+  for (const player of world.getPlayers()) {
+    if (!noSlowUsing.has(player.id) || !isOn(player, "noslow") || !setting(player, "noslow", "items", true)) continue;
+    try {
+      if (!player.getEffect("speed")) player.addEffect("speed", 6, { amplifier: 0, showParticles: false });
+    } catch (error) {
+      console.warn("[CoCoS NoSlow] " + error);
+    }
+  }
+}, 2);
+
 // KillAura: экспериментальный автоурон ближайшей разрешённой цели в радиусе.
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
@@ -1890,7 +1907,7 @@ system.runInterval(() => {
       let bestDistance = radius;
       for (const candidate of activePlayers) {
         if (candidate.id === player.id || candidate.isValid === false ||
-            candidate.dimension.id !== player.dimension.id) continue;
+            candidate.dimension.id !== player.dimension.id || shouldIgnoreTeammate(player, candidate)) continue;
         const dx = candidate.location.x - origin.x;
         const dy = candidate.location.y - origin.y;
         const dz = candidate.location.z - origin.z;
@@ -1900,13 +1917,16 @@ system.runInterval(() => {
           target = candidate;
         }
       }
-      if (!target || target.isValid === false) continue;
+      if (!target || target.isValid === false || bestDistance < 2) continue;
 
       // Повторно проверяем цель перед чтением скорости: игрок мог выйти или сменить измерение.
       if (target.dimension.id !== player.dimension.id) continue;
 
       // Прогноз по текущей скорости цели, ограниченный для плавного перехвата.
-      const targetVelocity = target.getVelocity();
+      const rawVelocity = target.getVelocity();
+      const velocityLength = Math.hypot(rawVelocity.x, rawVelocity.y, rawVelocity.z);
+      const velocityScale = velocityLength > 3 ? 3 / velocityLength : 1;
+      const targetVelocity = { x: rawVelocity.x * velocityScale, y: rawVelocity.y * velocityScale, z: rawVelocity.z * velocityScale };
       const prediction = setting(player, "elytratarget", "prediction", 75) / 100;
       const height = setting(player, "elytratarget", "height", 0);
       const ahead = setting(player, "elytratarget", "ahead", 3);
