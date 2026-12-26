@@ -112,6 +112,90 @@ public final class BedrockCommandBridge {
     IDS.put("resistance","resistance"); IDS.put("radar","radar");
   }
 
+
+  // Only modules with a real Behavior Pack handler may be enabled from the launcher.
+  // Client-pending/native-render placeholders are intentionally excluded.
+  private static final java.util.Set<String> SUPPORTED_IDS = new java.util.HashSet<>(java.util.Arrays.asList(
+    "hud",
+    "healthhud",
+    "dimensionhud",
+    "positionhud",
+    "radar",
+    "nightvision",
+    "speed",
+    "highjump",
+    "strength",
+    "resistance",
+    "waterbreathing",
+    "slowfall",
+    "healthesp",
+    "waypoints",
+    "teams",
+    "compass",
+    "speedometer",
+    "sessiontimer",
+    "lootradar",
+    "entitycounter",
+    "elytratarget",
+    "triggerbot",
+    "crystalaura",
+    "clicktp",
+    "killaura",
+    "autoarmor",
+    "autototem",
+    "targethud",
+    "armorstatus",
+    "totemcounter",
+    "entityinspector",
+    "lowhealthalert",
+    "breakcounter",
+    "killcounter",
+    "damagetracker",
+    "damageindicator",
+    "tnttimer",
+    "deathcounter",
+    "damagetaken",
+    "inventoryhud",
+    "blockinspector",
+    "playercounter",
+    "combocounter",
+    "targetstreak",
+    "hitrhythm",
+    "immortality",
+    "damageboost",
+    "dpsmeter",
+    "combatlog",
+    "elytrafly",
+    "fly",
+    "sprint",
+    "longjump",
+    "step",
+    "spider",
+    "noslow",
+    "freecam",
+    "esp",
+    "hitcolor",
+    "hitparticles",
+    "nametags",
+    "fullbright",
+    "nofog",
+    "fogcolor",
+    "timechanger",
+    "weatherchanger",
+    "chunkborders",
+    "lightoverlay",
+    "zoom",
+    "blockoutline",
+    "breadcrumbs",
+    "autoeat",
+    "autotool",
+    "autorespawn",
+    "inventorymanager",
+    "antiafk",
+    "configmanager",
+    "modulemanager"
+  ));
+
   private BedrockCommandBridge() {}
 
   /** Copies a supported gameplay-pack setting command for the player to paste in world chat. */
@@ -162,7 +246,8 @@ public final class BedrockCommandBridge {
 
   public static boolean supportsModule(String module) {
     String key = module == null ? "" : module.trim().toLowerCase(Locale.ROOT);
-    return IDS.containsKey(key);
+    String id = IDS.get(key);
+    return id != null && SUPPORTED_IDS.contains(id);
   }
 
   public static boolean copyToggle(Context context, String module, boolean enabled) {
