@@ -608,7 +608,6 @@ public class MainActivity extends Activity {
     else opts=new String[0];
     if(opts.length==0){
       panel.addView(text("Для этого модуля пока нет подключённой игровой реализации. Личные параметры ниже сохраняются в лаунчере и не меняют анимацию в Minecraft до подключения нативного рендер-хука.",12,MUTED));
-     }
     }
     int[] mins=new int[opts.length], maxs=new int[opts.length], steps=new int[opts.length], defaults=new int[opts.length];
     for(int i=0;i<opts.length;i++){
