@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
     ImageView crown=new ImageView(this);crown.setImageResource(R.drawable.cocos_app_icon);
     crown.setScaleType(ImageView.ScaleType.FIT_CENTER);
     crown.setElevation(7*d);
-    header.addView(crown,new LinearLayout.LayoutParams(52,52));
+    header.addView(crown,new LinearLayout.LayoutParams(68,68));
     LinearLayout heading=column();heading.setGravity(Gravity.CENTER_VERTICAL);heading.setPadding(7,0,0,0);
     TextView brand=homeLabel("CoCoS_CLIENT",27,TEXT,true);
     android.text.SpannableString brandSpan=new android.text.SpannableString("CoCoS_CLIENT");
@@ -277,7 +277,7 @@ public class MainActivity extends Activity {
     header.addView(close,new LinearLayout.LayoutParams(38,42));
     minimize.setOnClickListener(v->{moveTaskToBack(true);});
     close.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("CoCoS_CLIENT").setMessage("Закрыть лаунчер?").setNegativeButton("Отмена",null).setPositiveButton("Закрыть",(a,b)->finish()).show());
-    shell.addView(header,new LinearLayout.LayoutParams(-1,61));
+    shell.addView(header,new LinearLayout.LayoutParams(-1,78));
     View topLine=new View(this);topLine.setBackgroundColor(Color.rgb(18,75,145));shell.addView(topLine,new LinearLayout.LayoutParams(-1,1));
     LinearLayout body=row();body.setGravity(Gravity.TOP);
     // Left navigation column.
@@ -298,7 +298,7 @@ public class MainActivity extends Activity {
     TextView miniCrown=homeLabel("♛",27,CYAN,true);miniCrown.getPaint().setShadowLayer(12,0,0,BLUE);miniBrand.addView(miniCrown);
     miniBrand.addView(homeLabel("CoCoS_CLIENT",13,TEXT,true));
     miniBrand.addView(homeLabel("Играйте с комфортом\nи побеждайте!",10,MUTED,false));
-    nav.addView(miniBrand,new LinearLayout.LayoutParams(-1,92));
+    nav.addView(miniBrand,new LinearLayout.LayoutParams(-1,104));
     LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-1,1.05f);np.setMargins(0,5,6,4);body.addView(nav,np);
     // Main centre: welcome banner, key status, play and quick actions.
     LinearLayout center=column();center.setPadding(0,5,0,4);
