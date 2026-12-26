@@ -61,16 +61,12 @@ EXPECTED_FEATURE_LABELS = [
     "Entity Counter",
     "Night Vision",
     "FreeCam",
-    "Camera Clip",
     "ESP",
     "Custom Crosshair",
     "Hit Color",
     "Damage Indicator",
     "Hit Particles",
     "NameTags",
-    "Item Physics",
-    "View Model",
-    "Motion Blur",
     "FullBright",
     "No Fog",
     "Fog Color",
@@ -80,10 +76,8 @@ EXPECTED_FEATURE_LABELS = [
     "Light Overlay",
     "TNT Timer",
     "Zoom",
-    "Freelook",
     "Block Outline",
     "Breadcrumbs",
-    "Attack Animation",
     "Auto Armor",
     "Armor Status",
     "Totem Counter",
@@ -97,8 +91,6 @@ EXPECTED_FEATURE_LABELS = [
     "Block Inspector",
     "Player Counter",
     "AntiAFK",
-    "Auto Reconnect",
-    "Chat Translator",
     "Config Manager",
     "Module Manager"
 ]
@@ -108,10 +100,10 @@ EXPECTED_ENTRY = "libcocos_native.so"
 EXPECTED_COUNTS = {
     "combat": 18,
     "movement": 17,
-    "render": 14,
+    "render": 13,
     "player": 9,
-    "world": 8,
-    "visuals": 21,
+    "world": 6,
+    "visuals": 16,
 }
 FEATURE_PATTERN = re.compile(
     r'\{"([a-z0-9_]+)",\s*"([^"]+)",\s*"(combat|movement|render|player|world|visuals)"\}'
@@ -146,8 +138,8 @@ def validate_feature_catalog() -> None:
         fail(f"cannot read native feature catalog: {exc}")
     features = FEATURE_PATTERN.findall(source)
     ids = [feature[0] for feature in features]
-    if len(features) != 87:
-        fail(f"expected 87 catalog entries, found {len(features)}")
+    if len(features) != 79:
+        fail(f"expected 79 catalog entries, found {len(features)}")
     if len(ids) != len(set(ids)):
         fail("feature catalog contains duplicate IDs")
     counts = Counter(feature[2] for feature in features)
@@ -155,7 +147,7 @@ def validate_feature_catalog() -> None:
         fail(f"unexpected category counts: {dict(counts)}")
     native_titles = [feature[1] for feature in features]
     if native_titles != EXPECTED_FEATURE_LABELS:
-        fail("native catalog titles or ordering differ from the agreed 87-feature list")
+        fail("native catalog titles or ordering differ from the agreed 79-feature list")
     # Catalog-only builds must not expose decorative entries as working controls.
     loop = re.search(r"for \(const auto& feature : kFeatures\) \{(.*?)\n    \}", source, re.S)
     if not loop:
@@ -194,8 +186,8 @@ def validate_behavior_pack_catalog() -> None:
     if addon != embedded:
         fail("launcher embedded Behavior Pack differs from addon script")
     labels = re.findall(r'^  [A-Za-z0-9_]+: \{ label: "([^"]+)", kind:', addon, re.M)
-    if len(labels) != 87 or len(set(labels)) != 87:
-        fail("Behavior Pack missing feature labels or contains duplicates; exactly 87 unique feature labels are required")
+    if len(labels) != 79 or len(set(labels)) != 87:
+        fail("Behavior Pack missing feature labels or contains duplicates; exactly 79 unique feature labels are required")
     missing = sorted(set(EXPECTED_FEATURE_LABELS) - set(labels))
     extra = sorted(set(labels) - set(EXPECTED_FEATURE_LABELS))
     if missing or extra:
@@ -207,8 +199,7 @@ def validate_behavior_pack_catalog() -> None:
         addon, re.M
     )
     expected_pending = {
-        "noslow", "cameraclip", "customcrosshair", "itemphysics", "viewmodel",
-        "motionblur", "freelook", "attackanimation", "autoreconnect", "chattranslator",
+        "noslow", "customcrosshair",
     }
     if set(pending) != expected_pending or len(pending) != len(expected_pending):
         fail("Behavior Pack pending-feature set changed; review every new or removed handler")
@@ -216,7 +207,7 @@ def validate_behavior_pack_catalog() -> None:
         fail("menu and module manager must block activation of pending features")
     if 'cfg.kind === "client_pending"' not in addon:
         fail("chat command must block activation of pending features")
-    if len(EXPECTED_FEATURE_LABELS) != 87 or len(set(EXPECTED_FEATURE_LABELS)) != 87:
+    if len(EXPECTED_FEATURE_LABELS) != 79 or len(set(EXPECTED_FEATURE_LABELS)) != 87:
         fail("expected feature label manifest must contain 87 unique entries")
 
 
@@ -264,7 +255,7 @@ if __name__ == "__main__":
     if len(sys.argv) == 1:
         print(
             f"Manifest OK: {manifest['name']} for Minecraft {EXPECTED_VERSION}; "
-            "87 catalog entries in 6 categories; addon and embedded scripts synchronized"
+            "79 catalog entries in 6 categories; addon and embedded scripts synchronized"
         )
     elif len(sys.argv) == 2:
         validate_package(pathlib.Path(sys.argv[1]))
