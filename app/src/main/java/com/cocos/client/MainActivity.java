@@ -253,9 +253,9 @@ public class MainActivity extends Activity {
     root.setBackground(frame);root.setElevation(8*d);setContentView(root);
     HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setFillViewport(true);scroll.setHorizontalScrollBarEnabled(false);
     LinearLayout shell=column();shell.setPadding(5,3,5,3);
-    // Keep the three-column launcher layout from compressing into overlapping cards on narrow phones.
-    // The HorizontalScrollView exposes the full layout horizontally instead of squeezing its children.
-    shell.setMinimumWidth((int)(1050*d));
+    // Fit the complete three-column launcher to the actual screen width.
+    // Do not impose a huge dp minimum: that made most of the launcher scroll off-screen on phones.
+    shell.setMinimumWidth(getResources().getDisplayMetrics().widthPixels);
     scroll.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
     // Header: exact hierarchy from the supplied launcher reference.
     LinearLayout header=row();header.setPadding(10,0,8,0);
