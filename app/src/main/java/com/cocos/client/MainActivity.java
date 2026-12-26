@@ -253,11 +253,10 @@ public class MainActivity extends Activity {
     GradientDrawable frame=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{Color.rgb(4,13,31),BG,Color.rgb(2,8,19)});
     frame.setCornerRadius(20*d);frame.setStroke(Math.max(1,(int)(1.4f*d)),Color.rgb(30,105,190));
     root.setBackground(frame);root.setElevation(8*d);setContentView(root);
-    HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setFillViewport(true);scroll.setHorizontalScrollBarEnabled(false);
+    android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(true);
     LinearLayout shell=column();shell.setPadding(dp(3),dp(1),dp(3),dp(1));
-    // Fit the complete three-column launcher to the actual screen width.
-    // Do not impose a huge dp minimum: that made most of the launcher scroll off-screen on phones.
-    shell.setMinimumWidth(getResources().getDisplayMetrics().widthPixels);
+    // Phone-first layout: stack sections vertically to avoid horizontal clipping.
+    shell.setMinimumWidth(0);
     scroll.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
     // Header: exact hierarchy from the supplied launcher reference.
     LinearLayout header=row();header.setPadding(dp(7),0,dp(5),0);
@@ -284,7 +283,7 @@ public class MainActivity extends Activity {
     LinearLayout leftMain=column();
     leftMain.addView(header,new LinearLayout.LayoutParams(-1,dp(48)));
     View topLine=new View(this);topLine.setBackgroundColor(Color.rgb(18,75,145));leftMain.addView(topLine,new LinearLayout.LayoutParams(-1,1));
-    LinearLayout workspace=row();workspace.setGravity(Gravity.TOP);
+    LinearLayout workspace=column();workspace.setGravity(Gravity.TOP);
     LinearLayout body=row();body.setGravity(Gravity.TOP);
     // Left navigation column.
     LinearLayout nav=column();nav.setPadding(dp(5),dp(3),dp(5),dp(3));nav.setBackground(homeGradient(Color.rgb(7,17,34),Color.rgb(4,12,25),LINE));nav.setElevation(5*d);
@@ -375,9 +374,9 @@ public class MainActivity extends Activity {
     }
     center.addView(shortcuts);
     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,2.35f);cp.setMargins(0,dp(5),dp(6),dp(4));body.addView(center,cp);
-    leftMain.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-    LinearLayout.LayoutParams leftMainParams=new LinearLayout.LayoutParams(0,-1,3.53f);
-    leftMainParams.setMargins(0,0,dp(7),0);workspace.addView(leftMain,leftMainParams);
+    leftMain.addView(body,new LinearLayout.LayoutParams(-1,dp(310)));
+    LinearLayout.LayoutParams leftMainParams=new LinearLayout.LayoutParams(-1,-2);
+    leftMainParams.setMargins(0,0,0,dp(8));workspace.addView(leftMain,leftMainParams);
     // Right rail: activation, key instructions, support.
     LinearLayout right=column();right.setPadding(0,dp(1),0,dp(1));
     LinearLayout activation=homePanel();activation.setPadding(dp(12),dp(8),dp(12),dp(8));activation.setBackground(homeGradient(Color.rgb(8,19,38),Color.rgb(4,12,26),Color.rgb(28,72,125)));activation.setElevation(5*d);
@@ -393,14 +392,15 @@ public class MainActivity extends Activity {
     help.addView(homeLabel("①  Приобрести ключ у владельца\n     проекта",11,MUTED,false));
     help.addView(homeLabel("②  Ввести ключ в поле выше",11,MUTED,false));
     help.addView(homeLabel("③  Нажать «Активировать»",11,MUTED,false));
-    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.setMargins(0,dp(6),0,dp(6));right.addView(help,hp);
+    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(118));hp.setMargins(0,dp(6),0,dp(6));right.addView(help,hp);
     LinearLayout support=homePanel();support.setPadding(dp(12),dp(7),dp(10),dp(5));support.setBackground(homeGradient(Color.rgb(7,18,36),Color.rgb(4,12,25),Color.rgb(24,68,120)));
     support.addView(homeLabel("ϟ  Остались вопросы?",14,TEXT,true));
     support.addView(homeLabel("Обратитесь к владельцу проекта\nдля помощи.",11,MUTED,false));
     right.addView(support,new LinearLayout.LayoutParams(-1,dp(56)));
-    LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-1,1.48f);
-    rp.setMargins(0,dp(1),0,dp(4));workspace.addView(right,rp);
-    shell.addView(workspace,new LinearLayout.LayoutParams(-1,0,1));
+    LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);
+    rp.setMargins(0,dp(2),0,dp(12));workspace.addView(right,rp);
+    shell.addView(workspace,new LinearLayout.LayoutParams(-1,-2));
+    scroll.addView(shell,new android.widget.ScrollView.LayoutParams(-1,-2));
     root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
   }
   // Responsive phone layout: never squeeze three desktop columns into a narrow display.
