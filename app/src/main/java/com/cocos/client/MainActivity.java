@@ -321,14 +321,28 @@ public class MainActivity extends Activity {
         float x=(w-u*1.45f)/2f,y=(h-u*1.35f)/2f;
         c.save();c.translate(x,y);
         p.setShadowLayer(12*d,0,0,Color.rgb(0,100,255));
-        face(c,0xFF55B93F,0,u*.25f,u*.95f,0,u*1.55f,u*.32f,u*.60f,u*.60f);
+        // Pixel-textured Minecraft-style grass block: top turf, thin grass rim and dirt sides.
+        face(c,0xFF63C847,0,u*.25f,u*.95f,0,u*1.55f,u*.32f,u*.60f,u*.60f);
         p.clearShadowLayer();
-        face(c,0xFF317A32,0,u*.25f,u*.60f,u*.60f,u*.60f,u*1.55f,0,u*.95f);
-        face(c,0xFF68442D,0,u*.25f,u*.60f,u*.60f,u*.60f,u*1.55f,0,u*1.18f);
-        face(c,0xFF8B5B3B,u*.60f,u*.60f,u*1.55f,u*.32f,u*1.55f,u*1.08f,u*.60f,u*1.35f);
-        for(int row=0;row<4;row++)for(int col=0;col<4;col++){
-          p.setColor(((row+col)%3==0)?0xFF70D34C:0xFF4CAF3E);
-          c.drawRect(col*u*.14f,row*u*.07f,col*u*.14f+u*.13f,row*u*.07f+u*.06f,p);
+        face(c,0xFF347A32,0,u*.25f,u*.60f,u*.60f,u*.60f,u*1.55f,0,u*.95f);
+        face(c,0xFF6D482F,0,u*.25f,u*.60f,u*.60f,u*.60f,u*1.55f,0,u*1.18f);
+        face(c,0xFF895638,u*.60f,u*.60f,u*1.55f,u*.32f,u*1.55f,u*1.08f,u*.60f,u*1.35f);
+        // Mottled square pixels on the top face.
+        int[] turf={0xFF4EAD37,0xFF70D34B,0xFF5DBB3D,0xFF3F9630,0xFF83D957};
+        for(int yy=0;yy<7;yy++)for(int xx=0;xx<7;xx++){
+          p.setColor(turf[(xx*7+yy*3+xx*yy)%turf.length]);
+          float px=xx*u*.085f, py=yy*u*.045f;
+          c.drawRect(px,py,px+u*.083f,py+u*.043f,p);
+        }
+        // Dirt pixels on both visible sides.
+        int[] dirt={0xFF583923,0xFF9A6946,0xFF75482D,0xFF684129,0xFFAA7951};
+        for(int yy=0;yy<5;yy++)for(int xx=0;xx<4;xx++){
+          p.setColor(dirt[(xx*3+yy*2+xx*yy)%dirt.length]);
+          float px=xx*u*.145f, py=u*.66f+yy*u*.105f;
+          c.drawRect(px,py,px+u*.13f,py+u*.095f,p);
+          p.setColor(dirt[(xx*2+yy*3+1)%dirt.length]);
+          float rx=u*.62f+xx*u*.145f;
+          c.drawRect(rx,py,rx+u*.13f,py+u*.095f,p);
         }
         c.restore();
       }
@@ -581,31 +595,32 @@ public class MainActivity extends Activity {
     if(!requireClientAccess()) return;
     page("CLIENT MENU");
     LinearLayout content=row(); content.setGravity(Gravity.TOP);
-    LinearLayout nav=column();nav.setPadding(4,4,4,4);nav.setBackground(shape(PANEL,LINE));
+    LinearLayout nav=column();nav.setPadding(dp(5),dp(5),dp(5),dp(5));nav.setBackground(shape(PANEL,LINE));
     String[] symbols={"⚔","➤","◉","✦","♟","⚙"};
     for(int i=0;i<cats.length;i++){
       final int ix=i;TextView tab=button(symbols[i]+"  "+cats[i]+"  ›",category==i);
-      LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(145,48);tp.setMargins(0,3,0,3);nav.addView(tab,tp);
+      tab.setTextSize(12);
+      LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp(126),dp(39));tp.setMargins(0,dp(2),0,dp(2));nav.addView(tab,tp);
       tab.setOnClickListener(v->{category=ix;showMenu();});
     }
     LinearLayout identity=column();identity.setGravity(Gravity.CENTER);
-    LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.setMargins(2,14,2,8);nav.addView(identity,ip);
+    LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.setMargins(dp(2),dp(9),dp(2),dp(5));nav.addView(identity,ip);
     ImageView avatar=new ImageView(this);avatar.setImageResource(R.drawable.cocos_app_icon);
     avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
-    identity.addView(avatar,new LinearLayout.LayoutParams(78,78));
+    identity.addView(avatar,new LinearLayout.LayoutParams(dp(58),dp(58)));
     TextView brand=text("CoCoS_CLIENT",14,CYAN);brand.setTypeface(null,Typeface.BOLD);brand.setGravity(Gravity.CENTER);
-    identity.addView(brand,new LinearLayout.LayoutParams(-1,30));
-    content.addView(nav,new LinearLayout.LayoutParams(150,-1));
-    LinearLayout list=column();list.setPadding(7,4,7,4);list.setBackground(shape(PANEL,LINE));
+    identity.addView(brand,new LinearLayout.LayoutParams(-1,dp(24)));
+    content.addView(nav,new LinearLayout.LayoutParams(dp(132),-1));
+    LinearLayout list=column();list.setPadding(dp(5),dp(3),dp(5),dp(3));list.setBackground(shape(PANEL,LINE));
     ScrollView scroll=new ScrollView(this);scroll.addView(list);
     for(String n:names[category]){
-      LinearLayout item=row();item.setPadding(8,0,8,0);item.setBackground(shape(PANEL2,LINE));
-      LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,42);rp.setMargins(0,2,0,2);list.addView(item,rp);
-      TextView label=text("◇  "+n,13,TEXT);item.addView(label,new LinearLayout.LayoutParams(0,-1,1));
+      LinearLayout item=row();item.setPadding(dp(6),0,dp(6),0);item.setBackground(shape(PANEL2,LINE));
+      LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(36));rp.setMargins(0,dp(2),0,dp(2));list.addView(item,rp);
+      TextView label=text("◇  "+n,12,TEXT);item.addView(label,new LinearLayout.LayoutParams(0,-1,1));
       // Never present a clipboard-only or unsupported module as an active game feature.
       boolean supported=BedrockCommandBridge.supportsModule(n);
       if(!supported) label.setTextColor(MUTED);
-      TextView shortcut=text(supported?"▣":"—",20,supported?CYAN:MUTED); shortcut.setGravity(Gravity.CENTER); item.addView(shortcut,new LinearLayout.LayoutParams(34,-1));
+      TextView shortcut=text(supported?"▣":"—",20,supported?CYAN:MUTED); shortcut.setGravity(Gravity.CENTER); item.addView(shortcut,new LinearLayout.LayoutParams(dp(27),-1));
       shortcut.setEnabled(supported);
       shortcut.setOnClickListener(v->{if(supported)createModuleShortcut(n);});
       Switch sw=new Switch(this);sw.setButtonTintList(null);sw.setEnabled(supported);sw.setChecked(supported && prefs.getBoolean("module_"+n,false));
@@ -616,17 +631,17 @@ public class MainActivity extends Activity {
         if(!sent){sw.setOnCheckedChangeListener(null);sw.setChecked(false);sw.setOnCheckedChangeListener((v2,on2)->{boolean ok=BedrockCommandBridge.copyToggle(this,n,on2);prefs.edit().putBoolean("module_"+n,ok&&on2).apply();});}
       });item.addView(sw);
       TextView arrow=text("›",25,CYAN);arrow.setGravity(Gravity.CENTER);
-      item.addView(arrow,new LinearLayout.LayoutParams(34,-1));
+      item.addView(arrow,new LinearLayout.LayoutParams(dp(25),-1));
       arrow.setOnClickListener(v->showModuleSettings(n));
       label.setOnClickListener(v->showModuleSettings(n));
     }
     content.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
-    LinearLayout details=column();details.setPadding(12,10,12,10);details.setBackground(shape(PANEL,LINE));
+    LinearLayout details=column();details.setPadding(dp(9),dp(8),dp(9),dp(8));details.setBackground(shape(PANEL,LINE));
     details.addView(text("Module Settings",19,CYAN));
     details.addView(text("Выбери модуль, чтобы открыть его параметры.",13,MUTED));
     content.addView(details,new LinearLayout.LayoutParams(0,-1,1));
     root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-    TextView back=button("←  НАЗАД К ЛАУНЧЕРУ",false);root.addView(back,new LinearLayout.LayoutParams(-1,38));back.setOnClickListener(v->showHome());
+    TextView back=button("←  НАЗАД К ЛАУНЧЕРУ",false);back.setTextSize(12);root.addView(back,new LinearLayout.LayoutParams(-1,dp(34)));back.setOnClickListener(v->showHome());
   }
   @Override public boolean onKeyDown(int keyCode, android.view.KeyEvent event){
     if(hasClientAccess()){
