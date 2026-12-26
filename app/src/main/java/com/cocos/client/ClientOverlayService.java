@@ -175,86 +175,188 @@ public class ClientOverlayService extends Service {
     });
     new AlertDialog.Builder(this).setTitle(name).setView(box).setPositiveButton("Готово",null).show();
   }
+  private int px(float dp){return (int)(dp*getResources().getDisplayMetrics().density+0.5f);}
+  private GradientDrawable panelShape(int color,int stroke,float radius){
+    GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(px(radius));
+    d.setStroke(Math.max(1,px(1)),stroke);return d;
+  }
+  private TextView menuText(String value,int size,int color,boolean bold){
+    TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
+    t.setGravity(Gravity.CENTER_VERTICAL);t.setIncludeFontPadding(false);
+    if(bold)t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+    return t;
+  }
+  private View glowLine(){
+    View v=new View(this);v.setBackgroundColor(0xAA278DFF);return v;
+  }
   private void showOverlay(){
     applyTheme();
-    float density=getResources().getDisplayMetrics().density;
-    LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(9,7,9,7);
-    GradientDrawable outer=shape(bg);outer.setCornerRadius(20*density);outer.setStroke((int)(1.5f*density),cyan);
-    root.setBackground(outer);root.setElevation(14*density);
+    final float density=getResources().getDisplayMetrics().density;
+    final int sw=getResources().getDisplayMetrics().widthPixels;
+    final int sh=getResources().getDisplayMetrics().heightPixels;
+    final int outerW=(int)(sw*.91f);
+    final int outerH=Math.min((int)(sh*.90f),(int)(outerW*.455f));
+    final int pad=px(7);
+    LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
+    root.setPadding(pad,pad,pad,pad);root.setClipToPadding(false);
+    GradientDrawable outer=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+      new int[]{0xE90A1B3A,0xE9051229,0xE9020B1C});
+    outer.setCornerRadius(px(18));outer.setStroke(px(1.5f),0xFF267BFF);
+    root.setBackground(outer);root.setElevation(px(16));
+    root.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
     LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
-    TextView title=label("🥥  CoCoS_Client",17);title.setTextColor(cyan);title.setTypeface(null,Typeface.BOLD);
-    header.addView(title,new LinearLayout.LayoutParams(0,(int)(34*density),1));
-    TextView stats=label("FPS: —    Ping: —",11);stats.setTextColor(white);header.addView(stats);
-    TextView settings=label("⚙",22);settings.setTextColor(cyan);header.addView(settings,new LinearLayout.LayoutParams((int)(40*density),(int)(34*density)));
-    TextView close=label("×",25);close.setTextColor(white);header.addView(close,new LinearLayout.LayoutParams((int)(32*density),(int)(34*density)));
-    root.addView(header);
-    View separator=new View(this);separator.setBackgroundColor(cyan);root.addView(separator,new LinearLayout.LayoutParams(-1,(int)(1*density)));
-    LinearLayout content=new LinearLayout(this);content.setGravity(Gravity.TOP);content.setOrientation(LinearLayout.HORIZONTAL);
-    LinearLayout player= new LinearLayout(this);player.setOrientation(1);player.setGravity(Gravity.CENTER_HORIZONTAL);player.setPadding(6,8,6,8);player.setBackground(shape(panel));
-    TextView playerTitle=label("Игрок:\\nSteve",13);playerTitle.setTextColor(white);player.addView(playerTitle);
-    TextView avatar=label("🧍",48);avatar.setTextColor(cyan);player.addView(avatar,new LinearLayout.LayoutParams(-1,(int)(100*density)));
-    TextView aura=label("Aura: 5 m",12);aura.setTextColor(white);player.addView(aura);
-    content.addView(player,new LinearLayout.LayoutParams((int)(88*density),-1));
-    String[] groupNames={"⚔  Combat","🏃  Movement","◉  Render","♟  Player","◎  World"};
-    String[][] groups=menuGroups();
-    HorizontalScrollView horizontal=new HorizontalScrollView(this);horizontal.setHorizontalScrollBarEnabled(false);
+    header.setPadding(px(7),0,px(5),0);
+    TextView coconut=menuText("🥥",24,Color.WHITE,true);
+    coconut.setGravity(Gravity.CENTER);coconut.setShadowLayer(px(10),0,0,0xFF087BFF);
+    header.addView(coconut,new LinearLayout.LayoutParams(px(43),-1));
+    LinearLayout brandBox=new LinearLayout(this);brandBox.setOrientation(LinearLayout.VERTICAL);
+    TextView brand=menuText("CoCoS_Client ᵛ¹",18,0xFF72A9FF,true);
+    brand.setShadowLayer(px(7),0,0,0xFF126BFF);brandBox.addView(brand);
+    brandBox.addView(menuText("v1.0 | Android 12+",10,0xFFD2DFF8,false));
+    header.addView(brandBox,new LinearLayout.LayoutParams(0,-2,1));
+    TextView stats=menuText("FPS: 60     ▮▮▮  Ping: —",12,Color.WHITE,true);
+    header.addView(stats,new LinearLayout.LayoutParams(-2,-1));
+    TextView settings=menuText("⚙",23,0xFFBFD8FF,true);settings.setGravity(Gravity.CENTER);
+    header.addView(settings,new LinearLayout.LayoutParams(px(43),-1));
+    root.addView(header,new LinearLayout.LayoutParams(-1,px(43)));
+    root.addView(glowLine(),new LinearLayout.LayoutParams(-1,px(1)));
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.HORIZONTAL);
+    content.setGravity(Gravity.TOP);content.setPadding(0,px(4),0,px(4));
+    final int contentWidth=outerW-pad*2;
+    final int playerWidth=(int)(contentWidth*.17f);
+    LinearLayout player=new LinearLayout(this);player.setOrientation(LinearLayout.VERTICAL);
+    player.setGravity(Gravity.CENTER_HORIZONTAL);player.setPadding(px(5),px(5),px(5),px(5));
+    player.setBackground(panelShape(0xD9071831,0xFF287DFF,13));
+    TextView playerTitle=menuText("Игрок:\nSteve",14,Color.WHITE,true);playerTitle.setGravity(Gravity.CENTER);
+    player.addView(playerTitle,new LinearLayout.LayoutParams(-1,px(42)));
+    View playerRule=glowLine();player.addView(playerRule,new LinearLayout.LayoutParams(-1,px(1)));
+    View steve=new View(this){
+      final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+      void rect(Canvas c,int color,float l,float t,float r,float b){p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawRect(l,t,r,b,p);}
+      @Override protected void onDraw(Canvas c){
+        super.onDraw(c);float unit=Math.min(getWidth()/10f,getHeight()/16f);float ox=(getWidth()-unit*10)/2f,oy=(getHeight()-unit*16)/2f;
+        c.save();c.translate(ox,oy);
+        int skin=0xFFB98260,shadow=0xFF87563F,shirt=0xFF168C91,pants=0xFF343D9B,hair=0xFF493025;
+        rect(c,0xFF6E4632,2*unit,unit,8*unit,7*unit);
+        rect(c,hair,2*unit,unit,8*unit,2.2f*unit);rect(c,hair,2*unit,2*unit,3*unit,4*unit);rect(c,hair,7*unit,2*unit,8*unit,4*unit);
+        rect(c,skin,3*unit,2*unit,7*unit,6*unit);rect(c,0xFF252C36,3.2f*unit,3.4f*unit,4.2f*unit,4*unit);rect(c,0xFF252C36,5.8f*unit,3.4f*unit,6.8f*unit,4*unit);
+        rect(c,0xFF6B382E,4.4f*unit,5*unit,5.8f*unit,5.5f*unit);
+        rect(c,shirt,2*unit,7*unit,8*unit,12*unit);rect(c,0xFF0B646E,unit,7.5f*unit,2.5f*unit,12*unit);rect(c,0xFF0B646E,7.5f*unit,7.5f*unit,9*unit,12*unit);
+        rect(c,skin,unit,8*unit,2.5f*unit,11.8f*unit);rect(c,skin,7.5f*unit,8*unit,9*unit,11.8f*unit);
+        rect(c,pants,2.3f*unit,12*unit,4.8f*unit,15*unit);rect(c,pants,5.2f*unit,12*unit,7.7f*unit,15*unit);
+        rect(c,0xFF343434,2.3f*unit,15*unit,4.8f*unit,16*unit);rect(c,0xFF343434,5.2f*unit,15*unit,7.7f*unit,16*unit);
+        c.restore();
+      }
+    };
+    LinearLayout.LayoutParams steveP=new LinearLayout.LayoutParams(-1,0,1);steveP.setMargins(0,px(7),0,px(5));player.addView(steve,steveP);
+    TextView aura=menuText("◎ Aura: 5 m",12,Color.WHITE,true);aura.setGravity(Gravity.CENTER);
+    player.addView(aura,new LinearLayout.LayoutParams(-1,px(30)));
+    content.addView(player,new LinearLayout.LayoutParams(playerWidth,-1));
     LinearLayout columns=new LinearLayout(this);columns.setOrientation(LinearLayout.HORIZONTAL);
-    for(int g=0;g<groups.length;g++){
-      LinearLayout column=new LinearLayout(this);column.setOrientation(1);column.setPadding(5,4,5,4);column.setBackground(shape(panel));
-      LinearLayout.LayoutParams colp=new LinearLayout.LayoutParams((int)(118*density),-1);colp.setMargins((int)(4*density),0,(int)(2*density),0);
-      TextView heading=label(groupNames[g],13);heading.setTextColor(cyan);heading.setTypeface(null,Typeface.BOLD);
-      column.addView(heading,new LinearLayout.LayoutParams(-1,(int)(34*density)));
-      View rule=new View(this);rule.setBackgroundColor(cyan);column.addView(rule,new LinearLayout.LayoutParams(-1,(int)(1*density)));
-      ScrollView listScroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);
+    String[][] source=menuGroups();
+    String[][] groups={source[0],source[1],merge(source[2],source[3]),source[4],source[5]};
+    String[] groupNames={"⚔  Combat","🏃  Movement","◉  Render","♟  Player","◎  World"};
+    int gap=px(4),remaining=contentWidth-playerWidth-px(5)*5;
+    int colWidth=(remaining-gap*4)/5;
+    for(int g=0;g<5;g++){
+      LinearLayout column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
+      column.setPadding(px(5),px(3),px(5),px(3));
+      column.setBackground(panelShape(0xD9071831,0xFF246BCB,13));
+      LinearLayout.LayoutParams colp=new LinearLayout.LayoutParams(colWidth,-1);
+      colp.setMargins(px(4),0,0,0);
+      TextView heading=menuText(groupNames[g],14,0xFF76A9FF,true);
+      heading.setGravity(Gravity.CENTER);heading.setShadowLayer(px(5),0,0,0xFF146EFF);
+      column.addView(heading,new LinearLayout.LayoutParams(-1,px(34)));
+      column.addView(glowLine(),new LinearLayout.LayoutParams(-1,px(1)));
+      ScrollView listScroll=new ScrollView(this);listScroll.setFillViewport(false);
+      listScroll.setVerticalScrollBarEnabled(false);
+      LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
       for(String name:groups[g]){
-        TextView item=label(name+"   ›",12);item.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);item.setPadding(5,0,2,0);
-        item.setTextColor(BedrockCommandBridge.supportsModule(name)?white:Color.rgb(125,145,165));
-        list.addView(item,new LinearLayout.LayoutParams(-1,(int)(30*density)));
-        View divider=new View(this);divider.setBackgroundColor(0x553A8DEB);list.addView(divider,new LinearLayout.LayoutParams(-1,1));
-        item.setOnClickListener(v->openModuleSettings(name));
+        LinearLayout itemRow=new LinearLayout(this);itemRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView item=menuText(name,12,BedrockCommandBridge.supportsModule(name)?Color.WHITE:0xFFB9C8DD,false);
+        item.setPadding(px(4),0,0,0);itemRow.addView(item,new LinearLayout.LayoutParams(0,px(29),1));
+        TextView arrow=menuText("›",22,0xFF6DA5FF,true);arrow.setGravity(Gravity.CENTER);
+        itemRow.addView(arrow,new LinearLayout.LayoutParams(px(20),px(29)));
+        itemRow.setOnClickListener(v->openModuleSettings(name));
+        list.addView(itemRow,new LinearLayout.LayoutParams(-1,px(29)));
+        View divider=new View(this);divider.setBackgroundColor(0x553D8DFF);list.addView(divider,new LinearLayout.LayoutParams(-1,px(1)));
       }
       listScroll.addView(list);column.addView(listScroll,new LinearLayout.LayoutParams(-1,0,1));
       columns.addView(column,colp);
     }
-    horizontal.addView(columns);content.addView(horizontal,new LinearLayout.LayoutParams(0,-1,1));
+    content.addView(columns,new LinearLayout.LayoutParams(0,-1,1));
     root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-    LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);
-    EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(white);search.setHintTextColor(Color.LTGRAY);search.setHint("⌕  Поиск...");search.setTextSize(12);search.setPadding(8,0,8,0);search.setBackground(shape(panel));
-    footer.addView(search,new LinearLayout.LayoutParams(0,(int)(38*density),1));
-    TextView theme=label("●  ●  ●",15);theme.setTextColor(cyan);footer.addView(theme,new LinearLayout.LayoutParams((int)(82*density),(int)(38*density)));
-    TextView hud=label("HUD  ›",12);hud.setTextColor(white);footer.addView(hud,new LinearLayout.LayoutParams((int)(65*density),(int)(38*density)));
-    root.addView(footer,new LinearLayout.LayoutParams(-1,(int)(40*density)));
+    LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);footer.setPadding(px(5),px(2),px(5),0);
+    EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(Color.WHITE);
+    search.setHintTextColor(0xFF91A9CC);search.setHint("⌕  Поиск...");search.setTextSize(13);
+    search.setPadding(px(10),0,px(7),0);search.setBackground(panelShape(0xE9081830,0xFF1F65B8,24));
+    footer.addView(search,new LinearLayout.LayoutParams((int)(contentWidth*.24f),px(38)));
+    LinearLayout themeDots=new LinearLayout(this);themeDots.setGravity(Gravity.CENTER);themeDots.setPadding(px(5),0,px(5),0);
+    String[] themes={"white","black","cyan","blue","green","lime","rainbow"};
+    int[] dotColors={Color.WHITE,Color.BLACK,0xFF275BFF,0xFF287DFF,0xFF23CE79,0xFFB6EF36,0xFFD64BFF};
+    for(int i=0;i<themes.length;i++){
+      final String themeName=themes[i];
+      View dot=new View(this);GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(dotColors[i]);circle.setStroke(px(1),0xFF9CB8E8);dot.setBackground(circle);
+      LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(px(17),px(17));dp.setMargins(px(4),0,px(4),0);themeDots.addView(dot,dp);
+      dot.setOnClickListener(v->{getSharedPreferences("cocos_settings",0).edit().putString("ui_theme",themeName).apply();showOverlayRefresh();});
+    }
+    footer.addView(themeDots,new LinearLayout.LayoutParams(0,px(38),1));
+    TextView menuSettings=menuText("⚙  Настройки  ›",14,0xFF061A42,true);
+    menuSettings.setGravity(Gravity.CENTER);menuSettings.setBackground(panelShape(0xFF4E91FF,0xFF83C8FF,24));
+    footer.addView(menuSettings,new LinearLayout.LayoutParams((int)(contentWidth*.19f),px(38)));
+    TextView hud=menuText("HUD  ›",13,Color.WHITE,true);hud.setGravity(Gravity.CENTER);
+    hud.setBackground(panelShape(0xE9061830,0xFF246BCB,24));
+    LinearLayout.LayoutParams hudP=new LinearLayout.LayoutParams((int)(contentWidth*.13f),px(38));hudP.setMargins(px(7),0,0,0);footer.addView(hud,hudP);
+    root.addView(footer,new LinearLayout.LayoutParams(-1,px(43)));
     search.addTextChangedListener(new android.text.TextWatcher(){
       public void beforeTextChanged(CharSequence c,int st,int count,int after){}
       public void onTextChanged(CharSequence c,int st,int before,int count){
         String q=c.toString().trim().toLowerCase(java.util.Locale.ROOT);
         for(int g=0;g<columns.getChildCount();g++){
           LinearLayout col=(LinearLayout)columns.getChildAt(g);ScrollView sc=(ScrollView)col.getChildAt(2);LinearLayout list=(LinearLayout)sc.getChildAt(0);
-          for(int j=0;j<list.getChildCount();j+=2){View v=list.getChildAt(j);if(v instanceof TextView)v.setVisibility(q.isEmpty()||((TextView)v).getText().toString().toLowerCase(java.util.Locale.ROOT).contains(q)?View.VISIBLE:View.GONE);if(j+1<list.getChildCount())list.getChildAt(j+1).setVisibility(q.isEmpty()||((TextView)v).getText().toString().toLowerCase(java.util.Locale.ROOT).contains(q)?View.VISIBLE:View.GONE);}
+          for(int j=0;j<list.getChildCount();j+=2){
+            View v=list.getChildAt(j);boolean visible=q.isEmpty()||((LinearLayout)v).getChildAt(0) instanceof TextView && ((TextView)((LinearLayout)v).getChildAt(0)).getText().toString().toLowerCase(java.util.Locale.ROOT).contains(q);
+            v.setVisibility(visible?View.VISIBLE:View.GONE);if(j+1<list.getChildCount())list.getChildAt(j+1).setVisibility(visible?View.VISIBLE:View.GONE);
+          }
         }
       }
       public void afterTextChanged(android.text.Editable e){}
     });
-    close.setOnClickListener(v->collapseMenu());
-    settings.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("CoCoS_CLIENT").setItems(new String[]{"Цветовая тема","Свернуть меню"},(d,w)->{if(w==1)collapseMenu();else Toast.makeText(this,"Тему можно выбрать в лаунчере.",Toast.LENGTH_SHORT).show();}).show());
-    hud.setOnClickListener(v->Toast.makeText(this,"HUD: настройки отображения будут добавлены отдельно.",Toast.LENGTH_SHORT).show());
-    header.setOnTouchListener(new View.OnTouchListener(){
-      int startX,startY;float downX,downY;
-      public boolean onTouch(View v,MotionEvent e){
-        if(e.getAction()==MotionEvent.ACTION_DOWN){startX=params.x;startY=params.y;downX=e.getRawX();downY=e.getRawY();return true;}
-        if(e.getAction()==MotionEvent.ACTION_MOVE){params.x=startX+(int)(e.getRawX()-downX);params.y=startY+(int)(e.getRawY()-downY);wm.updateViewLayout(overlay,params);return true;}
-        return e.getAction()==MotionEvent.ACTION_UP;
-      }
+    search.setOnFocusChangeListener((v,has)->{
+      if(params!=null&&overlay!=null){if(has){params.flags&=~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;params.softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;wm.updateViewLayout(overlay,params);}else{params.flags|=WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;wm.updateViewLayout(overlay,params);}}
     });
+    settings.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Настройки CoCoS_CLIENT").setItems(new String[]{"Тема оформления","Свернуть меню"},(d,w)->{if(w==1)collapseMenu();else Toast.makeText(this,"Выбери цветные точки внизу меню.",Toast.LENGTH_SHORT).show();}).show());
+    menuSettings.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Настройки интерфейса").setItems(new String[]{"Голубая тема","Зелёная тема","Чёрная тема","Белая тема","Прозрачная тема"},(d,w)->{String[] ts={"cyan","green","black","white","transparent"};getSharedPreferences("cocos_settings",0).edit().putString("ui_theme",ts[w]).apply();showOverlayRefresh();}).show());
+    hud.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("HUD").setItems(new String[]{"Показать HUD","Настройки HUD"},(d,w)->Toast.makeText(this,"Параметры HUD будут применены после подключения игрового HUD.",Toast.LENGTH_SHORT).show()).show());
+    closeMenuControls(header,settings);
     overlay=root;
-    int panelWidth=(int)(getResources().getDisplayMetrics().widthPixels*0.94f);
-    int panelHeight=(int)(getResources().getDisplayMetrics().heightPixels*0.84f);
-    params=new WindowManager.LayoutParams(panelWidth,panelHeight,
+    params=new WindowManager.LayoutParams(outerW,outerH,
       Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
       PixelFormat.TRANSLUCENT);
-    params.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;params.x=0;params.y=(int)(12*density);
+    params.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;params.x=0;params.y=Math.max(0,(sh-outerH)/2);
+    params.softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
     wm.addView(overlay,params);
+  }
+  private String[] merge(String[] a,String[] b){
+    String[] out=new String[a.length+b.length];System.arraycopy(a,0,out,0,a.length);System.arraycopy(b,0,out,a.length,b.length);return out;
+  }
+  private void showOverlayRefresh(){
+    if(overlay!=null){try{wm.removeView(overlay);}catch(Exception ignored){}overlay=null;}
+    showOverlay();
+  }
+  private void closeMenuControls(LinearLayout header,TextView settings){
+    TextView close=menuText("×",25,Color.WHITE,true);close.setGravity(Gravity.CENTER);
+    header.addView(close,new LinearLayout.LayoutParams(px(34),-1));
+    close.setOnClickListener(v->collapseMenu());
+    header.setOnTouchListener(new View.OnTouchListener(){
+      int sx,sy;float dx,dy;boolean moved;
+      public boolean onTouch(View v,MotionEvent e){
+        if(e.getAction()==MotionEvent.ACTION_DOWN){sx=params.x;sy=params.y;dx=e.getRawX();dy=e.getRawY();moved=false;return true;}
+        if(e.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(e.getRawX()-dx)+Math.abs(e.getRawY()-dy)>px(5))moved=true;if(moved){params.x=sx+(int)(e.getRawX()-dx);params.y=sy+(int)(e.getRawY()-dy);wm.updateViewLayout(overlay,params);}return true;}
+        return e.getAction()==MotionEvent.ACTION_UP;
+      }
+    });
   }
   private WindowManager.LayoutParams params;
   @Override public int onStartCommand(Intent intent,int flags,int startId){
