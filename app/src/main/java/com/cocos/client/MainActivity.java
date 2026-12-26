@@ -179,7 +179,8 @@ public class MainActivity extends Activity {
     String label=module.length()>9?module.substring(0,9):module; p.setTextSize(label.length()>7?18:22); canvas.drawText(label,96,177,p);
     return bitmap;
   }
-  int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+0.5f);}\n  GradientDrawable shape(int color,int stroke){
+  int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+0.5f);}
+  GradientDrawable shape(int color,int stroke){
     GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(14);
     if(stroke!=0)d.setStroke(1,stroke); return d;
   }
