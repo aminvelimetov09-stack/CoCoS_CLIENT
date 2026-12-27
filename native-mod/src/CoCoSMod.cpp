@@ -74,7 +74,7 @@ constexpr std::array<FeatureInfo, 79> kFeatures{{
     {"spider", "Spider", "movement"},
     {"no_slow", "NoSlow", "movement"},
 
-    // render (14)
+    // render (13)
     {"hud", "HUD", "render"},
     {"health_hud", "Health HUD", "render"},
     {"dimension_hud", "Dimension HUD", "render"},
@@ -89,7 +89,7 @@ constexpr std::array<FeatureInfo, 79> kFeatures{{
     {"freecam", "FreeCam", "render"},
     {"esp", "ESP", "render"},
 
-    // visuals (21)
+    // visuals (16)
     {"custom_crosshair", "Custom Crosshair", "visuals"},
     {"hit_color", "Hit Color", "visuals"},
     {"damage_indicator", "Damage Indicator", "visuals"},
@@ -118,7 +118,7 @@ constexpr std::array<FeatureInfo, 79> kFeatures{{
     {"auto_respawn", "Auto Respawn", "player"},
     {"inventory_manager", "Inventory Manager", "player"},
 
-    // world (8)
+    // world (6)
     {"break_counter", "Break Counter", "world"},
     {"block_inspector", "Block Inspector", "world"},
     {"player_counter", "Player Counter", "world"},
@@ -133,7 +133,7 @@ bool registerFeatureCatalog() {
     schema.category("combat", "Combat", "Combat modules");
     schema.category("movement", "Movement", "Movement modules");
     schema.category("render", "Render", "Entity and world rendering modules");
-    schema.category("visuals", "Visuals", "HUD, effects, and attack animation options");
+    schema.category("visuals", "Visuals", "HUD and visual effects");
     schema.category("player", "Player", "Player and inventory modules");
     schema.category("world", "World", "World and utility modules");
     schema.defaultCategory("combat");
