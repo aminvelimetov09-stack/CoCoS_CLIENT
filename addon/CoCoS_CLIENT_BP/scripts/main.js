@@ -23,11 +23,11 @@ const FEATURES = {
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }, { key: "maxItems", label: "Сколько ближайших предметов показывать", type: "slider", min: 1, max: 5, step: 1, default: 3 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "showPlayers", label: "Считать игроков", type: "toggle", default: true }, { key: "showMobs", label: "Считать мобов и сущности", type: "toggle", default: true }] },
-  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }, { key: "prediction", label: "Prediction", type: "slider", min: 1, max: 100, step: 1, default: 75 }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
+  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 12, step: 1, default: 4 }, { key: "chaos", label: "Хаотичный полёт у цели", type: "toggle", default: true }, { key: "orbitRadius", label: "Радиус хаоса", type: "slider", min: 3, max: 24, step: 1, default: 8 }, { key: "chaosRate", label: "Частота смены направления", type: "slider", min: 2, max: 20, step: 1, default: 5 }, { key: "prediction", label: "Prediction", type: "slider", min: 1, max: 100, step: 1, default: 75 }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
   triggerbot: { label: "TriggerBot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 10, max: 40, step: 5, default: 20 }] },
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
-  killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 6, max: 30, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
+  killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 12, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 1, max: 30, step: 1, default: 8 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
   autototem: { label: "AutoTotem", kind: "autototem", settings: [{ key: "replace", label: "Заменять предмет во второй руке", type: "toggle", default: true }, { key: "onlyLowHealth", label: "Ставить только при низком здоровье", type: "toggle", default: false }, { key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 2, max: 16, step: 2, default: 8 }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
@@ -112,6 +112,7 @@ const damageTakenTotals = new Map();
 const lastDamageTaken = new Map();
 const triggerNextAttack = new Map();
 const killauraNextAttack = new Map();
+const elytraChaos = new Map();
 const clickTpNextUse = new Map();
 const crystalAuraNextHit = new Map();
 const comboStates = new Map();
@@ -1909,7 +1910,7 @@ system.runInterval(() => {
           target = candidate;
         }
       }
-      if (!target || target.isValid === false || bestDistance < 2) continue;
+      if (!target || target.isValid === false) continue;
 
       // Повторно проверяем цель перед чтением скорости: игрок мог выйти или сменить измерение.
       if (target.dimension.id !== player.dimension.id) continue;
@@ -1948,10 +1949,39 @@ system.runInterval(() => {
       let iy = (desiredY - current.y) * 0.10;
       let iz = (desiredZ - current.z) * 0.10;
       const impulseLength = Math.sqrt(ix * ix + iy * iy + iz * iz);
-      const maxImpulse = 0.025 * strength;
+      const maxImpulse = 0.035 * strength;
       if (impulseLength > maxImpulse) {
         const scale = maxImpulse / impulseLength;
         ix *= scale; iy *= scale; iz *= scale;
+      }
+      // Хаотичный полёт рядом с малоподвижной целью: новая точка каждые N тиков.
+      if (setting(player, "elytratarget", "chaos", true) && velocityLength < 0.12) {
+        const period = setting(player, "elytratarget", "chaosRate", 5);
+        const radius = setting(player, "elytratarget", "orbitRadius", 8);
+        let state = elytraChaos.get(player.id);
+        if (!state || state.target !== target.id || system.currentTick >= state.next) {
+          const angle = Math.random() * Math.PI * 2;
+          const distance = radius * (0.5 + Math.random() * 0.5);
+          state = { target: target.id, next: system.currentTick + period,
+            x: Math.cos(angle) * distance, z: Math.sin(angle) * distance,
+            y: (Math.random() - 0.5) * radius };
+          elytraChaos.set(player.id, state);
+        }
+        const cx = target.location.x + state.x - origin.x;
+        const cy = target.location.y + height + state.y - origin.y;
+        const cz = target.location.z + state.z - origin.z;
+        const d = Math.hypot(cx, cy, cz);
+        if (d > 0.01) {
+          const boost = Math.min(2.5, 0.6 + strength * 0.16);
+          ix = (cx / d * boost - current.x) * 0.35;
+          iy = (cy / d * boost - current.y) * 0.35;
+          iz = (cz / d * boost - current.z) * 0.35;
+          const impulse = Math.hypot(ix, iy, iz);
+          const cap = 0.07 * strength;
+          if (impulse > cap) { ix *= cap / impulse; iy *= cap / impulse; iz *= cap / impulse; }
+        }
+      } else {
+        elytraChaos.delete(player.id);
       }
       if ([ix, iy, iz].every(Number.isFinite)) player.applyImpulse({ x: ix, y: iy, z: iz });
     } catch (error) {
