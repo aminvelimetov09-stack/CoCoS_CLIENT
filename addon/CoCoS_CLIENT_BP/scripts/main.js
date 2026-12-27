@@ -464,6 +464,7 @@ function openModuleManager(player, page = 0) {
         }
         const next = !isOn(player, key);
         setOn(player, key, next);
+        if (next && key === "inventorymanager" && setting(player, "inventorymanager", "sort", false)) sortInventoryStorage(player);
         if (!next && FEATURES[key].kind === "effect") {
           try { player.removeEffect(FEATURES[key].id); } catch (error) {}
         }
