@@ -78,7 +78,7 @@ const FEATURES = {
   breadcrumbs: { label: "Breadcrumbs", kind: "script", settings: [{ key: "interval", label: "Интервал меток", type: "slider", min: 1, max: 10, step: 1, default: 3 }] },
   autoeat: { label: "Auto Eat", kind: "script", settings: [{ key: "threshold", label: "Порог голода для выбора еды", type: "slider", min: 1, max: 20, step: 1, default: 14 }] },
   autotool: { label: "Auto Tool", kind: "script", settings: [{ key: "prefer", label: "Приоритет инструмента (1=обычный, 2=быстрый, 3=прочность)", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
-  autorespawn: { label: "Auto Respawn", kind: "respawnnotice", settings: [] },
+  autorespawn: { label: "Auto Respawn", kind: "client_pending", settings: [] },
   inventorymanager: { label: "Inventory Manager", kind: "inventorymanager", settings: [{ key: "sort", label: "Автосортировка (пока недоступна в Bedrock Script API)", type: "toggle", default: false }] },
   antiafk: { label: "AntiAFK", kind: "script", settings: [{ key: "interval", label: "Интервал активности (сек)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
   configmanager: { label: "Config Manager", kind: "configmanager", settings: [] },
