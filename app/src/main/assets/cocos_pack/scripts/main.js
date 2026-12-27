@@ -79,7 +79,7 @@ const FEATURES = {
   autoeat: { label: "Auto Eat", kind: "script", settings: [{ key: "threshold", label: "Порог голода для выбора еды", type: "slider", min: 1, max: 20, step: 1, default: 14 }] },
   autotool: { label: "Auto Tool", kind: "script", settings: [{ key: "prefer", label: "Приоритет инструмента (1=обычный, 2=быстрый, 3=прочность)", type: "slider", min: 1, max: 3, step: 1, default: 1 }] },
   autorespawn: { label: "Auto Respawn", kind: "client_pending", settings: [] },
-  inventorymanager: { label: "Inventory Manager", kind: "inventorymanager", settings: [{ key: "sort", label: "Автосортировка (пока недоступна в Bedrock Script API)", type: "toggle", default: false }] },
+  inventorymanager: { label: "Inventory Manager", kind: "inventorymanager", settings: [{ key: "sort", label: "Сортировать основной инвентарь при включении", type: "toggle", default: false }] },
   antiafk: { label: "AntiAFK", kind: "script", settings: [{ key: "interval", label: "Интервал активности (сек)", type: "slider", min: 10, max: 60, step: 5, default: 30 }] },
   configmanager: { label: "Config Manager", kind: "configmanager", settings: [] },
   modulemanager: { label: "Module Manager", kind: "modulemanager", settings: [] },
@@ -464,6 +464,7 @@ function openModuleManager(player, page = 0) {
         }
         const next = !isOn(player, key);
         setOn(player, key, next);
+        if (next && key === "inventorymanager" && setting(player, "inventorymanager", "sort", false)) sortInventoryStorage(player);
         if (!next && FEATURES[key].kind === "effect") {
           try { player.removeEffect(FEATURES[key].id); } catch (error) {}
         }
@@ -504,6 +505,7 @@ function openMenu(player) {
       setOn(player,key,next);
       if (!next && FEATURES[key].kind === "effect") { try { player.removeEffect(FEATURES[key].id); } catch(e) {} }
       tell(player, FEATURES[key].label + ": " + (next ? "ON" : "OFF"));
+      if (next && key === "inventorymanager" && setting(player, "inventorymanager", "sort", false)) sortInventoryStorage(player);
       if (next && key === "timechanger") applyWorldTime(player);
       if (next && key === "weatherchanger") applyWorldWeather(player);
       if (key === "inventorymanager" && next) { system.run(() => openInventoryManager(player)); return; }
@@ -765,6 +767,7 @@ function command(player, raw) {
     return;
   }
   setOn(player, args[1], on);
+  if (on && args[1] === "inventorymanager" && setting(player, "inventorymanager", "sort", false)) sortInventoryStorage(player);
   if (!on && cfg.kind === "effect") { try { player.removeEffect(cfg.id); } catch (e) {} }
   tell(player, cfg.label + ": " + (on ? "ON" : "OFF"));
   if (on && cfg.kind === "client_pending" && args[1] !== "nofog" && args[1] !== "fogcolor") tell(player, "Модуль добавлен в каталог; его игровой обработчик ещё не подключён.");
