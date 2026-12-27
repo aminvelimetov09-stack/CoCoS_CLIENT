@@ -23,7 +23,7 @@ const FEATURES = {
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }, { key: "maxItems", label: "Сколько ближайших предметов показывать", type: "slider", min: 1, max: 5, step: 1, default: 3 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "showPlayers", label: "Считать игроков", type: "toggle", default: true }, { key: "showMobs", label: "Считать мобов и сущности", type: "toggle", default: true }] },
-  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 12, step: 1, default: 4 }, { key: "chaos", label: "Хаотичный полёт у цели", type: "toggle", default: true }, { key: "orbitRadius", label: "Радиус хаоса", type: "slider", min: 3, max: 24, step: 1, default: 8 }, { key: "chaosRate", label: "Частота смены направления", type: "slider", min: 2, max: 20, step: 1, default: 5 }, { key: "prediction", label: "Сила предсказания (%)", type: "slider", min: 0, max: 100, step: 5, default: 75 }, { key: "predictionTime", label: "Время предсказания (тики)", type: "slider", min: 1, max: 30, step: 1, default: 12 }, { key: "intercept", label: "Перехват цели", type: "toggle", default: true }, { key: "autoRecalculate", label: "Постоянный пересчёт", type: "toggle", default: true }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
+  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 12, step: 1, default: 4 }, { key: "chaos", label: "Хаотичный полёт у цели", type: "toggle", default: true }, { key: "orbitRadius", label: "Радиус хаоса", type: "slider", min: 3, max: 24, step: 1, default: 8 }, { key: "chaosRate", label: "Частота смены направления", type: "slider", min: 2, max: 20, step: 1, default: 4 }, { key: "chaosIntensity", label: "Интенсивность хаотичного полёта", type: "slider", min: 1, max: 10, step: 1, default: 6 }, { key: "prediction", label: "Сила предсказания (%)", type: "slider", min: 0, max: 100, step: 5, default: 75 }, { key: "predictionTime", label: "Время предсказания (тики)", type: "slider", min: 1, max: 30, step: 1, default: 12 }, { key: "intercept", label: "Перехват цели", type: "toggle", default: true }, { key: "autoRecalculate", label: "Постоянный пересчёт", type: "toggle", default: true }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
   triggerbot: { label: "TriggerBot", kind: "triggerbot", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 8, step: 1, default: 4 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 1, max: 20, step: 1, default: 3 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "minDistance", label: "Минимальная дистанция", type: "slider", min: 2, max: 8, step: 1, default: 4 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 2, max: 40, step: 2, default: 20 }] },
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
@@ -1998,15 +1998,21 @@ system.runInterval(() => {
       }
       // Хаотичный полёт рядом с малоподвижной целью: новая точка каждые N тиков.
       if (setting(player, "elytratarget", "chaos", true) && velocityLength < 0.12) {
-        const period = setting(player, "elytratarget", "chaosRate", 5);
+        const period = setting(player, "elytratarget", "chaosRate", 4);
         const radius = setting(player, "elytratarget", "orbitRadius", 8);
+        const intensity = setting(player, "elytratarget", "chaosIntensity", 6) / 10;
         let state = elytraChaos.get(player.id);
+        // Каждая новая точка меняет направление и высоту; радиус немного варьируется.
         if (!state || state.target !== target.id || system.currentTick >= state.next) {
           const angle = Math.random() * Math.PI * 2;
-          const distance = radius * (0.5 + Math.random() * 0.5);
-          state = { target: target.id, next: system.currentTick + period,
-            x: Math.cos(angle) * distance, z: Math.sin(angle) * distance,
-            y: (Math.random() - 0.5) * radius };
+          const distance = radius * (0.35 + Math.random() * 0.65);
+          state = {
+            target: target.id,
+            next: system.currentTick + period,
+            x: Math.cos(angle) * distance,
+            z: Math.sin(angle) * distance,
+            y: (Math.random() * 2 - 1) * radius * 0.65
+          };
           elytraChaos.set(player.id, state);
         }
         const cx = target.location.x + state.x - origin.x;
@@ -2014,15 +2020,17 @@ system.runInterval(() => {
         const cz = target.location.z + state.z - origin.z;
         const d = Math.hypot(cx, cy, cz);
         if (d > 0.01) {
-          const boost = Math.min(2.5, 0.6 + strength * 0.16);
-          ix = (cx / d * boost - current.x) * 0.35;
-          iy = (cy / d * boost - current.y) * 0.35;
-          iz = (cz / d * boost - current.z) * 0.35;
+          const boost = Math.min(4, 1 + strength * 0.18) * (0.65 + intensity * 0.55);
+          const response = 0.42 + intensity * 0.18;
+          ix = (cx / d * boost - current.x) * response;
+          iy = (cy / d * boost - current.y) * response;
+          iz = (cz / d * boost - current.z) * response;
           const impulse = Math.hypot(ix, iy, iz);
-          const cap = 0.07 * strength;
+          const cap = 0.08 * strength * (0.6 + intensity * 0.8);
           if (impulse > cap) { ix *= cap / impulse; iy *= cap / impulse; iz *= cap / impulse; }
         }
       } else {
+        // При движении цели хаос сразу сбрасывается: обычное предсказание снова ведёт к цели.
         elytraChaos.delete(player.id);
       }
       if ([ix, iy, iz].every(Number.isFinite)) player.applyImpulse({ x: ix, y: iy, z: iz });
