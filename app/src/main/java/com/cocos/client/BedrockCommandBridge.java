@@ -181,11 +181,11 @@ public final class BedrockCommandBridge {
     "breadcrumbs",
     "autoeat",
     "autotool",
-    "autorespawn",
+    
     "inventorymanager",
     "antiafk",
-    "configmanager",
-    "modulemanager"
+    
+    
   ));
 
   private BedrockCommandBridge() {}
@@ -245,8 +245,8 @@ public final class BedrockCommandBridge {
   public static boolean copyToggle(Context context, String module, boolean enabled) {
     String key = module == null ? "" : module.trim().toLowerCase(Locale.ROOT);
     String id = IDS.get(key);
-    if (id == null) {
-      Toast.makeText(context, module + ": нет совместимого модуля в Behavior Pack.", Toast.LENGTH_LONG).show();
+    if (id == null || !SUPPORTED_IDS.contains(id)) {
+      Toast.makeText(context, module + ": игровой обработчик ещё не подключён.", Toast.LENGTH_LONG).show();
       return false;
     }
     String command = "!cocos " + id + (enabled ? " on" : " off");
