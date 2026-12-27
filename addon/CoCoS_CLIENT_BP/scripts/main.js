@@ -23,7 +23,7 @@ const FEATURES = {
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }, { key: "maxItems", label: "Сколько ближайших предметов показывать", type: "slider", min: 1, max: 5, step: 1, default: 3 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "showPlayers", label: "Считать игроков", type: "toggle", default: true }, { key: "showMobs", label: "Считать мобов и сущности", type: "toggle", default: true }] },
-  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 12, step: 1, default: 4 }, { key: "chaos", label: "Хаотичный полёт у цели", type: "toggle", default: true }, { key: "orbitRadius", label: "Радиус хаоса", type: "slider", min: 3, max: 24, step: 1, default: 8 }, { key: "chaosRate", label: "Частота смены направления", type: "slider", min: 2, max: 20, step: 1, default: 5 }, { key: "prediction", label: "Prediction", type: "slider", min: 1, max: 100, step: 1, default: 75 }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
+  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 12, step: 1, default: 4 }, { key: "chaos", label: "Хаотичный полёт у цели", type: "toggle", default: true }, { key: "orbitRadius", label: "Радиус хаоса", type: "slider", min: 3, max: 24, step: 1, default: 8 }, { key: "chaosRate", label: "Частота смены направления", type: "slider", min: 2, max: 20, step: 1, default: 5 }, { key: "prediction", label: "Сила предсказания (%)", type: "slider", min: 0, max: 100, step: 5, default: 75 }, { key: "predictionTime", label: "Время предсказания (тики)", type: "slider", min: 1, max: 30, step: 1, default: 12 }, { key: "intercept", label: "Перехват цели", type: "toggle", default: true }, { key: "autoRecalculate", label: "Постоянный пересчёт", type: "toggle", default: true }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
   triggerbot: { label: "TriggerBot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 10, max: 40, step: 5, default: 20 }] },
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
@@ -113,6 +113,7 @@ const lastDamageTaken = new Map();
 const triggerNextAttack = new Map();
 const killauraNextAttack = new Map();
 const elytraChaos = new Map();
+const elytraPrediction = new Map();
 const clickTpNextUse = new Map();
 const crystalAuraNextHit = new Map();
 const comboStates = new Map();
@@ -1890,9 +1891,9 @@ system.runInterval(() => {
 system.runInterval(() => {
   const activePlayers = world.getPlayers();
   for (const player of activePlayers) {
-    if (!isOn(player, "elytratarget")) continue;
+    if (!isOn(player, "elytratarget")) { elytraPrediction.delete(player.id); elytraChaos.delete(player.id); continue; }
     try {
-      if (!player.isGliding) continue;
+      if (!player.isGliding) { elytraPrediction.delete(player.id); elytraChaos.delete(player.id); continue; }
       const radius = setting(player, "elytratarget", "distance", 64);
       const strength = setting(player, "elytratarget", "strength", 2);
       const origin = player.location;
@@ -1910,12 +1911,12 @@ system.runInterval(() => {
           target = candidate;
         }
       }
-      if (!target || target.isValid === false) continue;
+      if (!target || target.isValid === false) { elytraPrediction.delete(player.id); elytraChaos.delete(player.id); continue; }
 
       // Повторно проверяем цель перед чтением скорости: игрок мог выйти или сменить измерение.
       if (target.dimension.id !== player.dimension.id) continue;
 
-      // Прогноз по текущей скорости цели, ограниченный для плавного перехвата.
+      // Предсказание скорости и ограниченного ускорения по предыдущему тику.
       const rawVelocity = target.getVelocity();
       const velocityLength = Math.hypot(rawVelocity.x, rawVelocity.y, rawVelocity.z);
       const velocityScale = velocityLength > 3 ? 3 / velocityLength : 1;
@@ -1923,14 +1924,31 @@ system.runInterval(() => {
       const prediction = setting(player, "elytratarget", "prediction", 75) / 100;
       const height = setting(player, "elytratarget", "height", 0);
       const ahead = setting(player, "elytratarget", "ahead", 3);
+      const horizon = setting(player, "elytratarget", "predictionTime", 12);
+      const intercept = setting(player, "elytratarget", "intercept", true);
+      const recalc = setting(player, "elytratarget", "autoRecalculate", true);
+      let history = elytraPrediction.get(player.id);
+      if (!history || history.target !== target.id) history = undefined;
+      const limit = (n) => Math.max(-0.08, Math.min(0.08, n));
+      const acceleration = history && system.currentTick === history.tick + 1 ? {
+        x: limit(targetVelocity.x - history.velocity.x),
+        y: limit(targetVelocity.y - history.velocity.y),
+        z: limit(targetVelocity.z - history.velocity.z)
+      } : { x: 0, y: 0, z: 0 };
+      const leadTicks = intercept ? Math.min(horizon, bestDistance / Math.max(0.5, Math.hypot(player.getVelocity().x, player.getVelocity().y, player.getVelocity().z))) * prediction : 0;
+      let forecast = history && !recalc && system.currentTick - history.forecastTick < horizon ? history.forecast : undefined;
+      if (!forecast) forecast = {
+        x: target.location.x + targetVelocity.x * leadTicks + 0.5 * acceleration.x * leadTicks * leadTicks,
+        y: target.location.y + targetVelocity.y * leadTicks + 0.5 * acceleration.y * leadTicks * leadTicks,
+        z: target.location.z + targetVelocity.z * leadTicks + 0.5 * acceleration.z * leadTicks * leadTicks
+      };
+      elytraPrediction.set(player.id, { target: target.id, tick: system.currentTick, velocity: targetVelocity, forecast, forecastTick: history && forecast === history.forecast ? history.forecastTick : system.currentTick });
       const horizontalSpeed = Math.hypot(targetVelocity.x, targetVelocity.z);
-      const leadTicks = Math.min(12, bestDistance / 1.35) * prediction;
-      // Отдельное смещение перед целью по направлению её полёта.
       const aheadX = horizontalSpeed > 0.01 ? targetVelocity.x / horizontalSpeed * ahead : 0;
       const aheadZ = horizontalSpeed > 0.01 ? targetVelocity.z / horizontalSpeed * ahead : 0;
-      const tx = target.location.x + targetVelocity.x * leadTicks + aheadX;
-      const ty = target.location.y + targetVelocity.y * leadTicks + height;
-      const tz = target.location.z + targetVelocity.z * leadTicks + aheadZ;
+      const tx = forecast.x + aheadX;
+      const ty = forecast.y + height;
+      const tz = forecast.z + aheadZ;
       const dx = tx - origin.x;
       const dy = ty - origin.y;
       const dz = tz - origin.z;
