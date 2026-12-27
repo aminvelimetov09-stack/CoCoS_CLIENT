@@ -23,11 +23,11 @@ const FEATURES = {
   sessiontimer: { label: "Session Timer", kind: "sessiontimer", settings: [{ key: "showSeconds", label: "Показывать секунды", type: "toggle", default: true }] },
   lootradar: { label: "Loot Radar", kind: "lootradar", settings: [{ key: "distance", label: "Радиус поиска предметов", type: "slider", min: 4, max: 48, step: 4, default: 24 }, { key: "maxItems", label: "Сколько ближайших предметов показывать", type: "slider", min: 1, max: 5, step: 1, default: 3 }] },
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "showPlayers", label: "Считать игроков", type: "toggle", default: true }, { key: "showMobs", label: "Считать мобов и сущности", type: "toggle", default: true }] },
-  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 5, step: 1, default: 2 }, { key: "prediction", label: "Prediction", type: "slider", min: 1, max: 100, step: 1, default: 75 }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
-  triggerbot: { label: "TriggerBot", kind: "triggerbot", settings: [{ key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 6, max: 20, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
-  crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 10, max: 40, step: 5, default: 20 }] },
+  elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 12, step: 1, default: 4 }, { key: "chaos", label: "Хаотичный полёт у цели", type: "toggle", default: true }, { key: "orbitRadius", label: "Радиус хаоса", type: "slider", min: 3, max: 24, step: 1, default: 8 }, { key: "chaosRate", label: "Частота смены направления", type: "slider", min: 2, max: 20, step: 1, default: 4 }, { key: "chaosIntensity", label: "Интенсивность хаотичного полёта", type: "slider", min: 1, max: 10, step: 1, default: 6 }, { key: "prediction", label: "Сила предсказания (%)", type: "slider", min: 0, max: 100, step: 5, default: 75 }, { key: "predictionTime", label: "Время предсказания (тики)", type: "slider", min: 1, max: 30, step: 1, default: 12 }, { key: "intercept", label: "Перехват цели", type: "toggle", default: true }, { key: "autoRecalculate", label: "Постоянный пересчёт", type: "toggle", default: true }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
+  triggerbot: { label: "TriggerBot", kind: "triggerbot", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 8, step: 1, default: 4 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 1, max: 20, step: 1, default: 3 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
+  crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "minDistance", label: "Минимальная дистанция", type: "slider", min: 2, max: 8, step: 1, default: 4 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 2, max: 40, step: 2, default: 20 }] },
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
-  killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 6, max: 30, step: 2, default: 10 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
+  killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 12, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 1, max: 30, step: 1, default: 8 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "angle", label: "Угол поиска", type: "slider", min: 30, max: 180, step: 15, default: 120 }, { key: "walls", label: "Не атаковать через стены", type: "toggle", default: true }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
   autototem: { label: "AutoTotem", kind: "autototem", settings: [{ key: "replace", label: "Заменять предмет во второй руке", type: "toggle", default: true }, { key: "onlyLowHealth", label: "Ставить только при низком здоровье", type: "toggle", default: false }, { key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 2, max: 16, step: 2, default: 8 }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
@@ -112,6 +112,8 @@ const damageTakenTotals = new Map();
 const lastDamageTaken = new Map();
 const triggerNextAttack = new Map();
 const killauraNextAttack = new Map();
+const elytraChaos = new Map();
+const elytraPrediction = new Map();
 const clickTpNextUse = new Map();
 const crystalAuraNextHit = new Map();
 const comboStates = new Map();
@@ -1190,57 +1192,6 @@ system.runInterval(() => {
           }
         } catch (error) { console.warn("[CoCoS Block Inspector] " + error); }
       }
-      if (isOn(player, "healthesp")) {
-        try {
-          const radius = setting(player, "healthesp", "distance", 24);
-          const entities = player.dimension.getEntities({ location: player.location, maxDistance: radius })
-            .filter(entity => entity.id !== player.id && entity.typeId !== "minecraft:item" && entity.typeId !== "minecraft:xp_orb");
-          const visible = [];
-          for (const entity of entities) {
-            try {
-              const health = entity.getComponent("minecraft:health");
-              if (!health) continue;
-              const hp = Math.ceil(health.currentValue);
-              visible.push((entity.nameTag || entity.typeId.replace("minecraft:", "")) + " " + hp + "HP");
-              player.dimension.spawnParticle("minecraft:basic_crit_particle", {
-                x: entity.location.x, y: entity.location.y + 1.65, z: entity.location.z
-              });
-            } catch (_) {}
-            if (visible.length >= 5) break;
-          }
-          if (visible.length) lines.push("§cHEALTH ESP §f" + visible.join(" §8| "));
-        } catch (error) { console.warn("[CoCoS Health ESP] " + error); }
-      }
-      if (isOn(player, "lootradar")) {
-        try {
-          const radius = setting(player, "lootradar", "distance", 24);
-          const maxItems = setting(player, "lootradar", "maxItems", 3);
-          const drops = player.dimension.getEntities({ location: player.location, maxDistance: radius, type: "minecraft:item" })
-            .map(entity => {
-              const dx = entity.location.x - player.location.x;
-              const dy = entity.location.y - player.location.y;
-              const dz = entity.location.z - player.location.z;
-              let itemName = "предмет";
-              try {
-                const itemComp = entity.getComponent("minecraft:item");
-                if (itemComp && itemComp.itemStack) itemName = itemComp.itemStack.typeId.replace("minecraft:", "");
-              } catch (_) {}
-              return { name: itemName, distance: Math.sqrt(dx * dx + dy * dy + dz * dz) };
-            }).sort((a, b) => a.distance - b.distance).slice(0, maxItems);
-          if (drops.length) lines.push("§6LOOT §f" + drops.map(drop => drop.name + " §7" + drop.distance.toFixed(0) + "m").join(" §8| "));
-        } catch (error) { console.warn("[CoCoS Loot Radar] " + error); }
-      }
-      if (isOn(player, "entitycounter")) {
-        try {
-          const radius = setting(player, "entitycounter", "distance", 32);
-          const nearby = player.dimension.getEntities({ location: player.location, maxDistance: radius });
-          const playerCount = setting(player, "entitycounter", "showPlayers", true)
-            ? nearby.filter(entity => entity.typeId === "minecraft:player" && entity.id !== player.id).length : 0;
-          const mobCount = setting(player, "entitycounter", "showMobs", true)
-            ? nearby.filter(entity => entity.typeId !== "minecraft:player" && entity.typeId !== "minecraft:item" && entity.typeId !== "minecraft:xp_orb").length : 0;
-          lines.push("§dENTITIES §f" + playerCount + " игроков §7• §f" + mobCount + " сущностей");
-        } catch (error) { console.warn("[CoCoS Entity Counter] " + error); }
-      }
       if (isOn(player, "chunkborders")) {
         try {
           const chunkX = Math.floor(player.location.x / 16) * 16;
@@ -1727,11 +1678,17 @@ system.runInterval(() => {
         continue;
       }
 
-      const range = setting(player, "triggerbot", "range", 3);
+      const range = setting(player, "triggerbot", "range", 4);
+      // Fail closed if block-ray support is absent: never trigger through unknown obstruction state.
+      if (typeof player.getBlockFromViewDirection !== "function") {
+        triggerNextAttack.set(player.id, system.currentTick + 40);
+        if (setting(player, "triggerbot", "feedback", true)) player.onScreenDisplay.setActionBar("§eCoCoS: TriggerBot — проверка препятствий недоступна");
+        continue;
+      }
       const hits = player.getEntitiesFromViewDirection({ maxDistance: range });
       // Берём только первое попадание луча: нельзя выбирать цель за другой сущностью.
       const hit = hits.length ? hits[0] : undefined;
-      if (!hit || !hit.entity) continue;
+      if (!hit || !hit.entity || !Number.isFinite(hit.distance) || hit.distance < 0 || hit.distance > range) continue;
 
       const target = hit.entity;
       if (target.id === player.id || target.typeId === "minecraft:item" || target.typeId === "minecraft:xp_orb") continue;
@@ -1765,7 +1722,7 @@ system.runInterval(() => {
       const applied = target.applyDamage(damage, { cause: "entityAttack", damagingEntity: player });
       // Небольшая пауза даже при отказе урона защищает от вызова API каждый тик.
       triggerNextAttack.set(player.id, system.currentTick + setting(player, "triggerbot", "delay", 10));
-      if (applied) {
+      if (applied && setting(player, "triggerbot", "feedback", true)) {
         const name = target.nameTag || target.typeId.replace("minecraft:", "");
         player.onScreenDisplay.setActionBar("§bCoCoS §7| §cTRIGGER §f" + name + " §7-" + damage + " HP");
       }
@@ -1795,18 +1752,38 @@ system.runInterval(() => {
         type: "minecraft:ender_crystal"
       });
       if (!crystals.length) continue;
+      const head = player.getHeadLocation();
+      const minDistance = setting(player, "crystalaura", "minDistance", 4);
       const crystal = crystals
-        .filter(entity => entity && entity.isValid !== false)
+        .filter(entity => {
+          if (!entity || entity.isValid === false) return false;
+          const dx = entity.location.x - player.location.x;
+          const dy = entity.location.y - player.location.y;
+          const dz = entity.location.z - player.location.z;
+          const distance = Math.hypot(dx, dy, dz);
+          if (distance < minDistance) return false;
+          // Require an unobstructed ray when the dimension ray API is available.
+          if (typeof player.dimension.getBlockFromRay === "function") {
+            const targetPoint = { x: entity.location.x, y: entity.location.y + 0.5, z: entity.location.z };
+            const vx = targetPoint.x - head.x, vy = targetPoint.y - head.y, vz = targetPoint.z - head.z;
+            const length = Math.hypot(vx, vy, vz);
+            if (length > 0) {
+              const obstruction = player.dimension.getBlockFromRay(head, { x: vx / length, y: vy / length, z: vz / length }, { maxDistance: length, includePassableBlocks: false, includeLiquidBlocks: false });
+              if (obstruction) return false;
+            }
+          }
+          return true;
+        })
         .sort((a, b) => {
           const da = Math.hypot(a.location.x-player.location.x, a.location.y-player.location.y, a.location.z-player.location.z);
           const db = Math.hypot(b.location.x-player.location.x, b.location.y-player.location.y, b.location.z-player.location.z);
           return da - db;
         })[0];
       if (!crystal) continue;
-      // End crystals are explosive; only target an existing crystal entity.
+      // Only hit an existing, visible crystal; placement and native crystal combos are not exposed by this API.
       crystal.applyDamage(1, { cause: "entityAttack", damagingEntity: player });
       crystalAuraNextHit.set(player.id, system.currentTick + setting(player, "crystalaura", "delay", 20));
-      player.onScreenDisplay.setActionBar("§bCoCoS §7| §dCRYSTAL AURA §fкристалл обнаружен");
+      if (setting(player, "crystalaura", "feedback", true)) player.onScreenDisplay.setActionBar("§bCoCoS §7| §dCRYSTAL AURA §fкристалл обнаружен");
     } catch (error) {
       crystalAuraNextHit.set(player.id, system.currentTick + 40);
       console.warn("[CoCoS Crystal Aura] " + error);
@@ -1842,38 +1819,36 @@ system.runInterval(() => {
       const nextTick = killauraNextAttack.get(player.id) || 0;
       if (system.currentTick < nextTick) continue;
       const range = setting(player, "killaura", "range", 3);
-      // Script API cannot reproduce native client combat input. Restrict this
-      // experimental helper to the first entity actually under the crosshair.
-      if (typeof player.getEntitiesFromViewDirection !== "function") continue;
-      const hits = player.getEntitiesFromViewDirection({ maxDistance: range });
-      const hit = hits.length ? hits[0] : undefined;
-      const target = hit && hit.entity;
-      if (!target || target.id === player.id || target.isValid === false ||
-          target.dimension.id !== player.dimension.id) continue;
-      if (target.typeId === "minecraft:player") {
-        if (!setting(player, "killaura", "players", true) || shouldIgnoreTeammate(player, target)) continue;
-      } else if (!setting(player, "killaura", "mobs", false) || !isCoCoSMobTarget(target)) {
-        continue;
-      }
-      // Do not apply damage through a solid block when the block raycast API
-      // is available. The ray starts at the player's eye position.
-      if (typeof player.getBlockFromViewDirection === "function") {
-        const blockHit = player.getBlockFromViewDirection({ maxDistance: range });
-        if (blockHit && blockHit.block) {
-          const head = player.getHeadLocation();
-          const point = {
-            x: blockHit.block.location.x + blockHit.faceLocation.x,
-            y: blockHit.block.location.y + blockHit.faceLocation.y,
-            z: blockHit.block.location.z + blockHit.faceLocation.z
-          };
-          const blockDistance = Math.hypot(point.x - head.x, point.y - head.y, point.z - head.z);
-          if (blockDistance + 0.15 < hit.distance) continue;
+      const head = player.getHeadLocation();
+      const view = player.getViewDirection();
+      const angle = setting(player, "killaura", "angle", 120);
+      const threshold = Math.cos(angle * Math.PI / 180);
+      let target;
+      let nearest = range;
+      for (const candidate of player.dimension.getEntities({ location: head, maxDistance: range })) {
+        if (candidate.id === player.id || candidate.isValid === false) continue;
+        if (candidate.typeId === "minecraft:player") {
+          if (!setting(player, "killaura", "players", true) || shouldIgnoreTeammate(player, candidate)) continue;
+        } else if (!setting(player, "killaura", "mobs", false) || !isCoCoSMobTarget(candidate)) continue;
+        const point = typeof candidate.getHeadLocation === "function" ? candidate.getHeadLocation() : candidate.location;
+        const dx = point.x - head.x, dy = point.y - head.y, dz = point.z - head.z;
+        const distance = Math.hypot(dx, dy, dz);
+        if (distance < 0.01 || distance >= nearest) continue;
+        const direction = { x: dx / distance, y: dy / distance, z: dz / distance };
+        if (direction.x * view.x + direction.y * view.y + direction.z * view.z < threshold) continue;
+        if (setting(player, "killaura", "walls", true)) {
+          if (typeof player.dimension.getBlockFromRay !== "function") continue;
+          const obstruction = player.dimension.getBlockFromRay(head, direction, { maxDistance: distance, includePassableBlocks: false, includeLiquidBlocks: false });
+          if (obstruction) continue;
         }
+        target = candidate;
+        nearest = distance;
       }
+      if (!target) continue;
       const damage = setting(player, "killaura", "damage", 1);
       const applied = target.applyDamage(damage, { cause: "entityAttack", damagingEntity: player });
       killauraNextAttack.set(player.id, system.currentTick + setting(player, "killaura", "delay", 10));
-      if (applied) {
+      if (applied && setting(player, "killaura", "feedback", true)) {
         const name = target.nameTag || target.typeId.replace("minecraft:", "");
         player.onScreenDisplay.setActionBar("§bCoCoS §7| §cKILLAURA §f" + name + " §7-" + damage + " HP");
       }
@@ -1889,9 +1864,9 @@ system.runInterval(() => {
 system.runInterval(() => {
   const activePlayers = world.getPlayers();
   for (const player of activePlayers) {
-    if (!isOn(player, "elytratarget")) continue;
+    if (!isOn(player, "elytratarget")) { elytraPrediction.delete(player.id); elytraChaos.delete(player.id); continue; }
     try {
-      if (!player.isGliding) continue;
+      if (!player.isGliding) { elytraPrediction.delete(player.id); elytraChaos.delete(player.id); continue; }
       const radius = setting(player, "elytratarget", "distance", 64);
       const strength = setting(player, "elytratarget", "strength", 2);
       const origin = player.location;
@@ -1909,12 +1884,12 @@ system.runInterval(() => {
           target = candidate;
         }
       }
-      if (!target || target.isValid === false || bestDistance < 2) continue;
+      if (!target || target.isValid === false) { elytraPrediction.delete(player.id); elytraChaos.delete(player.id); continue; }
 
       // Повторно проверяем цель перед чтением скорости: игрок мог выйти или сменить измерение.
       if (target.dimension.id !== player.dimension.id) continue;
 
-      // Прогноз по текущей скорости цели, ограниченный для плавного перехвата.
+      // Предсказание скорости и ограниченного ускорения по предыдущему тику.
       const rawVelocity = target.getVelocity();
       const velocityLength = Math.hypot(rawVelocity.x, rawVelocity.y, rawVelocity.z);
       const velocityScale = velocityLength > 3 ? 3 / velocityLength : 1;
@@ -1922,14 +1897,31 @@ system.runInterval(() => {
       const prediction = setting(player, "elytratarget", "prediction", 75) / 100;
       const height = setting(player, "elytratarget", "height", 0);
       const ahead = setting(player, "elytratarget", "ahead", 3);
+      const horizon = setting(player, "elytratarget", "predictionTime", 12);
+      const intercept = setting(player, "elytratarget", "intercept", true);
+      const recalc = setting(player, "elytratarget", "autoRecalculate", true);
+      let history = elytraPrediction.get(player.id);
+      if (!history || history.target !== target.id) history = undefined;
+      const limit = (n) => Math.max(-0.08, Math.min(0.08, n));
+      const acceleration = history && system.currentTick === history.tick + 1 ? {
+        x: limit(targetVelocity.x - history.velocity.x),
+        y: limit(targetVelocity.y - history.velocity.y),
+        z: limit(targetVelocity.z - history.velocity.z)
+      } : { x: 0, y: 0, z: 0 };
+      const leadTicks = intercept ? Math.min(horizon, bestDistance / Math.max(0.5, Math.hypot(player.getVelocity().x, player.getVelocity().y, player.getVelocity().z))) * prediction : 0;
+      let forecast = history && !recalc && system.currentTick - history.forecastTick < horizon ? history.forecast : undefined;
+      if (!forecast) forecast = {
+        x: target.location.x + targetVelocity.x * leadTicks + 0.5 * acceleration.x * leadTicks * leadTicks,
+        y: target.location.y + targetVelocity.y * leadTicks + 0.5 * acceleration.y * leadTicks * leadTicks,
+        z: target.location.z + targetVelocity.z * leadTicks + 0.5 * acceleration.z * leadTicks * leadTicks
+      };
+      elytraPrediction.set(player.id, { target: target.id, tick: system.currentTick, velocity: targetVelocity, forecast, forecastTick: history && forecast === history.forecast ? history.forecastTick : system.currentTick });
       const horizontalSpeed = Math.hypot(targetVelocity.x, targetVelocity.z);
-      const leadTicks = Math.min(12, bestDistance / 1.35) * prediction;
-      // Отдельное смещение перед целью по направлению её полёта.
       const aheadX = horizontalSpeed > 0.01 ? targetVelocity.x / horizontalSpeed * ahead : 0;
       const aheadZ = horizontalSpeed > 0.01 ? targetVelocity.z / horizontalSpeed * ahead : 0;
-      const tx = target.location.x + targetVelocity.x * leadTicks + aheadX;
-      const ty = target.location.y + targetVelocity.y * leadTicks + height;
-      const tz = target.location.z + targetVelocity.z * leadTicks + aheadZ;
+      const tx = forecast.x + aheadX;
+      const ty = forecast.y + height;
+      const tz = forecast.z + aheadZ;
       const dx = tx - origin.x;
       const dy = ty - origin.y;
       const dz = tz - origin.z;
@@ -1948,10 +1940,47 @@ system.runInterval(() => {
       let iy = (desiredY - current.y) * 0.10;
       let iz = (desiredZ - current.z) * 0.10;
       const impulseLength = Math.sqrt(ix * ix + iy * iy + iz * iz);
-      const maxImpulse = 0.025 * strength;
+      const maxImpulse = 0.035 * strength;
       if (impulseLength > maxImpulse) {
         const scale = maxImpulse / impulseLength;
         ix *= scale; iy *= scale; iz *= scale;
+      }
+      // Хаотичный полёт рядом с малоподвижной целью: новая точка каждые N тиков.
+      if (setting(player, "elytratarget", "chaos", true) && velocityLength < 0.12) {
+        const period = setting(player, "elytratarget", "chaosRate", 4);
+        const radius = setting(player, "elytratarget", "orbitRadius", 8);
+        const intensity = setting(player, "elytratarget", "chaosIntensity", 6) / 10;
+        let state = elytraChaos.get(player.id);
+        // Каждая новая точка меняет направление и высоту; радиус немного варьируется.
+        if (!state || state.target !== target.id || system.currentTick >= state.next) {
+          const angle = Math.random() * Math.PI * 2;
+          const distance = radius * (0.35 + Math.random() * 0.65);
+          state = {
+            target: target.id,
+            next: system.currentTick + period,
+            x: Math.cos(angle) * distance,
+            z: Math.sin(angle) * distance,
+            y: (Math.random() * 2 - 1) * radius * 0.65
+          };
+          elytraChaos.set(player.id, state);
+        }
+        const cx = target.location.x + state.x - origin.x;
+        const cy = target.location.y + height + state.y - origin.y;
+        const cz = target.location.z + state.z - origin.z;
+        const d = Math.hypot(cx, cy, cz);
+        if (d > 0.01) {
+          const boost = Math.min(4, 1 + strength * 0.18) * (0.65 + intensity * 0.55);
+          const response = 0.42 + intensity * 0.18;
+          ix = (cx / d * boost - current.x) * response;
+          iy = (cy / d * boost - current.y) * response;
+          iz = (cz / d * boost - current.z) * response;
+          const impulse = Math.hypot(ix, iy, iz);
+          const cap = 0.08 * strength * (0.6 + intensity * 0.8);
+          if (impulse > cap) { ix *= cap / impulse; iy *= cap / impulse; iz *= cap / impulse; }
+        }
+      } else {
+        // При движении цели хаос сразу сбрасывается: обычное предсказание снова ведёт к цели.
+        elytraChaos.delete(player.id);
       }
       if ([ix, iy, iz].every(Number.isFinite)) player.applyImpulse({ x: ix, y: iy, z: iz });
     } catch (error) {
