@@ -27,7 +27,7 @@ const FEATURES = {
   triggerbot: { label: "TriggerBot", kind: "triggerbot", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 1, max: 20, step: 1, default: 6 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 2, max: 40, step: 2, default: 20 }] },
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
-  killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 12, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 1, max: 30, step: 1, default: 8 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
+  killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 12, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 1, max: 30, step: 1, default: 8 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "angle", label: "Угол поиска", type: "slider", min: 30, max: 180, step: 15, default: 120 }, { key: "walls", label: "Не атаковать через стены", type: "toggle", default: true }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
   autototem: { label: "AutoTotem", kind: "autototem", settings: [{ key: "replace", label: "Заменять предмет во второй руке", type: "toggle", default: true }, { key: "onlyLowHealth", label: "Ставить только при низком здоровье", type: "toggle", default: false }, { key: "threshold", label: "Порог здоровья (HP)", type: "slider", min: 2, max: 16, step: 2, default: 8 }] },
   targethud: { label: "Target HUD", kind: "targethud", settings: [{ key: "duration", label: "Время показа (сек)", type: "slider", min: 2, max: 15, step: 1, default: 5 }] },
@@ -1844,34 +1844,32 @@ system.runInterval(() => {
       const nextTick = killauraNextAttack.get(player.id) || 0;
       if (system.currentTick < nextTick) continue;
       const range = setting(player, "killaura", "range", 3);
-      // Script API cannot reproduce native client combat input. Restrict this
-      // experimental helper to the first entity actually under the crosshair.
-      if (typeof player.getEntitiesFromViewDirection !== "function") continue;
-      const hits = player.getEntitiesFromViewDirection({ maxDistance: range });
-      const hit = hits.length ? hits[0] : undefined;
-      const target = hit && hit.entity;
-      if (!target || target.id === player.id || target.isValid === false ||
-          target.dimension.id !== player.dimension.id) continue;
-      if (target.typeId === "minecraft:player") {
-        if (!setting(player, "killaura", "players", true) || shouldIgnoreTeammate(player, target)) continue;
-      } else if (!setting(player, "killaura", "mobs", false) || !isCoCoSMobTarget(target)) {
-        continue;
-      }
-      // Do not apply damage through a solid block when the block raycast API
-      // is available. The ray starts at the player's eye position.
-      if (typeof player.getBlockFromViewDirection === "function") {
-        const blockHit = player.getBlockFromViewDirection({ maxDistance: range });
-        if (blockHit && blockHit.block) {
-          const head = player.getHeadLocation();
-          const point = {
-            x: blockHit.block.location.x + blockHit.faceLocation.x,
-            y: blockHit.block.location.y + blockHit.faceLocation.y,
-            z: blockHit.block.location.z + blockHit.faceLocation.z
-          };
-          const blockDistance = Math.hypot(point.x - head.x, point.y - head.y, point.z - head.z);
-          if (blockDistance + 0.15 < hit.distance) continue;
+      const head = player.getHeadLocation();
+      const view = player.getViewDirection();
+      const angle = setting(player, "killaura", "angle", 120);
+      const threshold = Math.cos(angle * Math.PI / 180);
+      let target;
+      let nearest = range;
+      for (const candidate of player.dimension.getEntities({ location: head, maxDistance: range })) {
+        if (candidate.id === player.id || candidate.isValid === false) continue;
+        if (candidate.typeId === "minecraft:player") {
+          if (!setting(player, "killaura", "players", true) || shouldIgnoreTeammate(player, candidate)) continue;
+        } else if (!setting(player, "killaura", "mobs", false) || !isCoCoSMobTarget(candidate)) continue;
+        const point = typeof candidate.getHeadLocation === "function" ? candidate.getHeadLocation() : candidate.location;
+        const dx = point.x - head.x, dy = point.y - head.y, dz = point.z - head.z;
+        const distance = Math.hypot(dx, dy, dz);
+        if (distance < 0.01 || distance >= nearest) continue;
+        const direction = { x: dx / distance, y: dy / distance, z: dz / distance };
+        if (direction.x * view.x + direction.y * view.y + direction.z * view.z < threshold) continue;
+        if (setting(player, "killaura", "walls", true)) {
+          if (typeof player.dimension.getBlockFromRay !== "function") continue;
+          const obstruction = player.dimension.getBlockFromRay(head, direction, { maxDistance: distance, includePassableBlocks: false, includeLiquidBlocks: false });
+          if (obstruction) continue;
         }
+        target = candidate;
+        nearest = distance;
       }
+      if (!target) continue;
       const damage = setting(player, "killaura", "damage", 1);
       const applied = target.applyDamage(damage, { cause: "entityAttack", damagingEntity: player });
       killauraNextAttack.set(player.id, system.currentTick + setting(player, "killaura", "delay", 10));
