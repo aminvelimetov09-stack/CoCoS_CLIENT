@@ -2059,11 +2059,6 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn) system.runTimeout(() => {
     try { tell(player, "Gameplay Pack загружен. Напиши !cocos menu для игрового меню."); } catch (e) {}
   }, 40);
-  if (!initialSpawn && isOn(player, "autorespawn")) {
-    system.runTimeout(() => {
-      try { tell(player, "Auto Respawn: вы возродились. Повторное появление Minecraft обработал самостоятельно."); } catch (e) {}
-    }, 5);
-  }
 });
 
 // CoCoS world controls: apply configured time/weather only when a player enables the module.
