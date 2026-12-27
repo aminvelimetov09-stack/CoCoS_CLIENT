@@ -183,9 +183,7 @@ public final class BedrockCommandBridge {
     "autotool",
     
     "inventorymanager",
-    "antiafk",
-    
-    
+    "antiafk"
   ));
 
   private BedrockCommandBridge() {}
