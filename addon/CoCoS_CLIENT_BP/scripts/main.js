@@ -25,7 +25,7 @@ const FEATURES = {
   entitycounter: { label: "Entity Counter", kind: "entitycounter", settings: [{ key: "distance", label: "Радиус подсчёта", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "showPlayers", label: "Считать игроков", type: "toggle", default: true }, { key: "showMobs", label: "Считать мобов и сущности", type: "toggle", default: true }] },
   elytratarget: { label: "Elytra Target", kind: "elytratarget", settings: [{ key: "distance", label: "Радиус поиска игрока", type: "slider", min: 16, max: 128, step: 16, default: 64 }, { key: "strength", label: "Сила автокоррекции", type: "slider", min: 1, max: 12, step: 1, default: 4 }, { key: "chaos", label: "Хаотичный полёт у цели", type: "toggle", default: true }, { key: "orbitRadius", label: "Радиус хаоса", type: "slider", min: 3, max: 24, step: 1, default: 8 }, { key: "chaosRate", label: "Частота смены направления", type: "slider", min: 2, max: 20, step: 1, default: 5 }, { key: "prediction", label: "Сила предсказания (%)", type: "slider", min: 0, max: 100, step: 5, default: 75 }, { key: "predictionTime", label: "Время предсказания (тики)", type: "slider", min: 1, max: 30, step: 1, default: 12 }, { key: "intercept", label: "Перехват цели", type: "toggle", default: true }, { key: "autoRecalculate", label: "Постоянный пересчёт", type: "toggle", default: true }, { key: "height", label: "Высота относительно цели", type: "slider", min: -8, max: 8, step: 1, default: 0 }, { key: "ahead", label: "Расстояние впереди цели", type: "slider", min: 0, max: 16, step: 1, default: 3 }] },
   triggerbot: { label: "TriggerBot", kind: "triggerbot", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Дистанция срабатывания", type: "slider", min: 3, max: 6, step: 1, default: 3 }, { key: "delay", label: "Задержка между срабатываниями (тики)", type: "slider", min: 1, max: 20, step: 1, default: 6 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "players", label: "Разрешить цели-игроки", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
-  crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 2, max: 40, step: 2, default: 20 }] },
+  crystalaura: { label: "Crystal Aura", kind: "crystalaura", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Радиус поиска кристаллов", type: "slider", min: 3, max: 12, step: 1, default: 6 }, { key: "minDistance", label: "Минимальная дистанция", type: "slider", min: 2, max: 8, step: 1, default: 4 }, { key: "delay", label: "Задержка (тики)", type: "slider", min: 2, max: 40, step: 2, default: 20 }] },
   clicktp: { label: "Click TP", kind: "clicktp", settings: [{ key: "range", label: "Максимальная дистанция", type: "slider", min: 8, max: 64, step: 8, default: 32 }, { key: "cooldown", label: "Задержка (тики)", type: "slider", min: 10, max: 60, step: 10, default: 20 }] },
   killaura: { label: "KillAura", kind: "killaura", settings: [{ key: "feedback", label: "Показывать срабатывание", type: "toggle", default: true }, { key: "range", label: "Радиус атаки", type: "slider", min: 2, max: 12, step: 1, default: 3 }, { key: "delay", label: "Задержка атаки (тики)", type: "slider", min: 1, max: 30, step: 1, default: 8 }, { key: "damage", label: "Урон за срабатывание", type: "slider", min: 1, max: 4, step: 1, default: 1 }, { key: "angle", label: "Угол поиска", type: "slider", min: 30, max: 180, step: 15, default: 120 }, { key: "walls", label: "Не атаковать через стены", type: "toggle", default: true }, { key: "players", label: "Атаковать игроков", type: "toggle", default: true }, { key: "mobs", label: "Атаковать мобов", type: "toggle", default: false }] },
   autoarmor: { label: "Auto Armor", kind: "autoarmor", settings: [{ key: "replace", label: "Заменять броню на лучшую", type: "toggle", default: true }] },
@@ -1797,15 +1797,35 @@ system.runInterval(() => {
         type: "minecraft:ender_crystal"
       });
       if (!crystals.length) continue;
+      const head = player.getHeadLocation();
+      const minDistance = setting(player, "crystalaura", "minDistance", 4);
       const crystal = crystals
-        .filter(entity => entity && entity.isValid !== false)
+        .filter(entity => {
+          if (!entity || entity.isValid === false) return false;
+          const dx = entity.location.x - player.location.x;
+          const dy = entity.location.y - player.location.y;
+          const dz = entity.location.z - player.location.z;
+          const distance = Math.hypot(dx, dy, dz);
+          if (distance < minDistance) return false;
+          // Require an unobstructed ray when the dimension ray API is available.
+          if (typeof player.dimension.getBlockFromRay === "function") {
+            const targetPoint = { x: entity.location.x, y: entity.location.y + 0.5, z: entity.location.z };
+            const vx = targetPoint.x - head.x, vy = targetPoint.y - head.y, vz = targetPoint.z - head.z;
+            const length = Math.hypot(vx, vy, vz);
+            if (length > 0) {
+              const obstruction = player.dimension.getBlockFromRay(head, { x: vx / length, y: vy / length, z: vz / length }, { maxDistance: length, includePassableBlocks: false, includeLiquidBlocks: false });
+              if (obstruction) return false;
+            }
+          }
+          return true;
+        })
         .sort((a, b) => {
           const da = Math.hypot(a.location.x-player.location.x, a.location.y-player.location.y, a.location.z-player.location.z);
           const db = Math.hypot(b.location.x-player.location.x, b.location.y-player.location.y, b.location.z-player.location.z);
           return da - db;
         })[0];
       if (!crystal) continue;
-      // End crystals are explosive; only target an existing crystal entity.
+      // Only hit an existing, visible crystal; placement and native crystal combos are not exposed by this API.
       crystal.applyDamage(1, { cause: "entityAttack", damagingEntity: player });
       crystalAuraNextHit.set(player.id, system.currentTick + setting(player, "crystalaura", "delay", 20));
       if (setting(player, "crystalaura", "feedback", true)) player.onScreenDisplay.setActionBar("§bCoCoS §7| §dCRYSTAL AURA §fкристалл обнаружен");
