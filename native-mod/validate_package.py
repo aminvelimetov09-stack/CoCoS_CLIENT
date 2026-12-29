@@ -206,8 +206,8 @@ def validate_behavior_pack_catalog() -> None:
         fail("Behavior Pack pending-feature set changed; review every new or removed handler")
     if 'noslow: { label: "NoSlow", kind: "noslow"' not in addon or 'world.afterEvents.itemStartUse.subscribe' not in addon:
         fail("NoSlow must retain its explicit Script API compensation handler")
-    if addon.count('FEATURES[key].kind === "client_pending"') < 2:
-        fail("menu and module manager must block activation of pending features")
+    if 'FEATURES[key].kind === "client_pending"' not in addon or 'const pending = cfg.kind === "client_pending";' not in addon:
+        fail("module manager and per-feature menu must block activation of pending features")
     if 'cfg.kind === "client_pending"' not in addon:
         fail("chat command must block activation of pending features")
     if len(EXPECTED_FEATURE_LABELS) != 79 or len(set(EXPECTED_FEATURE_LABELS)) != 79:
