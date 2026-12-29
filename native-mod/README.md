@@ -33,3 +33,8 @@ builds and is structurally packaged. Actual loading, visibility on the Minecraft
 main menu, touch interaction, and game-version compatibility still require an
 Android device running the target Minecraft build. The current slice is not the
 finished CoCoS_CLIENT launcher and does not contain working gameplay modules.
+
+
+## Automated Android build
+
+The repository workflow `build-native-cocos.yml` compiles `libcocos_native.so` for `arm64-v8a`, packages it as `CoCoS_CLIENT-native-arm64.levipack`, and validates the package layout and ELF architecture. Importing this package and loading it in Minecraft requires the Android LeviLauncher host. This package does not turn the standalone CoCoS_CLIENT APK into a native game loader and does not bypass the host's mod installation step.
