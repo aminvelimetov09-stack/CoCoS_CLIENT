@@ -301,7 +301,7 @@ function applyWorldWeather(player) {
   } catch (error) { tell(player, "Не удалось изменить погоду: " + error); }
 }
 
-function openSettings(player, feature) {
+function openSettings(player, feature, returnToFeature = false) {
   const cfg = featureConfig(feature);
   if (!cfg || !cfg.settings.length) return;
   const form = new ModalFormData().title(themeColor(player) + "CoCoS • " + cfg.label);
@@ -311,8 +311,14 @@ function openSettings(player, feature) {
     else form.slider(s.label, s.min, s.max, s.step, current);
   }
   form.show(player).then(result => {
-    if (result.canceled || !result.formValues) return;
-    if (result.formValues.length !== cfg.settings.length) return;
+    if (result.canceled || !result.formValues) {
+      if (returnToFeature) system.run(() => openFeatureMenu(player, feature));
+      return;
+    }
+    if (result.formValues.length !== cfg.settings.length) {
+      if (returnToFeature) system.run(() => openFeatureMenu(player, feature));
+      return;
+    }
     cfg.settings.forEach((s, i) => {
       const value = result.formValues[i];
       if (s.type === "toggle" && typeof value === "boolean") player.setDynamicProperty(propName(feature, s.key), value);
@@ -323,6 +329,7 @@ function openSettings(player, feature) {
     if (feature === "weatherchanger" && isOn(player, feature)) applyWorldWeather(player);
     if (feature === "fogcolor" && isOn(player, feature)) applyFogModule(player, "fogcolor", true);
     if (feature === "zoom" && isOn(player, feature)) applyZoom(player, true);
+    if (returnToFeature) system.run(() => openFeatureMenu(player, feature));
   }).catch(error => tell(player, "Не удалось открыть настройки: " + error));
 }
 
@@ -477,6 +484,49 @@ function openModuleManager(player, page = 0) {
   }).catch(error => tell(player, "Ошибка Module Manager: " + error));
 }
 
+function openFeatureMenu(player, feature) {
+  const cfg = featureConfig(feature);
+  if (!cfg) { system.run(() => openMenu(player)); return; }
+  const color = themeColor(player);
+  const pending = cfg.kind === "client_pending";
+  const form = new ActionFormData()
+    .title(color + "CoCoS • " + cfg.label)
+    .body("Состояние: " + (pending ? "§eобработчик не подключён" : (isOn(player, feature) ? "§aВКЛ" : "§7ВЫКЛ")) +
+      (cfg.settings.length ? "\nИндивидуальные параметры: " + cfg.settings.length : "\nИндивидуальных параметров нет."));
+  form.button(pending ? "§eНедоступно: нет обработчика" : (isOn(player, feature) ? "§cВыключить" : "§aВключить"));
+  form.button(cfg.settings.length ? "§b⚙ Настройки функции  ›" : "§7Настроек нет");
+  form.button("← Назад к функциям");
+  form.show(player).then(result => {
+    if (result.canceled || !Number.isInteger(result.selection)) return;
+    if (result.selection === 0) {
+      if (pending) {
+        tell(player, cfg.label + ": игровой обработчик ещё не подключён; функция не включена.");
+      } else {
+        const next = !isOn(player, feature);
+        setOn(player, feature, next);
+        if (!next && cfg.kind === "effect" && cfg.id) {
+          try { player.removeEffect(cfg.id); } catch (error) {}
+        }
+        if (next && feature === "inventorymanager" && setting(player, feature, "sort", false)) sortInventoryStorage(player);
+        if (next && feature === "timechanger") applyWorldTime(player);
+        if (next && feature === "weatherchanger") applyWorldWeather(player);
+        if (feature === "inventorymanager" && next) {
+          system.run(() => openInventoryManager(player));
+          return;
+        }
+        tell(player, cfg.label + ": " + (next ? "ON" : "OFF"));
+      }
+      system.run(() => openFeatureMenu(player, feature));
+    } else if (result.selection === 1) {
+      if (cfg.settings.length) openSettings(player, feature, true);
+      else {
+        tell(player, cfg.label + ": у этой функции нет отдельных параметров.");
+        system.run(() => openFeatureMenu(player, feature));
+      }
+    } else if (result.selection === 2) system.run(() => openMenu(player));
+  }).catch(error => tell(player, "Ошибка настроек функции: " + error));
+}
+
 function openMenu(player) {
   const keys = Object.keys(FEATURES);
   const color = themeColor(player);
@@ -496,20 +546,7 @@ function openMenu(player) {
       const key = visible[selected];
       if (key === "configmanager") { openSettingsList(player); return; }
       if (key === "modulemanager") { openModuleManager(player, 0); return; }
-      if (FEATURES[key].kind === "client_pending") {
-        tell(player, FEATURES[key].label + ": обработчик ещё не подключён; переключатель не меняет состояние.");
-        system.run(() => openMenu(player));
-        return;
-      }
-      const next = !isOn(player,key);
-      setOn(player,key,next);
-      if (!next && FEATURES[key].kind === "effect") { try { player.removeEffect(FEATURES[key].id); } catch(e) {} }
-      tell(player, FEATURES[key].label + ": " + (next ? "ON" : "OFF"));
-      if (next && key === "inventorymanager" && setting(player, "inventorymanager", "sort", false)) sortInventoryStorage(player);
-      if (next && key === "timechanger") applyWorldTime(player);
-      if (next && key === "weatherchanger") applyWorldWeather(player);
-      if (key === "inventorymanager" && next) { system.run(() => openInventoryManager(player)); return; }
-      system.run(() => openMenu(player));
+      openFeatureMenu(player, key);
     } else if (selected === visible.length || selected === visible.length + 1) {
       const delta = selected === visible.length ? -1 : 1;
       const pages = Math.ceil(keys.length / pageSize);
