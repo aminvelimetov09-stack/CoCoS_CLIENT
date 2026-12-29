@@ -200,6 +200,7 @@ def validate_behavior_pack_catalog() -> None:
     )
     expected_pending = {
         "customcrosshair",
+        "autorespawn",
     }
     if set(pending) != expected_pending or len(pending) != len(expected_pending):
         fail("Behavior Pack pending-feature set changed; review every new or removed handler")
