@@ -1,0 +1,42 @@
+name: Build CoCoS_CLIENT native Android mod
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-levilauncher-prototype]
+    paths:
+      - "native-mod/**"
+      - ".github/workflows/build-native-cocos.yml"
+jobs:
+  build-arm64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Android NDK and CMake
+        uses: android-actions/setup-android@v3
+      - name: Install native toolchain
+        run: |
+          sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1"
+          echo "$ANDROID_SDK_ROOT/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+      - name: Configure native module
+        run: |
+          cmake -S native-mod -B build/native -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_SDK_ROOT/ndk/28.2.13676358/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-28 \
+            -DCMAKE_BUILD_TYPE=Release
+      - name: Compile ARM64 module
+        run: cmake --build build/native --parallel 2
+      - name: Package LeviLauncher module
+        run: |
+          mkdir -p build/levipack/cocos_client
+          cp native-mod/manifest.json build/levipack/cocos_client/manifest.json
+          cp build/native/libcocos_native.so build/levipack/cocos_client/libcocos_native.so
+          cd build/levipack
+          zip -r ../../CoCoS_CLIENT-native-arm64.levipack cocos_client
+          cd ../..
+          python native-mod/validate_package.py CoCoS_CLIENT-native-arm64.levipack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CoCoS_CLIENT-native-arm64
+          path: CoCoS_CLIENT-native-arm64.levipack
+          if-no-files-found: error
