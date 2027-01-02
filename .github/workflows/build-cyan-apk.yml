@@ -22,6 +22,31 @@ jobs:
           python -m json.tool addon/CoCoS_CLIENT_BP/manifest.json > /dev/null
           cmp addon/CoCoS_CLIENT_BP/manifest.json app/src/main/assets/cocos_pack/manifest.json
           cmp addon/CoCoS_CLIENT_BP/scripts/main.js app/src/main/assets/cocos_pack/scripts/main.js
+      - name: Install Android native toolchain
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install native build tools
+        run: |
+          sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1"
+          echo "$ANDROID_SDK_ROOT/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+      - name: Configure CoCoS native Preloader module
+        run: |
+          cmake -S native-mod -B build/native -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_SDK_ROOT/ndk/28.2.13676358/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-28 \
+            -DCMAKE_BUILD_TYPE=Release
+      - name: Compile and embed LeviLauncher package
+        run: |
+          cmake --build build/native --parallel 2
+          mkdir -p build/levipack/cocos_client app/src/main/assets/cocos_native
+          cp native-mod/manifest.json build/levipack/cocos_client/manifest.json
+          cp build/native/libcocos_native.so build/levipack/cocos_client/libcocos_native.so
+          cd build/levipack
+          zip -r ../../app/src/main/assets/cocos_native/CoCoS_CLIENT-native-arm64.levipack cocos_client
+          cd ../..
+          python native-mod/validate_package.py app/src/main/assets/cocos_native/CoCoS_CLIENT-native-arm64.levipack
       - name: Build single APK
         run: gradle --no-daemon assembleDebug
       - name: Upload single APK
