@@ -132,12 +132,7 @@ public class MainActivity extends Activity {
     if(intent==null || !"com.cocos.client.ACTION_TOGGLE_MODULE".equals(intent.getAction())) return;
     String module=intent.getStringExtra("module_name");
     if(module==null || module.trim().isEmpty()) return;
-    if(!hasClientAccess()){
-      intent.setAction(null);
-      showKeys();
-      Toast.makeText(this,"Сначала активируй ключ, чтобы использовать функции клиента.",Toast.LENGTH_LONG).show();
-      return;
-    }
+    // Access keys are optional; shortcuts must remain usable without activation.
     boolean enabled=!prefs.getBoolean("module_"+module,false);
     boolean sent=BedrockCommandBridge.copyToggle(this,module,enabled);
     prefs.edit().putBoolean("module_"+module,(sent&&enabled)).apply();
@@ -364,7 +359,7 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,dp(64));kp.setMargins(0,0,0,dp(6));center.addView(status,kp);
     TextView play=button("▶     ИГРАТЬ",true);play.setTextSize(19);play.setBackground(homeGradient(Color.rgb(0,135,255),Color.rgb(0,75,220),Color.rgb(0,195,255)));play.setElevation(12*d);play.getPaint().setShadowLayer(9,0,0,Color.rgb(0,105,255));
     LinearLayout.LayoutParams playp=new LinearLayout.LayoutParams(-1,dp(38));playp.setMargins(dp(10),dp(4),dp(10),dp(7));center.addView(play,playp);
-    play.setOnClickListener(v->{if(!requireClientAccess())return;showQuickSetup();});
+    play.setOnClickListener(v->launchMinecraftWithClient());
     LinearLayout shortcuts=row();String[] labels={"◉\nТемы","☷\nНастройки\nинтерфейса","ϟ\nДоп. функции","♛\nО проекте"};
     Runnable[] actions={()->showSettingsHome(),()->showSettingsHome(),()->showMenu(),()->showAbout()};
     for(int i=0;i<labels.length;i++){
@@ -600,10 +595,8 @@ public class MainActivity extends Activity {
     return true;
   }
   boolean requireClientAccess(){
-    if(hasClientAccess()) return true;
-    Toast.makeText(this,"Сначала активируй CoCoS_CLIENT ключом доступа.",Toast.LENGTH_LONG).show();
-    showKeys();
-    return false;
+    // Key activation is optional and never blocks launching or using the client.
+    return true;
   }
   private void launchMinecraftWithClient(){
     launchAfterOverlay=false;
@@ -651,7 +644,7 @@ public class MainActivity extends Activity {
     page("ACCESS KEY SYSTEM");
     LinearLayout panel=column(); panel.setPadding(18,14,18,14); panel.setBackground(shape(PANEL,LINE));
     panel.addView(text("🔒  CoCoS CLIENT — активация",23,CYAN));
-    panel.addView(text("Без подтверждённого ключа функции CoCoS_CLIENT недоступны. Minecraft можно запускать отдельно.",14,TEXT));
+    panel.addView(text("Ключ необязателен. CoCoS_CLIENT можно запускать и использовать без активации. Введи ключ только если хочешь привязать его к аккаунту проекта.",14,TEXT));
     EditText input=new EditText(this); input.setSingleLine(true); input.setTextColor(TEXT);
     input.setHintTextColor(MUTED); input.setHint("Введи ключ доступа"); input.setBackground(shape(PANEL2,LINE));
     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,52);ip.setMargins(0,16,0,10);panel.addView(input,ip);
@@ -682,7 +675,7 @@ public class MainActivity extends Activity {
         }
       }));
     });
-    panel.addView(text("Ключ не сохраняется в приложении. При отсутствии настроенного сервера или ответа сервера активация завершается отказом.",12,MUTED));
+    panel.addView(text("Ключи используются только для дополнительной активации и не блокируют запуск Minecraft.",12,MUTED));
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,0,1);pp.setMargins(0,10,0,10);root.addView(panel,pp);
     TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
   }
