@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
       pendingNativeImportConfirmation=false;
       new AlertDialog.Builder(this)
         .setTitle("CoCoS в LeviLauncher")
-        .setMessage("Ты подтвердил импорт CoCoS_CLIENT в LeviLauncher и включил мод для выбранной версии Minecraft?")
+        .setMessage("Ты действительно импортировал CoCoS_CLIENT и включил его для нужной версии Minecraft? Это подтверждает только настройку импорта, но не работу кнопки и меню в игре.")
         .setNegativeButton("Нет",null)
         .setNeutralButton("Импортировать снова",(d,w)->installNativeModToLeviLauncher())
         .setPositiveButton("Да, готово",(d,w)->{
@@ -552,7 +552,7 @@ public class MainActivity extends Activity {
     }
     new AlertDialog.Builder(this)
       .setTitle("Первичная настройка CoCoS")
-      .setMessage("Один раз добавь нативный CoCoS-мод в LeviLauncher. Откроется экран импорта — подтверди добавление пакета. После этого кнопка «Играть» будет запускать Minecraft через LeviLauncher.")
+      .setMessage("Один раз добавь нативный CoCoS-мод в LeviLauncher и включи его для нужной версии Minecraft. Важно: совместимость игровых хуков с Bedrock 1.21.80 пока не подтверждена; даже успешный импорт не гарантирует появления кнопки CoCoS в игре. После настройки кнопка «Играть» запускает Minecraft через LeviLauncher.")
       .setNegativeButton("Позже",null)
       .setNeutralButton("Открыть LeviLauncher",(d,w)->openLeviLauncher())
       .setPositiveButton("Добавить CoCoS",(d,w)->installNativeModToLeviLauncher())
@@ -949,7 +949,7 @@ public class MainActivity extends Activity {
       enabledSwitch.setEnabled(false);
       enabledSwitch.setAlpha(0.35f);
       status.setText("Недоступно: в текущем игровом пакете нет реализации этого модуля.");
-      panel.addView(text("Этот пункт оставлен в списке 66 функций, но пока не подключён к Bedrock. Переключатель не будет имитировать работу.",12,MUTED));
+      panel.addView(text("Этот пункт входит в каталог 79 функций, но пока не подключён к игровому движку. Переключатель не будет имитировать работу.",12,MUTED));
     } else {
       status.setText("Команда будет скопирована; после вставки в чат игру нужно проверить отдельно.");
     }
