@@ -80,12 +80,12 @@ public class MainActivity extends Activity {
       String action=intent.getAction();
       if(!"com.cocos.client.OVERLAY_READY".equals(action) && !"com.cocos.client.OVERLAY_FAILED".equals(action)) return;
       finishOverlayLaunchWait();
-      if("com.cocos.client.OVERLAY_READY".equals(action)) launchMinecraftWithClient();
-      else Toast.makeText(MainActivity.this,"Плавающее меню не запустилось. Minecraft не будет открыт без меню.",Toast.LENGTH_LONG).show();
+      if("com.cocos.client.OVERLAY_READY".equals(action)) openMinecraftApp();
+      else { Toast.makeText(MainActivity.this,"Меню не запустилось. Открываю Minecraft без плавающей кнопки.",Toast.LENGTH_LONG).show(); openMinecraftApp(); }
     }
   };
   private final Runnable overlayLaunchTimeout=()->{
-    if(waitingForOverlayReady){finishOverlayLaunchWait();Toast.makeText(this,"Сервис меню не подтвердил запуск. Попробуй ещё раз.",Toast.LENGTH_LONG).show();}
+    if(waitingForOverlayReady){finishOverlayLaunchWait();Toast.makeText(this,"Меню не подтвердило запуск. Открываю Minecraft без него.",Toast.LENGTH_LONG).show();openMinecraftApp();}
   };
   private void finishOverlayLaunchWait(){
     waitingForOverlayReady=false;overlayHandler.removeCallbacks(overlayLaunchTimeout);
@@ -537,26 +537,20 @@ public class MainActivity extends Activity {
     root.addView(panel,new LinearLayout.LayoutParams(-1,-1));
   }
   void showQuickSetup(){
-    if(!isLeviLauncherInstalled()){
-      new AlertDialog.Builder(this)
-        .setTitle("Нужен LeviLauncher")
-        .setMessage("Для запуска CoCoS внутри Minecraft нужен LeviLauncher с поддержкой Android Preloader. Установи его, затем вернись сюда.")
-        .setNegativeButton("Позже",null)
-        .setPositiveButton("Скачать LeviLauncher",(d,w)->openExternal("https://github.com/LiteLDev/LeviLauncher-Android/releases/latest"))
-        .show();
-      return;
-    }
-    if(prefs.getBoolean("native_mod_imported",false)){
-      launchMinecraftWithClient();
-      return;
-    }
-    new AlertDialog.Builder(this)
-      .setTitle("Первичная настройка CoCoS")
-      .setMessage("Один раз добавь нативный CoCoS-мод в LeviLauncher и включи его для нужной версии Minecraft. Важно: совместимость игровых хуков с Bedrock 1.21.80 пока не подтверждена; даже успешный импорт не гарантирует появления кнопки CoCoS в игре. После настройки кнопка «Играть» запускает Minecraft через LeviLauncher.")
-      .setNegativeButton("Позже",null)
-      .setNeutralButton("Открыть LeviLauncher",(d,w)->openLeviLauncher())
-      .setPositiveButton("Добавить CoCoS",(d,w)->installNativeModToLeviLauncher())
-      .show();
+    page("MINECRAFT QUICK START");
+    LinearLayout panel=column();panel.setPadding(16,14,16,14);panel.setBackground(shape(PANEL,LINE));
+    panel.addView(text("▶  Быстрый запуск Minecraft",22,CYAN));
+    panel.addView(text("CoCoS проверит установку Minecraft, запустит плавающую кнопку (если разрешение выдано) и откроет игру. VPN и сторонний лаунчер не требуются.",14,TEXT));
+    panel.addView(text("Minecraft: "+(minecraftVersion()==null?"не установлен":minecraftVersion()),13,MUTED));
+    TextView play=button("▶  PLAY — ЗАПУСТИТЬ MINECRAFT",true);
+    LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,50);pp.setMargins(0,16,0,8);panel.addView(play,pp);
+    play.setOnClickListener(v->launchMinecraftWithClient());
+    TextView permission=button("НАСТРОИТЬ ПЛАВАЮЩУЮ КНОПКУ",false);
+    panel.addView(permission,new LinearLayout.LayoutParams(-1,44));
+    permission.setOnClickListener(v->enableOverlay());
+    panel.addView(text("Важно: плавающее меню отображается поверх игры. Оно не внедряет код в Minecraft и само по себе не включает игровые модификации.",12,MUTED));
+    LinearLayout.LayoutParams pp2=new LinearLayout.LayoutParams(-1,0,1);pp2.setMargins(0,8,0,8);root.addView(panel,pp2);
+    TextView back=button("←  НАЗАД",false);root.addView(back,new LinearLayout.LayoutParams(-1,44));back.setOnClickListener(v->showHome());
   }
   private boolean isLeviLauncherInstalled(){
     try{getPackageManager().getPackageInfo(LEVI_LAUNCHER_PACKAGE,0);return true;}
@@ -684,35 +678,36 @@ public class MainActivity extends Activity {
   }
   private void launchMinecraftWithClient(){
     launchAfterOverlay=false;
-    if(!isLeviLauncherInstalled()){
-      new AlertDialog.Builder(this)
-        .setTitle("Нужен LeviLauncher")
-        .setMessage("Для запуска Minecraft через CoCoS_CLIENT установи LeviLauncher. После установки вернись сюда и нажми «Играть».")
-        .setNegativeButton("Позже",null)
-        .setPositiveButton("Установить",(d,w)->openExternal("https://github.com/LiteLDev/LeviLauncher-Android/releases/latest"))
-        .show();
+    if(minecraftVersion()==null){
+      new AlertDialog.Builder(this).setTitle("Minecraft не найден")
+        .setMessage("Установи Minecraft Bedrock на это устройство, затем снова нажми PLAY.")
+        .setPositiveButton("Понятно",null).show();
       return;
     }
-    // Do not block the first launch on the manual mod-import flag:
-    // the user can test the launcher -> LeviLauncher -> Minecraft handoff first.
-    boolean imported=prefs.getBoolean("native_mod_imported",false);
-    Intent game=new Intent(Intent.ACTION_VIEW,Uri.parse("minecraft://"));
-    game.setPackage(LEVI_LAUNCHER_PACKAGE);
+    if(!Settings.canDrawOverlays(this)){
+      launchAfterOverlay=true;
+      new AlertDialog.Builder(this).setTitle("Разрешение CoCoS")
+        .setMessage("Чтобы плавающая кнопка CoCoS появилась поверх Minecraft, разреши отображение поверх других приложений. После возвращения игра запустится автоматически. Можно продолжить и без кнопки.")
+        .setNegativeButton("Играть без кнопки",(d,w)->{launchAfterOverlay=false;openMinecraftApp();})
+        .setPositiveButton("Разрешить",(d,w)->{
+          awaitingOverlayPermission=true;
+          try{startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));}
+          catch(Exception e){launchAfterOverlay=false;Toast.makeText(this,"Не удалось открыть настройки разрешений.",Toast.LENGTH_LONG).show();}
+        }).show();
+      return;
+    }
+    if(!requireClientAccess()) return;
+    startOverlayThenLaunchMinecraft();
+  }
+  private void openMinecraftApp(){
+    launchAfterOverlay=false;
     try{
-      if(getPackageManager().resolveActivity(game,0)!=null){
-        if(!imported) Toast.makeText(this,"Запускаем Minecraft через LeviLauncher. Для появления CoCoS импортируй нативный мод в разделе «Соединить с Minecraft».",Toast.LENGTH_LONG).show();
-        startActivity(game);
-        return;
-      }
-      Intent launcher=getPackageManager().getLaunchIntentForPackage(LEVI_LAUNCHER_PACKAGE);
-      if(launcher!=null){
-        Toast.makeText(this,"Открываю LeviLauncher. Выбери Minecraft и запусти нужную версию.",Toast.LENGTH_LONG).show();
-        startActivity(launcher);
-        return;
-      }
-      Toast.makeText(this,"LeviLauncher установлен, но не найден обработчик запуска Minecraft. Открой его вручную и выбери Minecraft.",Toast.LENGTH_LONG).show();
+      Intent game=getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
+      if(game==null){Toast.makeText(this,"Не удалось найти Minecraft. Проверь установку игры.",Toast.LENGTH_LONG).show();return;}
+      game.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      startActivity(game);
     }catch(ActivityNotFoundException | SecurityException e){
-      Toast.makeText(this,"Не удалось открыть LeviLauncher/Minecraft: "+e.getMessage(),Toast.LENGTH_LONG).show();
+      Toast.makeText(this,"Не удалось открыть Minecraft: "+e.getMessage(),Toast.LENGTH_LONG).show();
     }
   }
   void enableOverlay(){
