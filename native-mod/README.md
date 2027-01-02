@@ -35,6 +35,21 @@ Android device running the target Minecraft build. The current slice is not the
 finished CoCoS_CLIENT launcher and does not contain working gameplay modules.
 
 
+## CoCoS_CLIENT APK handoff
+
+The single-APK workflow now compiles this ARM64 Preloader module, validates the
+`.levipack` package, and embeds it in the CoCoS_CLIENT APK. On first Play, the
+app hands that package to LeviLauncher for import. After the user confirms that
+the mod is installed and enabled for the intended Minecraft instance, Play opens
+the `minecraft://` Quick Launch URI handled by LeviLauncher. This is a one-time
+import step; subsequent launches use the selected LeviLauncher instance.
+LeviLauncher must be installed separately and the user must select a compatible
+Minecraft version.
+
+This handoff does not prove that the in-game button or menu is visible on every
+Minecraft build. The runtime-signature gap described in `COMPATIBILITY.md` and
+real-device verification still apply.
+
 ## Automated Android build
 
 The repository workflow `build-native-cocos.yml` compiles `libcocos_native.so` for `arm64-v8a`, packages it as `CoCoS_CLIENT-native-arm64.levipack`, and validates the package layout and ELF architecture. Importing this package and loading it in Minecraft requires the Android LeviLauncher host. This package does not turn the standalone CoCoS_CLIENT APK into a native game loader and does not bypass the host's mod installation step.
