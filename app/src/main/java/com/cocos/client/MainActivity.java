@@ -71,6 +71,8 @@ public class MainActivity extends Activity {
   private boolean awaitingOverlayPermission=false;
   private boolean launchAfterOverlay=false;
   private boolean waitingForOverlayReady=false;
+  private boolean pendingNativeImportConfirmation=false;
+  private static final String LEVI_LAUNCHER_PACKAGE="org.levimc.launcher";
   private final android.os.Handler overlayHandler=new android.os.Handler(android.os.Looper.getMainLooper());
   private final android.content.BroadcastReceiver overlayReadyReceiver=new android.content.BroadcastReceiver(){
     @Override public void onReceive(Context context,Intent intent){
@@ -112,6 +114,18 @@ public class MainActivity extends Activity {
         launchAfterOverlay=false;
         Toast.makeText(this,"Разрешение не выдано. Включи его для CoCoS_CLIENT в настройках Android.",Toast.LENGTH_LONG).show();
       }
+    }
+    if(pendingNativeImportConfirmation){
+      pendingNativeImportConfirmation=false;
+      new AlertDialog.Builder(this)
+        .setTitle("CoCoS в LeviLauncher")
+        .setMessage("Ты подтвердил импорт CoCoS_CLIENT в LeviLauncher и включил мод для выбранной версии Minecraft?")
+        .setNegativeButton("Нет",null)
+        .setNeutralButton("Импортировать снова",(d,w)->installNativeModToLeviLauncher())
+        .setPositiveButton("Да, готово",(d,w)->{
+          prefs.edit().putBoolean("native_mod_imported",true).apply();
+          Toast.makeText(this,"Настройка сохранена. Теперь нажми «Играть».",Toast.LENGTH_LONG).show();
+        }).show();
     }
   }
 
@@ -487,7 +501,7 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,dp(76)); kp.setMargins(0,dp(6),0,0); page.addView(status,kp);
     TextView play=button("▶   ИГРАТЬ",true); play.setTextSize(16);
     LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(42)); pp.setMargins(0,dp(6),0,0); page.addView(play,pp);
-    play.setOnClickListener(v->{if(!requireClientAccess())return;showQuickSetup();});
+    play.setOnClickListener(v->launchMinecraftWithClient());
     LinearLayout quick=homePanel(); quick.setPadding(dp(8),dp(7),dp(8),dp(7));
     quick.addView(homeLabel("Быстрый доступ",13,CYAN,true));
     String[] quickLabels={"Темы","Интерфейс","Функции","О проекте"};
@@ -523,12 +537,82 @@ public class MainActivity extends Activity {
     root.addView(panel,new LinearLayout.LayoutParams(-1,-1));
   }
   void showQuickSetup(){
+    if(!isLeviLauncherInstalled()){
+      new AlertDialog.Builder(this)
+        .setTitle("Нужен LeviLauncher")
+        .setMessage("Для запуска CoCoS внутри Minecraft нужен LeviLauncher с поддержкой Android Preloader. Установи его, затем вернись сюда.")
+        .setNegativeButton("Позже",null)
+        .setPositiveButton("Скачать LeviLauncher",(d,w)->openExternal("https://github.com/LiteLDev/LeviLauncher-Android/releases/latest"))
+        .show();
+      return;
+    }
+    if(prefs.getBoolean("native_mod_imported",false)){
+      launchMinecraftWithClient();
+      return;
+    }
     new AlertDialog.Builder(this)
-      .setTitle("Быстрый старт CoCoS")
-      .setMessage("Сделаем почти всё автоматически.\n\n1. Нажми «Импортировать» и подтверди открытие CoCoS Add-On (игровой и визуальный пакеты) в Minecraft.\n2. Один раз открой настройки нужного мира → Наборы поведения → Активируй CoCoS_CLIENT.\n3. Запусти мир и напиши в чате !cocos menu.\n\nMinecraft не разрешает стороннему лаунчеру самостоятельно включать набор в мире — это единственный обязательный ручной шаг.")
-      .setNegativeButton("Позже",(d,w)->{})
-      .setPositiveButton("Импортировать",(d,w)->installGameplayPack())
+      .setTitle("Первичная настройка CoCoS")
+      .setMessage("Один раз добавь нативный CoCoS-мод в LeviLauncher. Откроется экран импорта — подтверди добавление пакета. После этого кнопка «Играть» будет запускать Minecraft через LeviLauncher.")
+      .setNegativeButton("Позже",null)
+      .setNeutralButton("Открыть LeviLauncher",(d,w)->openLeviLauncher())
+      .setPositiveButton("Добавить CoCoS",(d,w)->installNativeModToLeviLauncher())
       .show();
+  }
+  private boolean isLeviLauncherInstalled(){
+    try{getPackageManager().getPackageInfo(LEVI_LAUNCHER_PACKAGE,0);return true;}
+    catch(Exception ignored){return false;}
+  }
+  private void openExternal(String address){
+    try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(address)));}
+    catch(ActivityNotFoundException ignored){Toast.makeText(this,"Не найден браузер для открытия ссылки.",Toast.LENGTH_LONG).show();}
+  }
+  private void openLeviLauncher(){
+    Intent intent=getPackageManager().getLaunchIntentForPackage(LEVI_LAUNCHER_PACKAGE);
+    if(intent==null){showQuickSetup();return;}
+    try{startActivity(intent);}
+    catch(ActivityNotFoundException | SecurityException e){Toast.makeText(this,"Не удалось открыть LeviLauncher.",Toast.LENGTH_LONG).show();}
+  }
+  private void installNativeModToLeviLauncher(){
+    if(!isLeviLauncherInstalled()){showQuickSetup();return;}
+    if(packPreparing)return;
+    packPreparing=true;
+    Toast.makeText(this,"Подготавливаем нативный CoCoS-мод…",Toast.LENGTH_SHORT).show();
+    new Thread(()->{
+      try{
+        File pack=new File(getCacheDir(),"CoCoS_CLIENT-native-arm64.levipack");
+        try(InputStream in=getAssets().open("cocos_native/CoCoS_CLIENT-native-arm64.levipack");
+            FileOutputStream out=new FileOutputStream(pack)){
+          byte[] buffer=new byte[8192];int count;
+          while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
+        }
+        Uri uri=FileProvider.getUriForFile(this,getPackageName()+".fileprovider",pack);
+        Intent intent=new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(uri,"application/zip");
+        intent.setPackage(LEVI_LAUNCHER_PACKAGE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        runOnUiThread(()->{
+          packPreparing=false;
+          if(isFinishing()||isDestroyed())return;
+          if(getPackageManager().resolveActivity(intent,0)==null){
+            Toast.makeText(this,"LeviLauncher не принимает пакет импорта. Обнови LeviLauncher и попробуй снова.",Toast.LENGTH_LONG).show();
+            return;
+          }
+          try{
+            pendingNativeImportConfirmation=true;
+            startActivity(intent);
+          }catch(ActivityNotFoundException | SecurityException e){
+            pendingNativeImportConfirmation=false;
+            Toast.makeText(this,"Не удалось передать CoCoS-мод в LeviLauncher.",Toast.LENGTH_LONG).show();
+          }
+        });
+      }catch(Exception e){
+        runOnUiThread(()->{
+          packPreparing=false;
+          if(!isFinishing()&&!isDestroyed())
+            Toast.makeText(this,"Нативный пакет ещё не встроен в эту сборку. Установи APK из последней сборки проекта.",Toast.LENGTH_LONG).show();
+        });
+      }
+    }).start();
   }
   void addAssetToZip(ZipOutputStream zip,String assetPath,String entryName) throws IOException {
     zip.putNextEntry(new ZipEntry(entryName));
@@ -600,16 +684,23 @@ public class MainActivity extends Activity {
   }
   private void launchMinecraftWithClient(){
     launchAfterOverlay=false;
-    Intent game=getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
-    if(game==null){
-      stopService(new Intent(this,ClientOverlayService.class));
-      Toast.makeText(this,"Сначала установи Minecraft Bedrock.",Toast.LENGTH_LONG).show();
+    if(!isLeviLauncherInstalled()){
+      showQuickSetup();
       return;
     }
-    try { startActivity(game); }
+    if(!prefs.getBoolean("native_mod_imported",false)){
+      showQuickSetup();
+      return;
+    }
+    Intent game=new Intent(Intent.ACTION_VIEW,Uri.parse("minecraft://"));
+    game.setPackage(LEVI_LAUNCHER_PACKAGE);
+    if(getPackageManager().resolveActivity(game,0)==null){
+      Toast.makeText(this,"LeviLauncher не зарегистрировал запуск Minecraft по ссылке. Обнови LeviLauncher.",Toast.LENGTH_LONG).show();
+      return;
+    }
+    try{startActivity(game);}
     catch(ActivityNotFoundException | SecurityException e){
-      stopService(new Intent(this,ClientOverlayService.class));
-      Toast.makeText(this,"Не удалось открыть Minecraft.",Toast.LENGTH_LONG).show();
+      Toast.makeText(this,"Не удалось запустить Minecraft через LeviLauncher.",Toast.LENGTH_LONG).show();
     }
   }
   void enableOverlay(){
