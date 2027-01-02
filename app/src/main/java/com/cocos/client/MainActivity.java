@@ -685,22 +685,34 @@ public class MainActivity extends Activity {
   private void launchMinecraftWithClient(){
     launchAfterOverlay=false;
     if(!isLeviLauncherInstalled()){
-      showQuickSetup();
+      new AlertDialog.Builder(this)
+        .setTitle("Нужен LeviLauncher")
+        .setMessage("Для запуска Minecraft через CoCoS_CLIENT установи LeviLauncher. После установки вернись сюда и нажми «Играть».")
+        .setNegativeButton("Позже",null)
+        .setPositiveButton("Установить",(d,w)->openExternal("https://github.com/LiteLDev/LeviLauncher-Android/releases/latest"))
+        .show();
       return;
     }
-    if(!prefs.getBoolean("native_mod_imported",false)){
-      showQuickSetup();
-      return;
-    }
+    // Do not block the first launch on the manual mod-import flag:
+    // the user can test the launcher -> LeviLauncher -> Minecraft handoff first.
+    boolean imported=prefs.getBoolean("native_mod_imported",false);
     Intent game=new Intent(Intent.ACTION_VIEW,Uri.parse("minecraft://"));
     game.setPackage(LEVI_LAUNCHER_PACKAGE);
-    if(getPackageManager().resolveActivity(game,0)==null){
-      Toast.makeText(this,"LeviLauncher не зарегистрировал запуск Minecraft по ссылке. Обнови LeviLauncher.",Toast.LENGTH_LONG).show();
-      return;
-    }
-    try{startActivity(game);}
-    catch(ActivityNotFoundException | SecurityException e){
-      Toast.makeText(this,"Не удалось запустить Minecraft через LeviLauncher.",Toast.LENGTH_LONG).show();
+    try{
+      if(getPackageManager().resolveActivity(game,0)!=null){
+        if(!imported) Toast.makeText(this,"Запускаем Minecraft через LeviLauncher. Для появления CoCoS импортируй нативный мод в разделе «Соединить с Minecraft».",Toast.LENGTH_LONG).show();
+        startActivity(game);
+        return;
+      }
+      Intent launcher=getPackageManager().getLaunchIntentForPackage(LEVI_LAUNCHER_PACKAGE);
+      if(launcher!=null){
+        Toast.makeText(this,"Открываю LeviLauncher. Выбери Minecraft и запусти нужную версию.",Toast.LENGTH_LONG).show();
+        startActivity(launcher);
+        return;
+      }
+      Toast.makeText(this,"LeviLauncher установлен, но не найден обработчик запуска Minecraft. Открой его вручную и выбери Minecraft.",Toast.LENGTH_LONG).show();
+    }catch(ActivityNotFoundException | SecurityException e){
+      Toast.makeText(this,"Не удалось открыть LeviLauncher/Minecraft: "+e.getMessage(),Toast.LENGTH_LONG).show();
     }
   }
   void enableOverlay(){
