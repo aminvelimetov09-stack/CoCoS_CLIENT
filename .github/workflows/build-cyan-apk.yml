@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [native-levilauncher-prototype]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -49,9 +51,16 @@ jobs:
           python native-mod/validate_package.py app/src/main/assets/cocos_native/CoCoS_CLIENT-native-arm64.levipack
       - name: Build single APK
         run: gradle --no-daemon assembleDebug
-      - name: Upload single APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: CoCoS_CLIENT-ONE-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cocos-build-${{ github.run_number }}
+          name: CoCoS_CLIENT build ${{ github.run_number }}
+          files: app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
